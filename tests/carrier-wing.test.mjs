@@ -18,6 +18,17 @@ test('航母生成後編隊為七架待命，尚未出動時沒有艦載機單�
   assert.equal(game.units.filter(unit => unit.type === 'carrier-plane').length, 0)
 })
 
+test('航母拆除命令會對指定的己方建築累積拆除傷害', () => {
+  const game = makeGame()
+  const carrier = carrierAt(game)
+  const building = game.spawnBuilding(0, 'airfield', 1250, 1600, true)
+  const initialHp = building.hp
+  assert.equal(game.command(building.x, building.y, 0, [carrier.id], 'demolish'), true)
+  step(game, 3)
+  assert.ok(building.hp < initialHp, '航母投射物應能傷害指定的己方拆除目標')
+  assert.ok(building.demolishWork > 0, '命中應計入拆除進度')
+})
+
 test('艦載機不可手動訓練', () => {
   const game = makeGame()
   game.era[0] = 4

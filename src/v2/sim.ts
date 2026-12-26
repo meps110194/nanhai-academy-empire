@@ -3039,8 +3039,8 @@ export class RTSGame {
         this.effects.push({x:impact.x,y:impact.y,type:'blast',time:.82,maxTime:.82,color:p.fromTeam===0?'#ffc66e':'#f78c68',size:86})
         this.events.push({type:'blast',x:impact.x,y:impact.y,team:p.fromTeam,unitType:'bomber',targetDomain:'land'})
       }else if(p.type==='carrier'){
-        const radius=150,impact={x:target.x,y:target.y},victims=[...this.units.filter(unit=>unit.embarkedOn===null&&unit.shelteredIn===undefined&&!this.isAlly(unit.team,p.fromTeam)&&this.canAttackUnit('carrier',unit.type)&&D(unit,impact)<=radius),...this.buildings.filter(building=>!this.isAlly(building.team,p.fromTeam)&&D(building,impact)<=radius)]
-        for(const victim of victims)this.damage(victim,p.damage*(1-.5*D(victim,impact)/radius),'carrier',p.fromTeam)
+        const radius=150,impact={x:target.x,y:target.y},victims=[...this.units.filter(unit=>unit.embarkedOn===null&&unit.shelteredIn===undefined&&!this.isAlly(unit.team,p.fromTeam)&&this.canAttackUnit('carrier',unit.type)&&D(unit,impact)<=radius),...this.buildings.filter(building=>(!this.isAlly(building.team,p.fromTeam)||Boolean(p.demolish&&building.id===p.targetId))&&D(building,impact)<=radius)]
+        for(const victim of victims)this.damage(victim,p.damage*(1-.5*D(victim,impact)/radius),'carrier',p.fromTeam,Boolean(p.demolish&&victim.id===p.targetId))
         this.effects.push({x:impact.x,y:impact.y,type:'blast',time:1.45,maxTime:1.45,color:p.fromTeam===0?'#ffd38a':'#ff9978',size:184})
         this.effects.push({x:impact.x,y:impact.y,type:'dust',time:2.05,maxTime:2.05,color:'#6b7779',size:138})
         this.events.push({type:'blast',x:impact.x,y:impact.y,team:p.fromTeam,unitType:'carrier',targetDomain:'land'})
