@@ -2539,7 +2539,7 @@ export class RTSGame {
       for(const victim of victims){
         if('type'in victim&&victim.type==='b2'&&victim.nuclearBombLoaded){victim.nuclearBombLoaded=false;pending.push({x:victim.x,y:victim.y,team:victim.team})}
         const previousHp=victim.hp
-        victim.hp-=Math.max(victim.hp,1600)
+        victim.hp-='type'in victim&&victim.type==='giant-mech'?1600:Math.max(victim.hp,1600)
         if('type'in victim&&victim.type==='giant-mech'&&victim.hp>0&&this.inFallout(victim)){
           const escape=this.giantMechEscapePoint(victim,blast)
           if(escape){victim.target={...escape};victim.targetId=null;victim.attackMove=false;delete victim.demolishTarget;this.clearStandingOrder(victim);this.movementRoutes.delete(victim.id);this.movementProgress.delete(victim.id);this.movementRetryAt.delete(victim.id)}
