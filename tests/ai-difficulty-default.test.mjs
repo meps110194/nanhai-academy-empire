@@ -3,19 +3,19 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { RTSGame } from '../src/v2/sim.ts'
 
-// 單人 AI 預設困難（盤點 A-21，v1.761）：新單人戰局預設選擇「困難」
-// 玩家仍可主動改選標準或容易；困難模式沿用既有 AI 邏輯，未加入資源作弊
+// 單人 AI 預設容易：新單人戰局預設選擇「容易」
+// 玩家仍可主動改選標準或困難；困難模式沿用既有 AI 邏輯，未加入資源作弊
 // 或改動多人規則。main.ts 無法在 node 直接 import，本檔以原始碼斷言
 // 鎖住開局接線，行為面以 sim 層驗證。
 const main = readFileSync(new URL('../src/v2/main.ts', import.meta.url), 'utf8')
 
-const makeGame = (difficulty = 'hard') =>
+const makeGame = (difficulty = 'easy') =>
   new RTSGame('jianguo', 'guoyu', true, 2, [1], undefined, 'lowland', difficulty, false)
 const step = (game, seconds) => { for (let i = 0; i < seconds * 20; i++) game.update(.05) }
 
-test('首頁 AI 難度選單預設為困難', () => {
-  assert.match(main, /<option value="hard" selected>困難（預設）<\/option>/)
-  assert.match(main, /let aiDifficulty:'easy'\|'standard'\|'hard'='hard'/)
+test('首頁 AI 難度選單預設為容易', () => {
+  assert.match(main, /<option value="easy" selected>容易<\/option>/)
+  assert.match(main, /let aiDifficulty:'easy'\|'standard'\|'hard'='easy'/)
 })
 
 test('單人開局（start）走 beginMatch 且 online 為 false，難度取首頁選擇', () => {

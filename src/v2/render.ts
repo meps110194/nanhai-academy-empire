@@ -17,7 +17,7 @@ function giantAttackScale(progress:number){
 }
 export function giantMechFacingColumn(heading:number,walking=false){
   const normalized=(heading+Math.PI*2)%(Math.PI*2)
-  return walking?Math.round(normalized/(Math.PI/2))%4:Math.round(((Math.PI/2-normalized+Math.PI*2)%(Math.PI*2))/(Math.PI/2))%4
+  return walking?([3,1,0,2][Math.round(normalized/(Math.PI/2))%4]??0):Math.round(((Math.PI/2-normalized+Math.PI*2)%(Math.PI*2))/(Math.PI/2))%4
 }
 const angleDelta=(from:number,to:number)=>Math.atan2(Math.sin(to-from),Math.cos(to-from))
 const FACTION_LIVERY:Record<Faction,{base:string;accent:string;light:string}>={jianguo:{base:'#176f9f',accent:'#f1d38b',light:'#65c5ed'},guoyu:{base:'#58316f',accent:'#f6e9c7',light:'#d4a7df'},shiyou:{base:'#267b75',accent:'#f2a878',light:'#f6df9b'}}
@@ -118,7 +118,6 @@ export class Renderer {
   private giantMechImage=new Image()
   private giantMechWalkImage=new Image()
   private giantMechCleanImage:HTMLCanvasElement|null=null
-  private giantMechWalkCleanImage:HTMLCanvasElement|null=null
   private carrierImage=new Image()
   private b2Image=new Image()
   private nuclearBlastAtlas=new Image()
@@ -347,8 +346,7 @@ export class Renderer {
       context.putImageData(image,0,0);return canvas
     }
     this.giantMechCleanImage??=clean(this.giantMechImage,false)
-    this.giantMechWalkCleanImage??=clean(this.giantMechWalkImage)
-    return Boolean(this.giantMechCleanImage&&this.giantMechWalkCleanImage)
+    return Boolean(this.giantMechCleanImage)
   }
   resize(){this.width=innerWidth;this.height=innerHeight;this.dpr=Math.min(2,devicePixelRatio||1);this.canvas.width=Math.floor(this.width*this.dpr);this.canvas.height=Math.floor(this.height*this.dpr);this.canvas.style.width=`${this.width}px`;this.canvas.style.height=`${this.height}px`;this.clampCamera()}
   center(x:number,y:number){this.camera.x=x-this.width/(2*this.camera.zoom);this.camera.y=y-this.height/(2*this.camera.zoom);this.clampCamera()}
@@ -810,8 +808,10 @@ export class Renderer {
       const walkImage=this.giantMechWalkImage
       if(pose==='move')this.startLazyArt(walkImage,new URL(`../assets/${GIANT_MECH_WALK_ART}`,import.meta.url).href,'high')
       const walking=pose==='move'&&walkImage.complete&&walkImage.naturalWidth>0
-      if(!this.giantMechCleanImage||walking&&!this.giantMechWalkCleanImage)this.prepareGiantMechArtForRendering()
-      const image=walking?(this.giantMechWalkCleanImage??walkImage):(this.giantMechCleanImage??baseSource),imageWidth=image instanceof HTMLCanvasElement?image.width:image.naturalWidth,imageHeight=image instanceof HTMLCanvasElement?image.height:image.naturalHeight
+      if(!this.giantMechCleanImage)this.prepareGiantMechArtForRendering()
+      // The walk atlas already has a transparent background. Color-key cleanup
+      // also matches bronze armor, opening pinholes in the moving silhouette.
+      const image=walking?walkImage:(this.giantMechCleanImage??baseSource),imageWidth=image instanceof HTMLCanvasElement?image.width:image.naturalWidth,imageHeight=image instanceof HTMLCanvasElement?image.height:image.naturalHeight
       const c=this.ctx,attackProgress=pose==='attack'?clamp(1-u.attackTimer/Math.max(.01,UNIT[u.type].cooldown),0,1):0,attackScale=pose==='attack'?giantAttackScale(attackProgress):1,cellWidth=imageWidth/4,cellHeight=imageHeight/4,height=r*4*attackScale,width=height*cellWidth/cellHeight
       const column=giantMechFacingColumn(heading,walking)
       // Attack progress runs from one hit to the next: prepare during the
@@ -905,7 +905,7 @@ export class Renderer {
   private trackCorpses(game:RTSGame,time:number){
     const alive=new Set<number>()
     for(const unit of game.units){alive.add(unit.id);this.lastUnits.set(unit.id,structuredClone(unit))}
-    for(const [id,unit] of this.lastUnits){if(alive.has(id))continue;if(unit.embarkedOn===null&&unit.shelteredIn===undefined){const deathDuration=unit.type==='giant-mech'?.9:unit.type==='b2'?1.25:0;this.corpses.set(id,{unit,started:time+deathDuration})}this.lastUnits.delete(id)}
+    for(const [id,unit] of this.lastUnits){if(alive.has(id))continue;if(unit.embarkedOn===null&&unit.shelteredIn===undefined&&!(unit.type==='carrier-plane'&&unit.carrierState==='returning')){const deathDuration=unit.type==='giant-mech'?.9:unit.type==='b2'?1.25:0;this.corpses.set(id,{unit,started:time+deathDuration})}this.lastUnits.delete(id)}
     for(const [id,corpse] of this.corpses)if(time-corpse.started>14)this.corpses.delete(id)
   }
   private trackBuildingDeaths(game:RTSGame,time:number,team:Team){
@@ -1012,11 +1012,11 @@ export class Renderer {
     const goal=u.target??this.unitsById.get(u.targetId??-1)??this.buildingsById.get(u.targetId??-1)??this.buildingsById.get(u.repairBuildingId??-1)??this.nodesById.get(u.harvestId??-1)??null
     const moving=Boolean(goal&&Math.hypot(goal.x-x,goal.y-y)>Math.max(38,stat.range+12)||u.boardTargetId!==null)
     const servicing=u.airServiceRemaining!==undefined
-    const stride=moving?Math.sin(time*15+u.id)*2.3:Math.sin(time*2+u.id)*.4
+    const stride=moving?Math.sin(time*11+u.id)*.8:Math.sin(time*2+u.id)*.25
     const bob=servicing?0:stat.domain==='air'?Math.sin(time*5+u.id)*4:stride
     const attackLift=u.attackTimer>0?Math.sin(time*18+u.id)*1.5:0
     const heading=this.unitVisualHeading.get(u.id)??u.heading??(goal?Math.atan2(goal.y-y,goal.x-x):0),travelHeading=this.unitVisualTravelHeading.get(u.id)??heading
-    const poseFrame=Math.floor(time*(moving?6:1.3)+u.id)%(u.type==='giant-mech'&&moving?4:2)
+    const poseFrame=Math.floor(time*(moving?(u.type==='giant-mech'?8:6):1.3)+u.id)%(u.type==='giant-mech'&&moving?4:2)
     const pose=servicing?'idle':hitFlash>0?'hit':u.attackTimer>0?'attack':moving?'move':'idle'
     if(stat.domain==='sea'&&moving)this.shipWake(x,y,travelHeading,r,time,u.id)
     if(u.type==='giant-mech'&&moving&&isLandAt(game.mapId,x,y))this.giantMechFootfalls(x,y,heading,time,u.id)
@@ -1362,6 +1362,12 @@ export class Renderer {
     }
     const alive=new Set(game.units.map(unit=>unit.id));for(const id of this.unitVisualHeading.keys())if(!alive.has(id)){this.unitVisualHeading.delete(id);this.unitVisualTravelHeading.delete(id)}
   }
-  render(game:RTSGame|null,time:number,team:Team=0){const c=this.ctx;if(game){if(this.motionGame!==game){this.unitMotion.clear();this.unitVisualHeading.clear();this.unitVisualTravelHeading.clear();this.lastGiantMechs.clear();this.giantMechDeaths.clear();this.lastB2Units.clear();this.b2Deaths.clear();this.lastUnits.clear();this.corpses.clear();this.lastBuildings.clear();this.buildingDeaths.clear();this.nuclearBlastStarts.clear();this.motionGame=game;this.terrainEraTransition=null;this.terrainTargetEra=null}this.unitsById.clear();this.buildingsById.clear();this.nodesById.clear();for(const u of game.units)this.unitsById.set(u.id,u);for(const b of game.buildings)this.buildingsById.set(b.id,b);for(const n of game.nodes)this.nodesById.set(n.id,n);this.interpolateUnits(game,time);this.trackGiantMechDeaths(game,time);this.trackB2Deaths(game,time);this.trackCorpses(game,time);this.trackBuildingDeaths(game,time,team);if(time-this.healthSweepTime>5){const alive=new Set(game.units.map(u=>u.id));for(const id of this.unitHealth.keys())if(!alive.has(id)){this.unitHealth.delete(id);this.unitHitTime.delete(id);this.unitMotion.delete(id)}this.healthSweepTime=time}}c.setTransform(this.dpr,0,0,this.dpr,0,0);c.fillStyle='#0b1d26';c.fillRect(0,0,this.width,this.height);const nuclearShake=this.nuclearShockCamera(time/1000);c.setTransform(this.dpr*this.camera.zoom,0,0,this.dpr*this.camera.zoom,-this.camera.x*this.dpr*this.camera.zoom+nuclearShake.x*this.dpr,-this.camera.y*this.dpr*this.camera.zoom+nuclearShake.y*this.dpr);this.terrain(time,game?.mapId??'strait',game?.era??[]);this.christmasDressing(time,game?.mapId??'strait');if(game){for(const zone of game.nuclearShockZones){const fade=zone.remaining/zone.duration;c.save();c.fillStyle=`rgba(198,111,57,${.035+.035*fade})`;c.beginPath();c.arc(zone.x,zone.y,zone.radius,0,Math.PI*2);c.fill();c.strokeStyle=`rgba(255,190,124,${.25+.25*fade})`;c.lineWidth=7;c.setLineDash([28,20]);c.beginPath();c.arc(zone.x,zone.y,zone.radius,0,Math.PI*2);c.stroke();c.restore()}for(const zone of game.falloutZones){c.save();c.fillStyle='rgba(42,32,30,.72)';c.beginPath();c.arc(zone.x,zone.y,zone.radius,0,Math.PI*2);c.fill();c.strokeStyle='rgba(196,139,92,.7)';c.lineWidth=4;c.setLineDash([12,9]);c.beginPath();c.arc(zone.x,zone.y,zone.radius,0,Math.PI*2);c.stroke();c.restore()}this.territories(game,team);this.resources(game,team);let buildingMemory=this.rememberedBuildings.get(team);if(!buildingMemory){buildingMemory=new Map();this.rememberedBuildings.set(team,buildingMemory)}for(const b of game.buildings){if(game.isVisible(team,b)){buildingMemory.set(b.id,{building:structuredClone(b),era:game.era[b.team]});this.building(b,game,team);this.constructionFx(b,time/1000)}else{const remembered=buildingMemory.get(b.id);if(remembered)this.building(remembered.building,game,team,remembered.era)}}for(const [id,remembered] of buildingMemory){if(game.buildings.some(b=>b.id===id))continue;if(game.isVisible(team,remembered.building))buildingMemory.delete(id);else this.building(remembered.building,game,team,remembered.era)}for(const u of game.units){this.unit(u,game,time,team);this.meleeCue(u,game)}this.drawGiantMechDeaths(game,time,team);this.drawB2Deaths(game,time,team);this.drawCorpses(game,time,team);this.drawBuildingDeaths(time);this.fx(game,time/1000);this.fog(game,team);this.commandCues(time);this.hoverLabel(game,team);this.ghost(game,team);this.selection();this.mini(game,team)}else{this.miniEmpty()}}
+  private drawFalloutFields(zones:ReadonlyArray<{x:number;y:number;radius:number}>,shock=false){
+    if(!zones.length)return
+    const c=this.ctx,remaining=[...zones],groups:Array<Array<(typeof zones)[number]>>=[]
+    while(remaining.length){const group=[remaining.shift()!];let changed=true;while(changed){changed=false;for(let index=remaining.length-1;index>=0;index--)if(group.some(zone=>Math.hypot(zone.x-remaining[index].x,zone.y-remaining[index].y)<=zone.radius+remaining[index].radius)){group.push(remaining.splice(index,1)[0]);changed=true}}groups.push(group)}
+    for(const group of groups){c.save();c.beginPath();for(const zone of group)c.moveTo(zone.x+zone.radius,zone.y),c.arc(zone.x,zone.y,zone.radius,0,Math.PI*2);c.fillStyle=shock?'rgba(123,76,47,.13)':'rgba(48,39,35,.76)';c.fill();c.clip();for(const zone of group){const glow=c.createRadialGradient(zone.x,zone.y,zone.radius*.48,zone.x,zone.y,zone.radius*1.02);glow.addColorStop(0,shock?'rgba(198,111,57,.02)':'rgba(20,25,24,.28)');glow.addColorStop(.72,shock?'rgba(198,111,57,.07)':'rgba(62,48,39,.14)');glow.addColorStop(1,shock?'rgba(255,190,124,.12)':'rgba(190,119,64,.12)');c.fillStyle=glow;c.beginPath();c.arc(zone.x,zone.y,zone.radius,0,Math.PI*2);c.fill()}c.restore()}
+  }
+  render(game:RTSGame|null,time:number,team:Team=0){const c=this.ctx;if(game){if(this.motionGame!==game){this.unitMotion.clear();this.unitVisualHeading.clear();this.unitVisualTravelHeading.clear();this.lastGiantMechs.clear();this.giantMechDeaths.clear();this.lastB2Units.clear();this.b2Deaths.clear();this.lastUnits.clear();this.corpses.clear();this.lastBuildings.clear();this.buildingDeaths.clear();this.nuclearBlastStarts.clear();this.motionGame=game;this.terrainEraTransition=null;this.terrainTargetEra=null}this.unitsById.clear();this.buildingsById.clear();this.nodesById.clear();for(const u of game.units)this.unitsById.set(u.id,u);for(const b of game.buildings)this.buildingsById.set(b.id,b);for(const n of game.nodes)this.nodesById.set(n.id,n);this.interpolateUnits(game,time);this.trackGiantMechDeaths(game,time);this.trackB2Deaths(game,time);this.trackCorpses(game,time);this.trackBuildingDeaths(game,time,team);if(time-this.healthSweepTime>5){const alive=new Set(game.units.map(u=>u.id));for(const id of this.unitHealth.keys())if(!alive.has(id)){this.unitHealth.delete(id);this.unitHitTime.delete(id);this.unitMotion.delete(id)}this.healthSweepTime=time}}c.setTransform(this.dpr,0,0,this.dpr,0,0);c.fillStyle='#0b1d26';c.fillRect(0,0,this.width,this.height);const nuclearShake=this.nuclearShockCamera(time/1000);c.setTransform(this.dpr*this.camera.zoom,0,0,this.dpr*this.camera.zoom,-this.camera.x*this.dpr*this.camera.zoom+nuclearShake.x*this.dpr,-this.camera.y*this.dpr*this.camera.zoom+nuclearShake.y*this.dpr);this.terrain(time,game?.mapId??'strait',game?.era??[]);this.christmasDressing(time,game?.mapId??'strait');if(game){this.drawFalloutFields(game.nuclearShockZones,true);this.drawFalloutFields(game.falloutZones);this.territories(game,team);this.resources(game,team);let buildingMemory=this.rememberedBuildings.get(team);if(!buildingMemory){buildingMemory=new Map();this.rememberedBuildings.set(team,buildingMemory)}for(const b of game.buildings){if(game.isVisible(team,b)){buildingMemory.set(b.id,{building:structuredClone(b),era:game.era[b.team]});this.building(b,game,team);this.constructionFx(b,time/1000)}else{const remembered=buildingMemory.get(b.id);if(remembered)this.building(remembered.building,game,team,remembered.era)}}for(const [id,remembered] of buildingMemory){if(game.buildings.some(b=>b.id===id))continue;if(game.isVisible(team,remembered.building))buildingMemory.delete(id);else this.building(remembered.building,game,team,remembered.era)}for(const u of game.units){this.unit(u,game,time,team);this.meleeCue(u,game)}this.drawGiantMechDeaths(game,time,team);this.drawB2Deaths(game,time,team);this.drawCorpses(game,time,team);this.drawBuildingDeaths(time);this.fx(game,time/1000);this.fog(game,team);this.commandCues(time);this.hoverLabel(game,team);this.ghost(game,team);this.selection();this.mini(game,team)}else{this.miniEmpty()}}
   private miniEmpty(){const c=this.ctx;c.setTransform(this.dpr,0,0,this.dpr,0,0);T(c,'南海爭霸',this.width/2,this.height/2,55,'#f0ddb6')}
 }

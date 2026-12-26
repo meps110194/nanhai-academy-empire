@@ -153,7 +153,7 @@ try {
   assert.match(await page.locator('#public-match-list').textContent(), /南海風雲錄|台北玩家.*台灣.*台北.*紐約玩家.*所在地未公開/)
   assert.equal(await page.locator('#share-city').isChecked(), true, 'city sharing should default on with a clear opt-out')
   assert.match(await page.locator('.share-city-choice').textContent(), /不讀 GPS，可取消勾選/)
-  assert.equal(await page.locator('#ai-difficulty').inputValue(), 'hard', '單人 AI 預設應為困難，仍可由玩家選擇容易或標準')
+  assert.equal(await page.locator('#ai-difficulty').inputValue(), 'easy', '單人 AI 預設應為容易，仍可由玩家選擇其他難度')
   assert.equal(await page.locator('#music-volume').inputValue(), '8', 'fresh players should hear quiet background music by default')
   assert.equal(await page.locator('#sfx-volume').inputValue(), '100', 'fresh players should hear battle effects clearly by default')
   const musicResponsePromise = page.waitForResponse(response => decodeURIComponent(response.url()).includes('The March of Kings.mp3'))

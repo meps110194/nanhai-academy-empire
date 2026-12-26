@@ -26,8 +26,8 @@ export const WORLD = { width: 2200 * MAP_SCALE, height: 1400 * MAP_SCALE, seaY: 
 export const NUCLEAR_SHOCK_RADIUS = 1200
 export const NUCLEAR_SHOCK_DURATION = 30
 export const NUCLEAR_SHOCK_EFFICIENCY = .5
-export const NUCLEAR_LETHAL_RADIUS = 260
-export const NUCLEAR_FALLOUT_RADIUS = 150
+export const NUCLEAR_LETHAL_RADIUS = 300
+export const NUCLEAR_FALLOUT_RADIUS = 200
 export const NUCLEAR_BLAST_DURATION_SECONDS = 7.2
 const MapDefinition = {} as { name: string; seaY: number; coastWave: [number, number, number, number]; starts2: Point[]; starts4: Point[]; starts8: Point[]; islands: Landmass[] }
 const BASE_MAPS: Record<MapId, typeof MapDefinition> = {
@@ -1590,7 +1590,7 @@ export class RTSGame {
     const repairYard=mode==='move'?this.buildings.filter(building=>building.team===team&&building.type==='mech-yard'&&building.hp>0&&building.progress>=1&&(D(building,{x,y})<=buildingCommandPickRadius(building.type)||repairPickHit(building,x,y))).sort((a,b)=>D(a,{x,y})-D(b,{x,y})||a.id-b.id)[0]:undefined
     const airAttackWarning=this.commandAirAttackWarning(x,y,team,validIds)
     const unfinished=mode==='move'&&!friendlyTransport?this.unfinishedBuildingAt(x,y,team):undefined
-    const node=this.nodes.find(n=>(n.amount>0||this.isNaturalRegrowthNode(n))&&!this.inFallout(n)&&D(n,{x,y})<(n.type==='stone'?58:42))
+    const nearbyNodes=this.nodes.filter(n=>(n.amount>0||this.isNaturalRegrowthNode(n))&&!this.inFallout(n)&&D(n,{x,y})<(n.ruinId!==undefined?112:n.type==='stone'?58:42)).sort((a,b)=>D(a,{x,y})-D(b,{x,y})||a.id-b.id);const node=nearbyNodes.find(candidate=>candidate.ruinId!==undefined)??nearbyNodes[0]
     if(!unfinished&&node?.type==='fuel'&&this.era[team]<2){for(const id of validIds){const worker=this.units.find(unit=>unit.id===id&&unit.type==='worker');if(worker)worker.harvestId=null}this.events.push({type:'warning',message:'能源採集需要先進入現代時代；目前不能採油。'});return false}
     const columns=Math.ceil(Math.sqrt(validIds.length)),rows=Math.ceil(validIds.length/columns)
     let formationIndex=0
@@ -2539,7 +2539,7 @@ export class RTSGame {
       for(const victim of victims){
         if('type'in victim&&victim.type==='b2'&&victim.nuclearBombLoaded){victim.nuclearBombLoaded=false;pending.push({x:victim.x,y:victim.y,team:victim.team})}
         const previousHp=victim.hp
-        victim.hp-=1600
+        victim.hp-=Math.max(victim.hp,1600)
         if('type'in victim&&victim.type==='giant-mech'&&victim.hp>0&&this.inFallout(victim)){
           const escape=this.giantMechEscapePoint(victim,blast)
           if(escape){victim.target={...escape};victim.targetId=null;victim.attackMove=false;delete victim.demolishTarget;this.clearStandingOrder(victim);this.movementRoutes.delete(victim.id);this.movementProgress.delete(victim.id);this.movementRetryAt.delete(victim.id)}
@@ -2708,6 +2708,7 @@ export class RTSGame {
         const miningBonus=this.hasTech(u.team,'deepmining')&&(node.type==='metal'||node.type==='fuel')?1.3:1
         const amount=Math.min(node.amount,baseGatherRate*dt*this.nuclearShockFactor(u)*this.faction(u.team).gather*strategicGather*(this.hasTech(u.team,'logistics')?1.2:1)*miningBonus,50-u.carrying)
         node.amount-=amount;u.carrying+=amount
+        if(node.ruinId!==undefined&&node.amount<=0){const ruinNodes=this.nodes.filter(candidate=>candidate.ruinId!==undefined&&candidate.amount>0&&!this.inFallout(candidate));const sameRuin=ruinNodes.filter(candidate=>candidate.ruinId===node.ruinId).sort((a,b)=>D(node,a)-D(node,b)||a.id-b.id);const nearby=sameRuin.length?sameRuin:ruinNodes.filter(candidate=>D(node,candidate)<=360).sort((a,b)=>D(node,a)-D(node,b)||a.id-b.id);u.harvestId=nearby[0]?.id??null}
         if(this.tick%20===u.id%20)this.events.push({type:'work',x:u.x,y:u.y,team:u.team,workKind:'gather'})
       }continue}
       if(u.type==='worker'&&!workerDemolishing&&u.carrying>0){
@@ -2982,7 +2983,7 @@ export class RTSGame {
           // 艦載機打，否則同一輪會重複計算。航母只負責靠近到作戰
           // 範圍、讓編隊出動，冷卻照常走。（此處 u.type 已被上方
           // 盤旋分支窄化，轉型後再比對才不會被 tsc 判為不可能。）
-          if((u.type as UnitType)==='carrier'){u.attackTimer=stat.cooldown;continue}
+          if((u.type as UnitType)==='carrier'&&!u.demolishTarget){u.attackTimer=stat.cooldown;continue}
           if(u.type==='b2'&&u.nuclearBombLoaded&&!u.demolishTarget){u.nuclearCountdown=10;u.nuclearTargetTeam=target.team;u.nuclearAim={x:target.x,y:target.y};u.target=airfieldServicePoint??null;this.events.push({type:'nuclear-global-alert',countdownSeconds:10,message:'全圖核警報：偵測到 B-2 核打擊倒數，落點情報未公開。'});this.events.push({type:'nuclear-warning',team:target.team,x:target.x,y:target.y,message:'核彈來襲：10 秒後爆炸，立即派截擊機或防空部隊攔截 B-2！'});continue}
           if(u.attackTimer<=0){u.attackTimer=stat.cooldown*(nuclearIntercept?0.7:1);const demolitionDamage=u.type==='worker'&&u.demolishTarget&&'queue'in target?WORKER_DEMOLISH_RATE*stat.cooldown:u.type==='b2'&&u.demolishTarget?UNIT.bomber.damage:stat.damage,projectileType=u.type==='b2'&&u.demolishTarget?'bomber':u.type;if(stat.range>50&&u.type!=='giant-mech'){this.projectiles.push({x:u.x,y:u.y,targetId:target.id,fromTeam:u.team,damage:demolitionDamage,speed:u.type==='bomber'||u.type==='b2'&&u.demolishTarget?315:u.type==='carrier'?315:u.type==='cannon'?310:u.type==='armoredship'?280:NAVAL_COMBAT_TYPES.includes(u.type)?370:470,type:projectileType,color:u.team===0?'#ffe29f':'#fca785',...(projectileType==='bomber'?{height:D(u,target)*.8}:{}) ,...(u.demolishTarget?{demolish:true}:{})});this.events.push({type:'shot',x:u.x,y:u.y,team:u.team,unitType:u.type})}else this.damage(target,demolitionDamage,u.type,u.team,Boolean(u.demolishTarget))}
         }continue
@@ -3071,7 +3072,7 @@ export class RTSGame {
     for(const unit of this.units)if(unit.embarkedOn!==null&&!this.units.some(ship=>ship.id===unit.embarkedOn&&ship.type==='transport'))unit.hp=0
     this.units=this.units.filter(alive);this.buildings=this.buildings.filter(alive)
     const resourceBuildingIds=new Set(this.buildings.filter(b=>b.type==='farm'||b.type==='mine'||b.type==='quarry').map(b=>b.id))
-    this.nodes=this.nodes.filter(node=>(node.sourceBuildingId===undefined||resourceBuildingIds.has(node.sourceBuildingId))&&(!node.ruinId||node.amount>0))
+    this.nodes=this.nodes.filter(node=>(node.sourceBuildingId===undefined||resourceBuildingIds.has(node.sourceBuildingId))&&(node.ruinId===undefined||node.amount>0))
     for(const building of dead){
       if(this.aiTeams.includes(building.team))this.aiLostBuildings.add(`${building.team}:${building.type}`)
       if(building.type==='hq')continue
