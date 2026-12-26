@@ -28,6 +28,7 @@ export const NUCLEAR_SHOCK_DURATION = 30
 export const NUCLEAR_SHOCK_EFFICIENCY = .5
 export const NUCLEAR_LETHAL_RADIUS = 260
 export const NUCLEAR_FALLOUT_RADIUS = 200
+const NUCLEAR_FALLOUT_ESCAPE_REFERENCE_RADIUS = 150
 export const NUCLEAR_BLAST_DURATION_SECONDS = 7.2
 const MapDefinition = {} as { name: string; seaY: number; coastWave: [number, number, number, number]; starts2: Point[]; starts4: Point[]; starts8: Point[]; islands: Landmass[] }
 const BASE_MAPS: Record<MapId, typeof MapDefinition> = {
@@ -2564,7 +2565,8 @@ export class RTSGame {
     }
   }
   // v1.756 巨神兵核爆逃生點：從爆心外側找最近的可行走、非焦土、未被建築
-  // 堵住的位置。候選為三圈（焦土半徑＋機身半徑＋24／72／132）×16 方位，
+  // 堵住的位置。候選為三圈（原始焦土半徑基準＋機身半徑＋24／72／132）×16 方位；
+  // 擴大焦土時仍以 this.inFallout() 檢查新邊界，避免改變鄰近建築下的路徑排序。
   // 取離巨神兵最近、再取偏離遠離爆心方向最小者；抽出共用，讓核爆受害
   // 者分支與連鎖爆後的目標重驗走同一選擇，不再各寫一份。
   // v1.807（A-16）：候選點還須「走得到」。move() 擋下任何一步焦土穿透量
@@ -2576,7 +2578,7 @@ export class RTSGame {
   // 的選擇不變。
   private giantMechEscapePoint(victim:UnitState,blast:Point):Point|null{
     const awayAngle=Math.hypot(victim.x-blast.x,victim.y-blast.y)>.1?Math.atan2(victim.y-blast.y,victim.x-blast.x):(victim.id%2?0:Math.PI),escapeCandidates:Point[]=[],containing=this.falloutZones.filter(zone=>D(victim,zone)<zone.radius)
-    for(const radius of [NUCLEAR_FALLOUT_RADIUS+GIANT_MECH_COLLISION_RADIUS+24,NUCLEAR_FALLOUT_RADIUS+GIANT_MECH_COLLISION_RADIUS+72,NUCLEAR_FALLOUT_RADIUS+GIANT_MECH_COLLISION_RADIUS+132])for(let direction=0;direction<16;direction++){const angle=awayAngle+direction*Math.PI/8;escapeCandidates.push({x:victim.x+Math.cos(angle)*radius,y:victim.y+Math.sin(angle)*radius})}
+    for(const radius of [NUCLEAR_FALLOUT_ESCAPE_REFERENCE_RADIUS+GIANT_MECH_COLLISION_RADIUS+24,NUCLEAR_FALLOUT_ESCAPE_REFERENCE_RADIUS+GIANT_MECH_COLLISION_RADIUS+72,NUCLEAR_FALLOUT_ESCAPE_REFERENCE_RADIUS+GIANT_MECH_COLLISION_RADIUS+132])for(let direction=0;direction<16;direction++){const angle=awayAngle+direction*Math.PI/8;escapeCandidates.push({x:victim.x+Math.cos(angle)*radius,y:victim.y+Math.sin(angle)*radius})}
     return escapeCandidates.filter(point=>point.x>24&&point.x<WORLD.width-24&&point.y>24&&point.y<WORLD.height-24&&(isLandAt(this.mapId,point.x,point.y)||coastDistance(this.mapId,point.x,point.y)<=GIANT_MECH_WADING_DEPTH)&&!this.inFallout(point)&&!this.buildings.some(building=>building.hp>0&&D(building,point)<BUILDING[building.type].radius+GIANT_MECH_COLLISION_RADIUS+14)&&containing.every(zone=>(point.x-victim.x)*(zone.x-victim.x)+(point.y-victim.y)*(zone.y-victim.y)<=0)&&this.falloutZones.every(zone=>containing.includes(zone)||segmentDistance(zone,victim,point)>=zone.radius)).sort((a,b)=>D(victim,a)-D(victim,b)||Math.abs(Math.atan2(Math.sin(Math.atan2(a.y-victim.y,a.x-victim.x)-awayAngle),Math.cos(Math.atan2(a.y-victim.y,a.x-victim.x)-awayAngle)))-Math.abs(Math.atan2(Math.sin(Math.atan2(b.y-victim.y,b.x-victim.x)-awayAngle),Math.cos(Math.atan2(b.y-victim.y,b.x-victim.x)-awayAngle)))||a.y-b.y||a.x-b.x)[0]??null
   }
   private targetScore(attacker:UnitState,target:UnitState|BuildingState) { return D(attacker,target)/(COUNTERS[attacker.type][target.type]??1) }
