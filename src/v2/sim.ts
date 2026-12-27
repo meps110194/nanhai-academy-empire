@@ -2487,7 +2487,13 @@ export class RTSGame {
       }
       return cache(false)
     }
-    const canInterceptorReach=(defender:UnitState,target:UnitState)=>canCloseWithinWarning(defender,target,NUCLEAR_INTERCEPT_SPEED_MULTIPLIER)
+    const canInterceptorReach=(defender:UnitState,target:UnitState)=>{
+      // A staged interceptor group is responsible for its post's defense area.
+      // Reachability alone must not pull the second line across the map to an
+      // earlier warning, leaving its own airfield or nuclear plant uncovered.
+      if(defender.guardPoint&&D(target,defender.guardPoint)>this.defenseEnvelope(defender))return false
+      return canCloseWithinWarning(defender,target,NUCLEAR_INTERCEPT_SPEED_MULTIPLIER)
+    }
     const orderedInterceptors=[...interceptorDefenders].sort((a,b)=>{
       const nearest=(defender:UnitState)=>activeBombers.filter(target=>!target.nuclearDefenseGroupCommitted).reduce((distance,target)=>Math.min(distance,D(defender,target.nuclearAim??target)),Infinity)
       return nearest(a)-nearest(b)||a.id-b.id
