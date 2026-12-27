@@ -12,6 +12,38 @@
       "sourceRecord": "src/assets/ART-SOURCES.md"
     },
     {
+      "file": "nanhai-hq-damaged-medium-v1.webp",
+      "sha256": "77dfe619f654a540b36717be6caa014a139887fb78f032cf55baeacdaf2024ab",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Generated with the project-owned ancient HQ atlas as the only visual reference. A desktop in-game preview confirmed the medium-damage silhouette and transparent edges at game scale; other damage stages, eras, mobile and DPR variants remain unreviewed.",
+      "sourceRecord": "src/assets/ART-SOURCES.md"
+    },
+    {
+      "file": "nanhai-house-damaged-medium-v1.webp",
+      "sha256": "97f667ee76f61f1352e446336d1ed5e799b7cc109cb81ae8c73e97120fb737ae",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Generated using only the project-owned ancient building atlas house cell as visual reference. Desktop in-game preview at 47% durability showed readable roof and facade damage with no obvious edge fringe at one zoom; phone, DPR variants and other damage stages remain unreviewed. Renderer uses this as the ancient-era medium-damage sprite below 58% durability.",
+      "sourceRecord": "src/assets/ART-SOURCES.md"
+    },
+    {
+      "file": "nanhai-barracks-damaged-medium-v1.webp",
+      "sha256": "21dc412d91696b2cc7e3df85c5216d053ab0c8e126ffbbd89e876131c8530782",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Generated using only the project-owned ancient building atlas barracks cell as visual reference. Desktop in-game preview at 47% durability showed readable roof and gate damage with no obvious red edge fringe at one zoom; phone, DPR variants and other damage stages remain unreviewed.",
+      "sourceRecord": "src/assets/ART-SOURCES.md"
+    },
+    {
+      "file": "nanhai-stable-damaged-medium-v1.webp",
+      "sha256": "f27229d134d5652f48b99bd1e7de9bfa89cd5c2df6deadf4f58172335d630b42",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Generated using only the project-owned ancient building atlas stable cell as visual reference. Desktop in-game preview at 47% durability showed a readable roof breach and broken fence with no obvious edge fringe at one zoom; phone, DPR variants and other damage stages remain unreviewed.",
+      "sourceRecord": "src/assets/ART-SOURCES.md"
+    },
+    {
       "file": "nanhai-building-atlas-industrial-v1.webp",
       "sha256": "aab9596695f0d0c9286acc5c09f1fb2529779a45ec88cda307bce72a35718ef5",
       "sourceStatus": "documented-original-generation",

@@ -2513,7 +2513,11 @@ export class RTSGame {
       const assigned=activeBombers.find(unit=>unit.id===defender.targetId)
       // A live assignment enters the committed roster once. Its bomber ID is
       // retained even if that bomber is intercepted before later waves arrive.
-      if(assigned)interceptorAssignments.set(assigned.id,(interceptorAssignments.get(assigned.id)??0)+1)
+      // Ordinary auto-acquisition can lock a B-2 just before its nuclear
+      // countdown starts. Revalidate that carried-over target against the
+      // interceptor's assigned post too; otherwise a second defense line can
+      // be pulled away before the warning-specific assignment pass begins.
+      if(assigned&&canInterceptorReach(defender,assigned))interceptorAssignments.set(assigned.id,(interceptorAssignments.get(assigned.id)??0)+1)
       else defender.targetId=null
     }
     // An established six-interceptor group keeps its target while any member
@@ -3141,9 +3145,12 @@ export class RTSGame {
     if(this.aiEnabled){const cadence=this.aiDifficulty==='easy'?10:this.aiDifficulty==='hard'?1:3;this.aiClock+=dt;if(this.aiClock>=cadence){this.aiClock=0;const aiTurnIndex=Math.round(this.time/cadence);const teams=aiTurnIndex%2===0?[...this.aiTeams].reverse():this.aiTeams;for(const team of teams)this.aiTurn(team)}}
     if (this.replayPlayback && this.tick >= this.replayPlayback.endTick) this.finishReplay()
   }
-  private aiNuclearDevelopmentPending(team:Team){return this.nuclearEraEnabled&&(this.era[team]<4||!this.units.some(unit=>unit.team===team&&unit.type==='b2'&&unit.nuclearBombLoaded===true)||this.aiNuclearGoalReserve(team)!==null)}
   private aiShouldAssault(team:Team){
-    const difficultyTime=this.aiDifficulty==='easy'?1200:this.aiDifficulty==='hard'?480:720
+    // Isles use longer gates for transport staging and the first landing.
+    // Preserve the established island schedule while nuclear research continues
+    // in parallel; the mainland schedule stays unchanged.
+    const assaultTimes:Record<AIDifficulty,number>=this.mapId==='isles'?{easy:1200,standard:840,hard:780}:{easy:1200,standard:720,hard:480}
+    const difficultyTime=assaultTimes[this.aiDifficulty]
     // Nuclear research and conventional assaults proceed in parallel. Requiring
     // a loaded B-2 before the first attack delayed every conventional assault
     // and left the mainland AI passive without improving its finished army.
@@ -3526,7 +3533,10 @@ export class RTSGame {
     let bootstrapTrade:TechId[]=[]
     let bootstrapRenewables:TechId[]=[]
     if(this.nuclearEraEnabled&&this.era[team]>=4){
-      nuclearPriority=['nuclear-engineering','strategic-nuclear-weapons','giant-mech-engineering']
+      // Complete the nuclear plant → mech engineering → mech yard branch
+      // before optional strategic weapons research. This keeps the AI's
+      // engineering progression from waiting behind its offensive weapon tech.
+      nuclearPriority=['nuclear-engineering','giant-mech-engineering','strategic-nuclear-weapons']
       bootstrapTrade=nuclearGoal&&this.wallets[team].metal<nuclearGoal.metal&&!this.hasTech(team,'trade')?['trade']:[]
     }
     bootstrapRenewables=this.nuclearEraEnabled&&this.era[team]>=3&&developmentGoal&&this.wallets[team].fuel<developmentGoal.fuel&&!this.hasTech(team,'renewables')?['renewables']:[]
@@ -3768,11 +3778,11 @@ export class RTSGame {
       if(objective){enemyFleetAssignments.set(ship.id,objective);enemyFleetAssignedCounts.set(objective.id,(enemyFleetAssignedCounts.get(objective.id)??0)+1)}
     }
     const navalRally=this.aiSeaRallyPoint(team)
-    const navalObjective=this.buildings.filter(building=>building.hp>0&&!this.isAlly(building.team,team)&&this.isVisible(team,building)&&['dock','airfield','nuclear-plant','mech-yard','tower','hq'].includes(building.type)).sort((a,b)=>{
+    const navalObjective=this.buildings.filter(building=>building.hp>0&&!this.isAlly(building.team,team)&&this.isVisible(team,building)&&['dock','airfield','nuclear-plant','mech-yard','tower','hq'].includes(building.type)&&(building.type!=='hq'||assaultReady)).sort((a,b)=>{
       const priority=(type:BuildingType)=>type==='dock'?0:type==='airfield'?1:type==='nuclear-plant'?2:type==='mech-yard'?3:type==='tower'?4:5
       return priority(a.type)-priority(b.type)||D(navalRally,a)-D(navalRally,b)||a.id-b.id
     })[0]
-    const navalObjectives=this.buildings.filter(building=>!this.isAlly(building.team,team)&&building.hp>0&&this.isVisible(team,building)&&['dock','airfield','nuclear-plant','mech-yard','tower','hq'].includes(building.type))
+    const navalObjectives=this.buildings.filter(building=>!this.isAlly(building.team,team)&&building.hp>0&&this.isVisible(team,building)&&['dock','airfield','nuclear-plant','mech-yard','tower','hq'].includes(building.type)&&(building.type!=='hq'||assaultReady))
     const navalTargetAssignments=new Map<number,number>(),navalTargetsByUnit=new Map<number,BuildingState>()
     const navalTargetPriority=(type:BuildingType)=>type==='dock'?0:type==='airfield'?1:type==='nuclear-plant'?2:type==='mech-yard'?3:type==='tower'?4:5
     for(const unit of [...navalFleet].sort((a,b)=>a.id-b.id)){
@@ -3801,7 +3811,10 @@ export class RTSGame {
     for(const defender of defenseUnits){
       // v1.777（A-18）：只分派守軍打得到的威脅——地面單位不能對空，防空
       // 砲車以外不要追轟炸機；神父已排除在守軍名單外（見 defenseUnits）。
-      const threats=[...baseThreats].filter(candidate=>this.canAttackUnit(defender.type,candidate.type))
+      // Isles land units also need to share the threat's land region; a threat
+      // near a remote outpost is not reachable by walking across open water.
+      const defenderRegion=this.mapId==='isles'?landRegionAt(this.mapId,defender.x,defender.y):-1
+      const threats=[...baseThreats].filter(candidate=>this.canAttackUnit(defender.type,candidate.type)&&(this.mapId!=='isles'||landRegionAt(this.mapId,candidate.x,candidate.y)===defenderRegion))
       if(this.aiDifficulty==='hard')threats.sort((a,b)=>{
         const score=(candidate:UnitState)=>{
           const assigned=threatAssignments.get(candidate.id)??0,counter=COUNTERS[defender.type][candidate.type]??1
@@ -3822,7 +3835,12 @@ export class RTSGame {
     const assaultAssignments=new Map<number,number>(),landAssaultTargets=new Map<number,BuildingState>()
     const assaultPriority=(type:BuildingType)=>type==='tower'?0:type==='airfield'?1:type==='nuclear-plant'?2:type==='mech-yard'?3:type==='barracks'?4:type==='range'?5:type==='stable'?6:type==='forge'?7:type==='dock'?8:9
     for(const unit of landStrikeUnits.filter(unit=>unit.type!=='aa-vehicle'&&!defenseTargets.has(unit.id)).sort((a,b)=>a.id-b.id)){
-      const objective=assaultTargets.map(building=>{
+      // Land forces on the Isles cannot path across water. Keep their building
+      // assignments on the island they currently occupy; transports handle
+      // crossing to the assault target's island.
+      const unitRegion=this.mapId==='isles'?landRegionAt(this.mapId,unit.x,unit.y):-1
+      const reachableTargets=this.mapId==='isles'?assaultTargets.filter(building=>landRegionAt(this.mapId,building.x,building.y)===unitRegion):assaultTargets
+      const objective=reachableTargets.map(building=>{
         const assigned=assaultAssignments.get(building.id)??0,required=Math.max(1,Math.ceil(building.hp/Math.max(1,UNIT[unit.type].damage*4)))
         return{building,score:assigned/required+assaultPriority(building.type)*.12+D(unit,building)/25000}
       }).sort((a,b)=>a.score-b.score||a.building.id-b.building.id)[0]?.building
@@ -3904,7 +3922,8 @@ export class RTSGame {
         }
       }
       if(assaultReady&&UNIT[u.type].domain==='land'&&u.type!=='aa-vehicle'){
-        u.targetId=(landAssaultTargets.get(u.id)??armyObjective??target)?.id??null;u.target=null
+        const localObjective=landAssaultTargets.get(u.id),fallbackObjective=this.mapId==='isles'?undefined:armyObjective??target
+        u.targetId=(localObjective??fallbackObjective)?.id??null;u.target=null
         continue
       }
       if(u.targetId||u.target)continue

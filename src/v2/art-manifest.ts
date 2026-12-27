@@ -3,6 +3,10 @@ import type { BuildingType, Faction, TechId, UnitType } from './sim'
 /** Artwork used by the public V2 renderer. Tests decode every file in this list. */
 export const ACTIVE_GAME_ART_ASSETS = [
   'nanhai-building-atlas-v3.webp',
+  'nanhai-hq-damaged-medium-v1.webp',
+  'nanhai-house-damaged-medium-v1.webp',
+  'nanhai-barracks-damaged-medium-v1.webp',
+  'nanhai-stable-damaged-medium-v1.webp',
   'nanhai-building-atlas-industrial-v1.webp',
   'nanhai-building-atlas-modern-v1.webp',
   'nanhai-building-atlas-renewable-v1.webp',
@@ -153,6 +157,14 @@ export const DEDICATED_BUILDING_ART = {
   'mech-yard': 'nanhai-mech-yard-v1.webp',
 } satisfies Record<Extract<BuildingType, 'mine' | 'quarry' | 'church' | 'shelter' | 'windfarm' | 'nuclear-plant' | 'mech-yard'>, string>
 
+/** Hand-painted damage stages that replace generic decals where a matched variant exists. */
+export const BUILDING_DAMAGE_ART = {
+  hq: 'nanhai-hq-damaged-medium-v1.webp',
+  house: 'nanhai-house-damaged-medium-v1.webp',
+  barracks: 'nanhai-barracks-damaged-medium-v1.webp',
+  stable: 'nanhai-stable-damaged-medium-v1.webp',
+} satisfies Partial<Record<BuildingType, string>>
+
 /** Wall and gate sprites are raster artwork rotated to match connected fortification lines. */
 export const FORTIFICATION_BUILDING_ART = {
   wall: 'nanhai-wall-segment-v2.webp',
@@ -212,6 +224,10 @@ export const ACTIVE_GAME_ART_URLS = [
 
 /** Artwork requested by the renderer on first use, rather than at battlefield startup. */
 const DEFERRED_GAME_ART_FILES=new Set([
+  'nanhai-hq-damaged-medium-v1.webp',
+  'nanhai-house-damaged-medium-v1.webp',
+  'nanhai-barracks-damaged-medium-v1.webp',
+  'nanhai-stable-damaged-medium-v1.webp',
   'nanhai-building-atlas-industrial-v1.webp',
   'nanhai-building-atlas-modern-v1.webp',
   'nanhai-building-atlas-renewable-v1.webp',

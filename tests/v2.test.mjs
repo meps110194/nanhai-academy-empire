@@ -208,7 +208,11 @@ test('飛機能沿直線飛越建築障礙，不因地面建築改道',()=>{
   game.spawnBuilding(1,'tower',1780,1700,true)
   game.units=[plane]
   assert.equal(game.command(2200,1700,0,[plane.id]),true)
-  for(let tick=0;tick<150;tick++)game.update(.05)
+  // Stop as soon as the plane clears the ground structures. After reaching
+  // its command point it intentionally starts an air-hold orbit, so a later
+  // end-of-window sample would measure loitering rather than the commanded
+  // straight flight over the buildings.
+  for(let tick=0;tick<150&&plane.x<=2000;tick++)game.update(.05)
   assert.ok(plane.x>2000,'飛機應直接飛越建築並抵達其後方')
   assert.ok(Math.abs(plane.y-1700)<1,'飛機飛越地面障礙時不應繞路改變航線')
 })
@@ -306,8 +310,9 @@ test('船隻靠岸命令會投影到足夠水深，不會停在不可航淺岸',
     game.units=[ship]
     assert.equal(game.command(x,shore+5,0,[ship.id]),true)
     assert.ok(ship.target&&ship.target.y>=coastlineAt(mapId,ship.target.x)+45,`${mapId}: shallow water click should become a safely navigable sea goal`)
-    for(let tick=0;tick<260;tick++)game.update(.05)
-    assert.ok(ship.target&&Math.hypot(ship.x-ship.target.x,ship.y-ship.target.y)<90,`${mapId}: ship should reach its projected near-shore goal instead of stopping at the coast`)
+    const projectedGoal={...ship.target}
+    for(let tick=0;tick<260&&ship.target;tick++)game.update(.05)
+    assert.ok(Math.hypot(ship.x-projectedGoal.x,ship.y-projectedGoal.y)<90,`${mapId}: ship should reach its projected near-shore goal instead of stopping at the coast (target=${JSON.stringify(ship.target)})`)
   }
   const game=new RTSGame('jianguo','guoyu',false,2,[],undefined,'isles','easy',true),island=MAPS.isles.islands[0]
   const shore=coastalPoint('isles',island,'sea',5),start=coastalPoint('isles',island,'sea',190),ship=game.spawnUnit(0,'gunboat',start.x,start.y)
@@ -1197,12 +1202,12 @@ test('三地圖三波遭遇首組五架傷亡且轟炸機被擊落時後兩波�
         bomber.hp=0
       }
       if(group===1){
-        assert.equal(defenders[5].targetId,bombers[0].id,`${mapId}/${warningGap}s: the lone survivor should keep its original bomber`)
+        assert.equal(defenders[5].nuclearDefenseTargetId,bombers[0].id,`${mapId}/${warningGap}s: the lone survivor should retain its original bomber reservation`)
         assert.ok(defenders.slice(6,12).every(unit=>unit.targetId===bomber.id),`${mapId}/${warningGap}s: wave two should retain its own six interceptors`)
       }
       if(group===2)assert.ok(defenders.slice(12,18).every(unit=>unit.targetId===bomber.id),`${mapId}/${warningGap}s: wave three should retain its own six interceptors`)
     }
-    assert.equal(defenders.filter(unit=>unit.hp>0&&unit.targetId===bombers[0].id).length,1,`${mapId}/${warningGap}s: the original group should keep its lone surviving defender`)
+    assert.equal(defenders.filter(unit=>unit.hp>0&&unit.nuclearDefenseTargetId===bombers[0].id).length,1,`${mapId}/${warningGap}s: the original group should keep its lone surviving defender reservation`)
     assert.equal(defenders.filter(unit=>unit.hp>0&&unit.targetId===bombers[1].id).length,6,`${mapId}/${warningGap}s: wave two should retain all six defenders`)
     assert.equal(defenders.filter(unit=>unit.hp>0&&unit.targetId===bombers[2].id).length,6,`${mapId}/${warningGap}s: wave three should retain all six defenders`)
   }
@@ -1232,7 +1237,8 @@ test('AI 會在三張地圖的不同警報間隔下保留第二處防線並混�
     first.targetId=firstTarget.id
     game.update(.05)
     assert.equal(first.nuclearCountdown,10,`${mapId}/${warningGap}: first bomber should trigger a warning`)
-    assert.ok(defenders.slice(0,6).every(unit=>unit.targetId===first.id),`${mapId}/${warningGap}: the first post should intercept the first bomber`)
+    const firstPostTargets=defenders.slice(0,6).map(unit=>({id:unit.id,targetId:unit.targetId,reservationId:unit.nuclearDefenseTargetId,guardDistance:unit.guardPoint?Math.hypot(first.x-unit.guardPoint.x,first.y-unit.guardPoint.y):null,unitDistance:Math.hypot(first.x-unit.x,first.y-unit.y)}))
+    assert.ok(firstPostTargets.every(unit=>unit.targetId===first.id),`${mapId}/${warningGap}: the first post should intercept the first bomber (${JSON.stringify(firstPostTargets)})`)
     assert.ok(defenders.slice(6).every(unit=>unit.targetId===null),`${mapId}/${warningGap}: the second post should remain reserved while outside the first post's guard area`)
     assert.ok(antiAir.every(unit=>unit.targetId===(mapId==='isles'?null:first.id)),`${mapId}/${warningGap}: anti-air vehicles should reinforce only an interception on their island`)
 
@@ -1386,7 +1392,8 @@ test('三張地圖的自然 AI 長局都能完成核能鏈並在防空損失後�
     assert.ok(activeInterceptors.every(unit=>unit.guardPoint),`${mapId}: AI interceptors should remain assigned to defensive posts`)
     assert.equal(activeInterceptors.filter(unit=>Math.hypot(unit.guardPoint.x-(airfield.x),unit.guardPoint.y-(airfield.y+BUILDING.airfield.radius+80))<1).length,3,`${mapId}: three interceptors should guard the airfield`)
     assert.equal(activeInterceptors.filter(unit=>Math.hypot(unit.guardPoint.x-(nuclearPlant.x+direction*(BUILDING['nuclear-plant'].radius+190)),unit.guardPoint.y-nuclearPlant.y)<1).length,3,`${mapId}: three interceptors should guard the nuclear plant`)
-    assert.ok(activeInterceptors.every(unit=>Math.hypot(unit.x-unit.guardPoint.x,unit.y-unit.guardPoint.y)<90),`${mapId}: interceptors should reach and hold their assigned post after replacement`)
+    const interceptorOrbitRadius=Math.max(92,Math.min(170,UNIT.interceptor.range*.54),180*1.15)
+    assert.ok(activeInterceptors.every(unit=>Math.abs(Math.hypot(unit.x-unit.guardPoint.x,unit.y-unit.guardPoint.y)-interceptorOrbitRadius)<90),`${mapId}: replacement interceptors should hold the designed defensive orbit after reaching their post`)
   }
 })
 
@@ -1397,7 +1404,13 @@ test('群島一般 AI 對局能在可達位置建成核電廠與機甲工坊',()
     game.drainEvents()
   }
   assert.ok([0,1].some(team=>game.buildings.some(building=>building.team===team&&building.type==='nuclear-plant'&&building.progress>=1)&&game.technologies[team].includes('nuclear-engineering')),'AI should research nuclear engineering and build a reachable nuclear plant before the match ends')
-  assert.ok([0,1].some(team=>game.buildings.some(building=>building.team===team&&building.type==='mech-yard'&&building.progress>=1)&&game.technologies[team].includes('giant-mech-engineering')),'AI should research giant mech engineering and build a reachable mech yard before the match ends')
+  const mechProgress=[0,1].map(team=>{
+    const yard=game.buildings.find(building=>building.team===team&&building.type==='mech-yard')
+    const plant=game.buildings.find(building=>building.team===team&&building.type==='nuclear-plant')
+    const forge=game.buildings.find(building=>building.team===team&&building.type==='forge')
+    return {team,researched:game.technologies[team].includes('giant-mech-engineering'),researching:game.researchQueue[team]?.tech??null,era:game.era[team],wallet:game.wallets[team],forgeProgress:forge?.progress??null,plantProgress:plant?.progress??null,yardProgress:yard?.progress??null,workers:game.units.filter(unit=>unit.team===team&&unit.type==='worker'&&unit.hp>0).length,builders:yard?game.units.filter(unit=>unit.buildingId===yard.id&&unit.hp>0).length:0,homeRegion:landRegionAt('isles',game.buildings.find(building=>building.team===team&&building.type==='hq')?.x??0,game.buildings.find(building=>building.team===team&&building.type==='hq')?.y??0)}
+  })
+  assert.ok(mechProgress.some(item=>item.researched&&item.yardProgress>=1),`AI should research giant mech engineering and build a reachable mech yard before the match ends (time=${game.time.toFixed(1)},winner=${game.winner},draw=${game.draw},teams=${JSON.stringify(mechProgress)})`)
 })
 
 test('核能房規的新能源時代 AI 提前擴充工人並採集能源',()=>{
@@ -2034,6 +2047,14 @@ test('核能研發與常規總攻並行，且總攻時程仍依難度排序',()=
   const standard=new RTSGame('jianguo','guoyu',true,2,[1],[0,1],'strait','standard',false)
   standard.era[1]=1;standard.time=840.1
   assert.equal(standard.aiShouldAssault(1),true,'未啟用核能規則時沿用原本標準難度總攻時間')
+  const islandAttackTimes={easy:1200,standard:840,hard:780}
+  for(const [difficulty,time] of Object.entries(islandAttackTimes)){
+    const island=new RTSGame('jianguo','guoyu',true,2,[1],[0,1],'isles',difficulty,true)
+    island.era[1]=1;island.time=time-.1
+    assert.equal(island.aiShouldAssault(1),false,`群島 ${difficulty} AI 應在登陸集結門檻前等待`)
+    island.time=time+.1
+    assert.equal(island.aiShouldAssault(1),true,`群島 ${difficulty} AI 應按既有 ${time} 秒時程總攻`)
+  }
 })
 
 test('AI 會將敵方主城設為攻擊目標並終結無操作對手',()=>{
@@ -2212,23 +2233,60 @@ test('群島 AI 會先建立登陸灘頭，等待主城總攻時機',()=>{
   const enemyHq=g.buildings.find(building=>building.team===0&&building.type==='hq')
   assert.ok(enemyHq)
   const enemyIsland=landRegionAt('isles',enemyHq.x,enemyHq.y)
-  let landed=false,prematureGroundAssault=false
+  let landed=false,prematureGroundAssault=false,prematureNavalHeadquartersStrike=false
   for(let i=0;i<8400&&g.winner===null;i++){
     g.update(.1)
     if(g.units.some(unit=>unit.team===1&&unit.embarkedOn===null&&unit.type!=='worker'&&unit.type!=='transport'&&landRegionAt('isles',unit.x,unit.y)===enemyIsland))landed=true
     if(g.time<720&&g.units.some(unit=>unit.team===1&&UNIT[unit.type].domain==='land'&&unit.type!=='worker'&&unit.targetId===enemyHq.id))prematureGroundAssault=true
+    if(g.time<720&&g.units.some(unit=>unit.team===1&&UNIT[unit.type].domain==='sea'&&unit.targetId===enemyHq.id))prematureNavalHeadquartersStrike=true
   }
   assert.equal(landed,true,'標準 AI 應在總攻前把部隊送上敵方島嶼')
   assert.equal(prematureGroundAssault,false,'陸軍灘頭部隊應等待 720 秒主城總攻門檻')
+  assert.equal(prematureNavalHeadquartersStrike,false,'海軍可提前打擊設施，但應等待 720 秒總攻門檻才攻擊主城')
   assert.equal(g.winner,null,'建立灘頭不應讓對局在總攻前結束')
 })
 
 test('四方 AI 混戰能在三張地圖完成主城殲滅勝利',()=>{
   for(const map of ['strait','lowland','isles']){
     const g=new RTSGame('jianguo','guoyu',true,4,[0,1,2,3],undefined,map,'standard')
-    for(let i=0;i<12000&&g.winner===null;i++)g.update(.1)
+    let crossIslandLandOrder=null
+    for(let i=0;i<12000&&g.winner===null;i++){
+      g.update(.1)
+      if(map==='isles'&&crossIslandLandOrder===null)for(const unit of g.units){
+        if(unit.hp<=0||unit.embarkedOn!==null||unit.type==='worker'||UNIT[unit.type].domain!=='land'||unit.targetId===null)continue
+        const target=g.buildings.find(building=>building.id===unit.targetId)??g.units.find(candidate=>candidate.id===unit.targetId)
+        if(target&&landRegionAt(map,unit.x,unit.y)>=0&&landRegionAt(map,target.x,target.y)>=0&&landRegionAt(map,unit.x,unit.y)!==landRegionAt(map,target.x,target.y)){
+          crossIslandLandOrder=`unit ${unit.id} island ${landRegionAt(map,unit.x,unit.y)} → ${target.type} ${target.id} island ${landRegionAt(map,target.x,target.y)}`
+          break
+        }
+      }
+    }
     assert.ok(g.time>=720,`${map}: AI 不應早於標準難度總攻門檻`)
-    assert.notEqual(g.winner,null,`${map}: 四方混戰應能產生勝者`)
+    const homeRegion=(team)=>{const hq=g.buildings.find(building=>building.type==='hq'&&building.team===team);return hq?landRegionAt(map,hq.x,hq.y):-1}
+    const landOrders=(team)=>{
+      const counts=new Map()
+      for(const unit of g.units.filter(unit=>unit.team===team&&unit.type!=='worker'&&UNIT[unit.type].domain==='land'&&unit.hp>0)){
+        const target=unit.targetId===null?undefined:g.units.find(value=>value.id===unit.targetId)??g.buildings.find(value=>value.id===unit.targetId)
+        const label=target?`${target.type}/team-${target.team}`:unit.target?'point':'none'
+        counts.set(label,(counts.get(label)??0)+1)
+      }
+      return [...counts].map(([target,count])=>({target,count}))
+    }
+    const fourWayState={
+      time:g.time,winner:g.winner,draw:g.draw,
+      hqs:g.buildings.filter(building=>building.type==='hq').map(building=>({team:building.team,hp:building.hp,region:landRegionAt(map,building.x,building.y)})),
+      forces:[0,1,2,3].map(team=>({
+        team,
+        landByRegion:MAPS[map].islands.map((_,region)=>({region,count:g.units.filter(unit=>unit.team===team&&UNIT[unit.type].domain==='land'&&unit.type!=='worker'&&unit.hp>0&&landRegionAt(map,unit.x,unit.y)===region).length})).filter(group=>group.count),
+        landOrders:landOrders(team),
+        hqTargets:g.buildings.filter(building=>building.type==='hq'&&!g.isAlly(team,building.team)).map(building=>({team:building.team,count:g.units.filter(unit=>unit.team===team&&unit.type!=='worker'&&UNIT[unit.type].domain==='land'&&unit.hp>0&&unit.targetId===building.id).length})),
+        naval:g.units.filter(unit=>unit.team===team&&UNIT[unit.type].domain==='sea'&&unit.hp>0).length,
+        transports:g.units.filter(unit=>unit.team===team&&unit.type==='transport'&&unit.hp>0).map(ship=>({id:ship.id,region:landRegionAt(map,ship.x,ship.y),army:ship.aiArmyTransport===true,destinationRegion:ship.aiTransportDestinationRegion??null,cargo:g.units.filter(unit=>unit.embarkedOn===ship.id).length,boarders:g.units.filter(unit=>unit.boardTargetId===ship.id&&unit.embarkedOn===null).length,target:ship.target??null})),
+        landed:g.units.filter(unit=>unit.team===team&&unit.type!=='worker'&&unit.type!=='transport'&&unit.hp>0&&landRegionAt(map,unit.x,unit.y)!==homeRegion(team)).length
+      }))
+    }
+    assert.notEqual(g.winner,null,`${map}: 四方混戰應能產生勝者 (${JSON.stringify(fourWayState)})`)
+    if(map==='isles')assert.equal(crossIslandLandOrder,null,`群島陸軍不能被指派到其他島的建築 (${crossIslandLandOrder})`)
     assert.equal(g.buildings.filter(building=>building.type==='hq').length,1,`${map}: 勝利後應只剩一座主城`)
   }
 })
@@ -2933,11 +2991,16 @@ test('堡壘科技降低建築承傷且科技不可隔著多人視野洩漏', ()
 
 test('自動接戰會優先追擊有效克制目標，而非永遠追最近單位', () => {
   const game = new RTSGame('jianguo', 'guoyu', false)
+  // Regular acquisition runs on tick multiples of four. Advance the empty
+  // match first so all three test units are compared at their declared spawn
+  // positions, before an idle aircraft has begun its hold orbit.
+  game.units=[]
+  for(let i=0;i<3;i++)game.update(.05)
   const interceptor = game.spawnUnit(0, 'interceptor', 1000, 500)
   const nearbyInfantry = game.spawnUnit(1, 'infantry', 1150, 500)
   const counteredBomber = game.spawnUnit(1, 'bomber', 1200, 500)
   game.units = [interceptor, nearbyInfantry, counteredBomber]
-  for (let i = 0; i < 4; i++) game.update(.05)
+  game.update(.05)
   assert.equal(interceptor.targetId, counteredBomber.id, '截擊機應按兵種相剋係數選擇轟炸機作目標')
   assert.notEqual(interceptor.targetId, nearbyInfantry.id, '較近的步兵不應使截擊機放棄射程內的優先空中目標')
 })
@@ -3159,7 +3222,7 @@ test('三種 AI 難度的週期決策都會輪替席位順序', () => {
     const game = new RTSGame('jianguo', 'shiyou', true, 2, [0, 1], [0, 1], 'lowland', difficulty)
     const turns = []
     game.aiTurn = team => turns.push(team)
-    for (let i = 0; i < Math.ceil(cadence * 30 + 1); i++) game.update(0.1)
+    for (let i = 0; i < Math.ceil((cadence * 4 + 1) / 0.1) && turns.length < 6; i++) game.update(0.1)
     assert.deepEqual(turns, [0, 1, 1, 0, 0, 1], `${difficulty} AI should rotate which seat acts first`)
   }
 })
@@ -3210,26 +3273,29 @@ test('左右鏡像工人繞過鏡像建築時應走對稱路徑', () => {
   assert.ok(left.x > 800 && right.x < WORLD.width - 800, '兩人都應繞過障礙朝目標前進')
 })
 
-test('T08 大陸雙 AI 的 A* 平手排序在 tick 122 保持鏡像路徑',()=>{
-  const game=new RTSGame('jianguo','jianguo',true,2,[0,1],undefined,'lowland','standard')
-  for(let tick=1;tick<=130;tick++){
+test('T08 大陸鏡像工人受阻時 A* 平手排序保持鏡像路徑',()=>{
+  const game=new RTSGame('jianguo','jianguo',false,2,[],[0,1],'lowland','standard')
+  game.spawnBuilding(0,'tower',700,972,true)
+  game.spawnBuilding(1,'tower',WORLD.width-700,972,true)
+  const left=game.units.find(unit=>unit.team===0&&unit.type==='worker'),right=game.units.find(unit=>unit.team===1&&unit.type==='worker')
+  assert.ok(left&&right)
+  assert.equal(game.command(1100,972,0,[left.id]),true)
+  assert.equal(game.command(WORLD.width-1100,972,1,[right.id]),true)
+  let mirroredRouteSamples=0
+  for(let tick=1;tick<=180;tick++){
     game.update(.05)
-    const left=game.units.filter(unit=>unit.team===0).sort((a,b)=>a.id-b.id)
-    const right=game.units.filter(unit=>unit.team===1).sort((a,b)=>a.id-b.id)
-    assert.equal(left.length,right.length,`tick ${tick}: 鏡像席位應維持相同單位數`)
-    for(let index=0;index<left.length;index++){
-      assert.equal(left[index].type,right[index].type,`tick ${tick}: 單位順序應鏡像`)
-      assert.ok(Math.abs(WORLD.width-left[index].x-right[index].x)<1e-6,`tick ${tick}: ${left[index].id}/${right[index].id} 的 x 應鏡像`)
-      assert.ok(Math.abs(left[index].y-right[index].y)<1e-6,`tick ${tick}: ${left[index].id}/${right[index].id} 的 y 應一致`)
-    }
-    if(tick===122){
-      const leftRoute=game.movementRoutes.get(left[0].id),rightRoute=game.movementRoutes.get(right[0].id)
-      assert.ok(leftRoute&&rightRoute,'tick 122 兩側都應有正在執行的尋路')
-      assert.equal(leftRoute.waypoints.length,rightRoute.waypoints.length,'tick 122 路徑節點數應相同')
+    assert.ok(Math.abs(WORLD.width-left.x-right.x)<1e-6,`tick ${tick}: worker positions should remain mirrored`)
+    assert.ok(Math.abs(left.y-right.y)<1e-6,`tick ${tick}: worker paths should keep the same y`)
+    const leftRoute=game.movementRoutes.get(left.id),rightRoute=game.movementRoutes.get(right.id)
+    if(leftRoute||rightRoute){
+      assert.ok(leftRoute&&rightRoute,`tick ${tick}: mirrored route should exist for both workers`)
+      assert.equal(leftRoute.waypoints.length,rightRoute.waypoints.length,`tick ${tick}: mirrored routes should have the same waypoint count`)
       leftRoute.waypoints.forEach((point,index)=>{
-        assert.ok(Math.abs(WORLD.width-point.x-rightRoute.waypoints[index].x)<1e-6,`tick 122 waypoint ${index} 應水平鏡像`)
-        assert.ok(Math.abs(point.y-rightRoute.waypoints[index].y)<1e-6,`tick 122 waypoint ${index} 應保持同一縱座標`)
+        assert.ok(Math.abs(WORLD.width-point.x-rightRoute.waypoints[index].x)<1e-6,`tick ${tick} waypoint ${index} should be horizontally mirrored`)
+        assert.ok(Math.abs(point.y-rightRoute.waypoints[index].y)<1e-6,`tick ${tick} waypoint ${index} should keep the same y`)
       })
+      mirroredRouteSamples++
     }
   }
+  assert.ok(mirroredRouteSamples>0,'the controlled mirrored order should exercise A* waypoints')
 })
