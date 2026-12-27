@@ -4,6 +4,10 @@
 - 靜態追查到步態四格每秒循環 2 次，但身體起伏約 1.75 次、落腳塵點 1.5 次，三者會逐漸錯相。現在共用步態循環相位，讓影格（8 FPS）、身體起伏與雙腳塵點一致；未改移動速度。DPR 2 Renderer 時間取樣每 0.125 秒呈現連續四相，腿部交替與落腳點對應，身體無明顯透明孔洞。證據 `/private/tmp/nanhai-mech-gait-review-v2.png`。
 - 這是受控 Renderer 時間取樣，未涵蓋實機長時間播放、不同移動速度、多人或其它 DPR；未跑測試／build。程式候選待統一驗收。
 
+## 2026-12-28 Pages build preflight
+
+- 本地 release candidate 的 `npm run build` 首次發現受損素材 manifest 以完整 `BuildingType` 索引四鍵 map 的 TS7053；已先縮窄到 HQ／住宅／兵營／馬廄聯集後載入。重跑 `npm run build` 通過（tsc＋Vite，92 modules）；主 JS chunk 728.46 kB，超出 Vite 500 kB 提示線。此 build 只證明編譯與 bundle 產生，不代表遊戲行為、CI、E2E 或 Pages 已驗收。
+
 ## 2026-12-28 戰鬥命中特效去重候選（未驗證）
 
 - 靜態檢視發現單位受擊時，`combatImpactFx()` 另畫五道方向火花，而通用 `hit` 效果已在同一位置畫八道命中火花，造成兩層同時疊加。已移除陸／空／機甲的重複火花層，保留通用命中效果；艦船仍保留獨有水花。

@@ -484,8 +484,9 @@ export class Renderer {
     const dedicatedImage=dedicatedSource?.complete&&dedicatedSource.naturalWidth>0?dedicatedSource:undefined
     if(b.type==='mech-yard')this.startLazyArt(this.mechYardImage,new URL(`../assets/${DEDICATED_BUILDING_ART['mech-yard']}`,import.meta.url).href)
     if(b.type==='nuclear-plant')this.startLazyArt(this.nuclearPlantImage,new URL(`../assets/${DEDICATED_BUILDING_ART['nuclear-plant']}`,import.meta.url).href)
-    const damageImage=this.buildingDamageImages[b.type],useMatchedDamage=Boolean(damageImage&&(b.type==='hq'||b.type==='house'||b.type==='barracks'||b.type==='stable')&&era===0&&b.maxHp>0&&b.hp/b.maxHp<.58)
-    if(damageImage&&useMatchedDamage)this.startLazyArt(damageImage,new URL(`../assets/${BUILDING_DAMAGE_ART[b.type]}`,import.meta.url).href)
+    const damageType=b.type==='hq'||b.type==='house'||b.type==='barracks'||b.type==='stable'?b.type:undefined
+    const damageImage=damageType?this.buildingDamageImages[damageType]:undefined,useMatchedDamage=Boolean(damageType&&damageImage&&era===0&&b.maxHp>0&&b.hp/b.maxHp<.58)
+    if(damageType&&damageImage&&useMatchedDamage)this.startLazyArt(damageImage,new URL(`../assets/${BUILDING_DAMAGE_ART[damageType]}`,import.meta.url).href)
     if(era===4)this.startLazyArt(this.buildingAtlases[4],new URL('../assets/nanhai-building-atlas-nuclear-v1.webp',import.meta.url).href)
     if(era>0&&era<4)this.startLazyArt(this.buildingAtlases[era],new URL(`../assets/nanhai-building-atlas-${(['','industrial','modern','renewable'] as const)[era]}-v1.webp`,import.meta.url).href)
     if(b.type==='house'&&era>0&&era<4)this.startLazyArt(this.eraHouseImages[era-1],new URL(`../assets/${ERA_HOUSE_ART[era as 1|2|3]}`,import.meta.url).href)
