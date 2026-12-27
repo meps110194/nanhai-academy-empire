@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "scope": "ACTIVE_GAME_ART_ASSETS",
-  "updated": "2026-12-26",
+  "updated": "2026-12-28",
   "assets": [
     {
       "file": "nanhai-building-atlas-v3.webp",
@@ -14,25 +14,25 @@
     {
       "file": "nanhai-building-atlas-industrial-v1.webp",
       "sha256": "aab9596695f0d0c9286acc5c09f1fb2529779a45ec88cda307bce72a35718ef5",
-      "sourceStatus": "unverified-origin",
-      "rightsStatus": "unverified",
-      "reviewNote": "Repository history does not establish origin or rights; source and rights status remains unverified.",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Exact generated PNG output located in local Codex image-generation archive (exec-6e8b1ada-5a08-4bd0-97c3-f3fb5ef9994f.png, 1254×1254, SHA-256 41ecb14ae43f5cab0f6d8a0f6cb9a626ed03ff9280a37dd74fd4cae07621f130; embedded C2PA metadata labels GPT-image/OpenAI Media Service API, timestamp 2026-12-17T03:24:59.165708164Z). No image ingredient is recorded in the embedded manifest text. Signature was not independently validated and original prompt was not recovered. The runtime WebP is a processed derivative; in-game appearance review remains outstanding.",
       "sourceRecord": "src/assets/ART-SOURCES.md"
     },
     {
       "file": "nanhai-building-atlas-modern-v1.webp",
       "sha256": "c83e29ed1433641ae6add4d80304d7924c0e4aad7ac25e3981546924245c8950",
-      "sourceStatus": "unverified-origin",
-      "rightsStatus": "unverified",
-      "reviewNote": "Repository history does not establish origin or rights; source and rights status remains unverified.",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Exact generated PNG output located in local Codex image-generation archive (exec-def7f6f1-88c9-4c1e-9216-79915f19bf20.png, 1254×1254, SHA-256 a5c0e353bc38a86016ac695709e584b44df1a9b44f9a672c22675f7644fb1b45; embedded C2PA metadata labels GPT-image/OpenAI Media Service API, timestamp 2026-12-17T03:26:10.309401317Z). No image ingredient is recorded in the embedded manifest text. Signature was not independently validated and original prompt was not recovered. The runtime WebP is a processed derivative; in-game appearance review remains outstanding.",
       "sourceRecord": "src/assets/ART-SOURCES.md"
     },
     {
       "file": "nanhai-building-atlas-renewable-v1.webp",
       "sha256": "2ff0f6eba00493aae3ca54de1bb90cac3802b1ec9595c43e40a177230830764e",
-      "sourceStatus": "unverified-origin",
-      "rightsStatus": "unverified",
-      "reviewNote": "Repository history does not establish origin or rights; source and rights status remains unverified.",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Exact generated PNG output located in local Codex image-generation archive (exec-8f0b8a61-5581-4c74-ad36-7e77f1c4c125.png, 1254×1254, SHA-256 4f03dfd46ff6dda5e829ea91c231f22a3e730f59e1a7730e4b9c57eb97e2194a; embedded C2PA metadata labels GPT-image/OpenAI Media Service API, timestamp 2026-12-17T03:27:36.790944383Z). No image ingredient is recorded in the embedded manifest text. Signature was not independently validated and original prompt was not recovered. The runtime WebP is a processed derivative; in-game appearance review remains outstanding.",
       "sourceRecord": "src/assets/ART-SOURCES.md"
     },
     {
@@ -44,74 +44,74 @@
     },
     {
       "file": "nanhai-units-atlas-jianguo-v1.webp",
-      "sha256": "adcd6932f2e368bce720eec653b4f40b6c2bc8fa24e838920593cb0dd24ea867",
-      "sourceStatus": "unverified-origin",
-      "rightsStatus": "unverified",
-      "reviewNote": "Repository history does not establish origin or rights; source and rights status remains unverified.",
+      "sha256": "c52d0c0018124478f331c0e324c5bd64fc062f830f2356fb3b392c0275d60b5d",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Exact generated PNG output located in local Codex image-generation archive (exec-cbbd630e-4c30-4d9e-a3d2-5b45f65b613a.png, SHA-256 b6685b595e57220bf3efe1a3748eaec8be6a677fa58a202937053051bb3f656f; embedded C2PA metadata labels GPT-image/OpenAI Media Service API, timestamp 2026-12-17T02:06:37.065287147Z). C2PA signature was not independently validated and the original prompt was not recovered. Lossless WebP restores a previous repo revision whose visible RGB matches the generated PNG exactly; in-game visual review remains outstanding.",
       "sourceRecord": "src/assets/ART-SOURCES.md"
     },
     {
       "file": "nanhai-units-atlas-guoyu-v1.webp",
-      "sha256": "3c889a9d7758fff948f124ed7857a050c08a263ec7700da7b62c81bdd9cf891e",
-      "sourceStatus": "unverified-origin",
-      "rightsStatus": "unverified",
-      "reviewNote": "Repository history does not establish origin or rights; source and rights status remains unverified.",
+      "sha256": "d057fc519801f2e8733df1831112a09bb73c64f6adde8ccadb0ed70f0f304ef7",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Exact generated PNG output located in local Codex image-generation archive (exec-7d58b137-a644-41f8-a476-7c36b207afe9.png, SHA-256 0378d5c9d453074dfdc076f25c1e7fc265f1f10d9af1cfd97f34ea6ffeda5c54; embedded C2PA metadata labels GPT-image/OpenAI Media Service API, timestamp 2026-12-17T01:57:59.750638018Z). C2PA signature was not independently validated and the original prompt was not recovered. Lossless WebP restores a previous repo revision whose visible RGB matches the generated PNG exactly; in-game visual review remains outstanding.",
       "sourceRecord": "src/assets/ART-SOURCES.md"
     },
     {
       "file": "nanhai-units-atlas-shiyou-v1.webp",
-      "sha256": "74ae9790b5da1eaceb3dc9b34c9a2103a1c9518f3e893c50980e71797957d7c6",
-      "sourceStatus": "unverified-origin",
-      "rightsStatus": "unverified",
-      "reviewNote": "Repository history does not establish origin or rights; source and rights status remains unverified.",
+      "sha256": "fb41e681a922db3adce7b2fcec194c8527fdefe9373ccdd0046e578e76363f8b",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Exact generated PNG output located in local Codex image-generation archive (exec-1188668c-20e4-4026-885a-7f0e5d32074e.png, SHA-256 c27e3c64a6b02f3dc2ec732b00b94ca09de156c9ab8a13fd197b6e054090d421; embedded C2PA metadata labels GPT-image/OpenAI Media Service API, timestamp 2026-12-17T02:05:19.705470438Z). C2PA signature was not independently validated and the original prompt was not recovered. Lossless WebP restores a previous repo revision whose visible RGB matches the generated PNG exactly; in-game visual review remains outstanding.",
       "sourceRecord": "src/assets/ART-SOURCES.md"
     },
     {
       "file": "nanhai-units-atlas-jianguo-modern-v1.webp",
       "sha256": "8f3fc419cfa87197f601cd8f5632012f7bed8e699bd0d1b92392cb9df70171fb",
-      "sourceStatus": "unverified-origin",
-      "rightsStatus": "unverified",
-      "reviewNote": "Repository history does not establish origin or rights; source and rights status remains unverified.",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Exact generated PNG output located in local Codex image-generation archive (exec-c4dba1ee-178e-4ef8-827e-c92bd3b75b53.png, 1254×1254, SHA-256 494f1ec2f7fae34b8a03a3c67fa0277faf974f7afb5219dc2d29241d7edc18be; embedded C2PA metadata labels GPT-image/OpenAI Media Service API, timestamp 2026-12-17T03:44:21.460818636Z). No image ingredient is recorded in the embedded manifest text. Signature was not independently validated and original prompt was not recovered. The runtime WebP is a processed derivative; in-game appearance review remains outstanding.",
       "sourceRecord": "src/assets/ART-SOURCES.md"
     },
     {
       "file": "nanhai-units-atlas-guoyu-modern-v1.webp",
       "sha256": "b5e9f1973feb1d677ffa52752e13aca0f8c3fc7a2c5f32fcadb00696a59631ac",
-      "sourceStatus": "unverified-origin",
-      "rightsStatus": "unverified",
-      "reviewNote": "Repository history does not establish origin or rights; source and rights status remains unverified.",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Exact generated PNG output located in local Codex image-generation archive (exec-6ba781d2-6ab1-4636-935d-ff3123fcc8f1.png, 1254×1254, SHA-256 bfa69da4eeb31270938596475ed9677e88525d34f11153341adfd0f49704eae6; embedded C2PA metadata labels GPT-image/OpenAI Media Service API, timestamp 2026-12-17T03:45:58.279641175Z). No image ingredient is recorded in the embedded manifest text. Signature was not independently validated and original prompt was not recovered. The runtime WebP is a processed derivative; in-game appearance review remains outstanding.",
       "sourceRecord": "src/assets/ART-SOURCES.md"
     },
     {
       "file": "nanhai-units-atlas-shiyou-modern-v1.webp",
       "sha256": "1380e254cb3468c845e132b799026ab10fc37e2fdd44298b8b302df3d6a87b26",
-      "sourceStatus": "unverified-origin",
-      "rightsStatus": "unverified",
-      "reviewNote": "Repository history does not establish origin or rights; source and rights status remains unverified.",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Exact generated PNG output located in local Codex image-generation archive (exec-5e4cf5ce-791d-4257-802f-f781c332b666.png, 1254×1254, SHA-256 36324ec35990a47dd1804cb56c4872b8c8fbaf59a4ba9e6ce8389880555a3c9b; embedded C2PA metadata labels GPT-image/OpenAI Media Service API, timestamp 2026-12-17T03:47:30.589020519Z). No image ingredient is recorded in the embedded manifest text. Signature was not independently validated and original prompt was not recovered. The runtime WebP is a processed derivative; in-game appearance review remains outstanding.",
       "sourceRecord": "src/assets/ART-SOURCES.md"
     },
     {
       "file": "nanhai-resource-atlas-v1.webp",
       "sha256": "5c075b6dff329b8b01cb3642bc06e1e449f32128ae8528296ff5401351c2d491",
-      "sourceStatus": "unverified-origin",
-      "rightsStatus": "unverified",
-      "reviewNote": "Repository history does not establish origin or rights; source and rights status remains unverified.",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Exact generated PNG output located in local Codex image-generation archive (exec-a6c87a1e-2e33-40be-9600-f7b892898731.png, 2172×724, SHA-256 bc9852ad68357ab2a47845cfd1a060d7e6d883027c3e40a8034a79602e90bbd1; embedded C2PA metadata labels GPT-image/OpenAI Media Service API, timestamp 2026-12-17T03:29:18.327562977Z). No image ingredient is recorded in the embedded manifest text. Signature was not independently validated and original prompt was not recovered. The runtime WebP is a processed derivative; in-game appearance review remains outstanding.",
       "sourceRecord": "src/assets/ART-SOURCES.md"
     },
     {
       "file": "nanhai-landscape-atlas-v1.webp",
       "sha256": "7be6873e0e738517d09b7234bd14eff53c1fb683cdfed65b4522cc4f40c50863",
-      "sourceStatus": "unverified-origin",
-      "rightsStatus": "unverified",
-      "reviewNote": "Repository history does not establish origin or rights; source and rights status remains unverified.",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Exact generated PNG output located in local Codex image-generation archive (exec-d02bd604-f854-48a7-8f58-8e5f79b97995.png, 1254×1254 source; runtime 1774×887, SHA-256 9f0baf03f47c1212249ba60344e1b7454e4e2d132534b51d3d2e254c08b1b9a5; embedded C2PA metadata labels GPT-image/OpenAI Media Service API, timestamp 2026-12-17T03:36:42.827874863Z). No image ingredient is recorded in the embedded manifest text. Signature was not independently validated and original prompt was not recovered. The runtime WebP is a processed derivative; in-game appearance review remains outstanding.",
       "sourceRecord": "src/assets/ART-SOURCES.md"
     },
     {
       "file": "nanhai-terrain-texture-v1.webp",
       "sha256": "145f9ad670712f3d3e740193f42cea9102f80255c583846547e939cddc281999",
-      "sourceStatus": "unverified-origin",
-      "rightsStatus": "unverified",
-      "reviewNote": "Repository history does not establish origin or rights; source and rights status remains unverified.",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Exact generated PNG output located in local Codex image-generation archive (exec-c11865c9-a119-4520-bb11-7d43125e133e.png, 1254×1254, SHA-256 ec539872fb0ab3c55f68a2e3c635254b643a16a611714afcd5035cfeb23f79bf; embedded C2PA metadata labels GPT-image/OpenAI Media Service API, timestamp 2026-12-17T03:23:17.685319604Z). No image ingredient is recorded in the embedded manifest text. Signature was not independently validated and original prompt was not recovered. The runtime WebP is a processed derivative; in-game appearance review remains outstanding.",
       "sourceRecord": "src/assets/ART-SOURCES.md"
     },
     {
@@ -167,9 +167,9 @@
     {
       "file": "nanhai-shelter-v1.webp",
       "sha256": "3cbdb62e7a2897abd07110b7e5f6f3abb7dfd3d8bc061e27f5e610fba584fa26",
-      "sourceStatus": "unverified-origin",
-      "rightsStatus": "unverified",
-      "reviewNote": "Repository history does not establish origin or rights; source and rights status remains unverified.",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Exact generated PNG output located in local Codex image-generation archive (exec-314563b5-e31d-4913-b9a1-07310c55c3e6.png, 1254×1254, SHA-256 cd8fbc4f1f6a896915d374362971efc66f8cde11e69d3c636b9e5e99b0d2a869; embedded C2PA metadata labels GPT-image/OpenAI Media Service API, timestamp 2026-12-17T16:29:07.172623363Z). No image ingredient is recorded in the embedded manifest text. Signature was not independently validated and original prompt was not recovered. The runtime WebP is a processed derivative; in-game appearance review remains outstanding.",
       "sourceRecord": "src/assets/ART-SOURCES.md"
     },
     {

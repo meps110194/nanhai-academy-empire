@@ -4,6 +4,28 @@
 
 # Artwork provenance
 
+## 其餘早期來源盤點素材（2026-12-28）
+
+在本機 Codex image-generation archive（`01a27c59-0d0f-72e0-aee4-e3640531f357`）找到下列現役圖檔相符的 PNG 生成輸出。C2PA manifest 文字標示 GPT-image／OpenAI Media Service API，且未記錄 image ingredient；簽章未獨立驗證、原始提示詞未找回。現役 WebP 是經背景處理、裁切或編碼的衍生檔，來源確認不等於遊戲內視覺驗收。建築圖集、資源圖集及三張現代勢力單位圖的生成 PNG 是不透明 RGBA，棋盤透明提示已烘焙在 RGB；現役素材已處理背景透明。並排工具以灰白橫帶呈現 alpha=0 區域，抽樣像素 alpha 為 0，該橫帶不能據此判定為遊戲殘線。
+
+| 現役素材 | 生成 PNG 輸出 | UTC 時間 | PNG SHA-256 |
+|---|---|---|---|
+| `nanhai-resource-atlas-v1.webp` | `exec-a6c87a1e-2e33-40be-9600-f7b892898731.png` | `2026-12-17T03:29:18.327562977Z` | `bc9852ad68357ab2a47845cfd1a060d7e6d883027c3e40a8034a79602e90bbd1` |
+| `nanhai-terrain-texture-v1.webp` | `exec-c11865c9-a119-4520-bb11-7d43125e133e.png` | `2026-12-17T03:23:17.685319604Z` | `ec539872fb0ab3c55f68a2e3c635254b643a16a611714afcd5035cfeb23f79bf` |
+| `nanhai-building-atlas-industrial-v1.webp` | `exec-6e8b1ada-5a08-4bd0-97c3-f3fb5ef9994f.png` | `2026-12-17T03:24:59.165708164Z` | `41ecb14ae43f5cab0f6d8a0f6cb9a626ed03ff9280a37dd74fd4cae07621f130` |
+| `nanhai-building-atlas-modern-v1.webp` | `exec-def7f6f1-88c9-4c1e-9216-79915f19bf20.png` | `2026-12-17T03:26:10.309401317Z` | `a5c0e353bc38a86016ac695709e584b44df1a9b44f9a672c22675f7644fb1b45` |
+| `nanhai-building-atlas-renewable-v1.webp` | `exec-8f0b8a61-5581-4c74-ad36-7e77f1c4c125.png` | `2026-12-17T03:27:36.790944383Z` | `4f03dfd46ff6dda5e829ea91c231f22a3e730f59e1a7730e4b9c57eb97e2194a` |
+| `nanhai-units-atlas-jianguo-modern-v1.webp` | `exec-c4dba1ee-178e-4ef8-827e-c92bd3b75b53.png` | `2026-12-17T03:44:21.460818636Z` | `494f1ec2f7fae34b8a03a3c67fa0277faf974f7afb5219dc2d29241d7edc18be` |
+| `nanhai-units-atlas-guoyu-modern-v1.webp` | `exec-6ba781d2-6ab1-4636-935d-ff3123fcc8f1.png` | `2026-12-17T03:45:58.279641175Z` | `bfa69da4eeb31270938596475ed9677e88525d34f11153341adfd0f49704eae6` |
+| `nanhai-units-atlas-shiyou-modern-v1.webp` | `exec-5e4cf5ce-791d-4257-802f-f781c332b666.png` | `2026-12-17T03:47:30.589020519Z` | `36324ec35990a47dd1804cb56c4872b8c8fbaf59a4ba9e6ce8389880555a3c9b` |
+| `nanhai-shelter-v1.webp` | `exec-314563b5-e31d-4913-b9a1-07310c55c3e6.png` | `2026-12-17T16:29:07.172623363Z` | `cd8fbc4f1f6a896915d374362971efc66f8cde11e69d3c636b9e5e99b0d2a869` |
+| `nanhai-landscape-atlas-v1.webp` | `exec-d02bd604-f854-48a7-8f58-8e5f79b97995.png` | `2026-12-17T03:36:42.827874863Z` | `9f0baf03f47c1212249ba60344e1b7454e4e2d132534b51d3d2e254c08b1b9a5` |
+
+## 三勢力早期單位圖集來源與無損還原（2026-12-28）
+
+- `nanhai-units-atlas-jianguo-v1.webp`、`nanhai-units-atlas-guoyu-v1.webp`、`nanhai-units-atlas-shiyou-v1.webp` 的生成 PNG 已在本機 Codex image-generation archive 找回。三張 PNG 都是 1254×1254，內嵌 C2PA 資料標示 GPT-image 與 OpenAI Media Service API；時間分別為 2026-12-17 02:06:37Z、01:57:59Z、02:05:19Z。PNG SHA-256 依序為 `b6685b595e57220bf3efe1a3748eaec8be6a677fa58a202937053051bb3f656f`、`0378d5c9d453074dfdc076f25c1e7fc265f1f10d9af1cfd97f34ea6ffeda5c54`、`c27e3c64a6b02f3dc2ec732b00b94ca09de156c9ab8a13fd197b6e054090d421`。manifest 本文未記錄外部圖像 ingredient；簽章未獨立驗證，原始提示詞未找回。
+- 三張 WebP 從 Git 歷史恢復為 2026-12-18 的 lossless 版本。與各 PNG 解碼後的可見像素（alpha > 8）RGB 差異為 0；現代有損壓縮版本出現平均 4.7–5.9/255 RGB 偏差，並可見橫向色帶。恢復版本的畫面仍需在遊戲內統一驗收。
+
 ## 巨神兵四向步態圖集（2026-12-24）
 
 - `nanhai-giant-mech-walk-v2.webp` — 原創透明 4×4 巨神兵走路圖集，由內建 OpenAI imagegen 生成；本專案現有巨神兵圖僅作造型參考，未用外部圖像輸入。四欄依序為東、南、西、北向，四列為連續步態影格。保留原尺寸轉成 WebP quality 92；生成 PNG SHA-256 `0ff75c5908878f5777f03977cc0ce3a55df9c45d59583acf98a8b6caf389486c`，執行素材 SHA-256 `98cc5bb016f4ec6d227f2d4415309bdef437a945f4686c936fd28a934080945e`。
@@ -119,7 +141,7 @@
 
 - `nanhai-nuclear-blast-animations-v2.webp` — original transparent 2×2 nuclear-blast keyframe atlas generated with built-in OpenAI image generation on 2026-12-25, using project-owned v1 nuclear-blast atlas as reference and no external image input. The four equal cells show ignition, fireball, rising mushroom cloud, and cooling cloud; generated PNG is 1261×1247 (about 627 px per cell, twice the prior atlas frame width). Encoded as WebP quality 90 / alpha quality 100 (372 KiB). Composite review on the game background shows clean transparency. Generated PNG SHA-256 `a886b2dc9c4cdca1eac6ae103b83a534745fadfc7849c4f99ecad578d24f9ad9`; runtime WebP SHA-256 `46cf2b0ccd11cf80d8ea2bd8dd55356c580f334f6bc6b9bc6c214cd8bc3036f4`. Renderer crossfades the four keyframes over the existing procedural flash, fireball, shockwave, mushroom cloud and ember layers.
 
-## 目前啟用檔案的發佈位元組 SHA-256（2026-12-26）
+## 目前啟用檔案的發佈位元組 SHA-256（2026-12-28）
 
 下表雜湊對應此版本 `ACTIVE_GAME_ART_ASSETS` 內實際發佈的檔案位元組。它們用於驗證當前檔案；原始生成與衍生關係仍以各檔案上方記錄為準。
 
@@ -130,9 +152,9 @@
 | `nanhai-building-atlas-modern-v1.webp` | `c83e29ed1433641ae6add4d80304d7924c0e4aad7ac25e3981546924245c8950` |
 | `nanhai-building-atlas-renewable-v1.webp` | `2ff0f6eba00493aae3ca54de1bb90cac3802b1ec9595c43e40a177230830764e` |
 | `nanhai-building-atlas-nuclear-v1.webp` | `c01464af456481d0ce778780f88ba19668ec72f9520ce1d6baa4fed32c435db8` |
-| `nanhai-units-atlas-jianguo-v1.webp` | `adcd6932f2e368bce720eec653b4f40b6c2bc8fa24e838920593cb0dd24ea867` |
-| `nanhai-units-atlas-guoyu-v1.webp` | `3c889a9d7758fff948f124ed7857a050c08a263ec7700da7b62c81bdd9cf891e` |
-| `nanhai-units-atlas-shiyou-v1.webp` | `74ae9790b5da1eaceb3dc9b34c9a2103a1c9518f3e893c50980e71797957d7c6` |
+| `nanhai-units-atlas-jianguo-v1.webp` | `c52d0c0018124478f331c0e324c5bd64fc062f830f2356fb3b392c0275d60b5d` |
+| `nanhai-units-atlas-guoyu-v1.webp` | `d057fc519801f2e8733df1831112a09bb73c64f6adde8ccadb0ed70f0f304ef7` |
+| `nanhai-units-atlas-shiyou-v1.webp` | `fb41e681a922db3adce7b2fcec194c8527fdefe9373ccdd0046e578e76363f8b` |
 | `nanhai-units-atlas-jianguo-modern-v1.webp` | `8f3fc419cfa87197f601cd8f5632012f7bed8e699bd0d1b92392cb9df70171fb` |
 | `nanhai-units-atlas-guoyu-modern-v1.webp` | `b5e9f1973feb1d677ffa52752e13aca0f8c3fc7a2c5f32fcadb00696a59631ac` |
 | `nanhai-units-atlas-shiyou-modern-v1.webp` | `1380e254cb3468c845e132b799026ab10fc37e2fdd44298b8b302df3d6a87b26` |
