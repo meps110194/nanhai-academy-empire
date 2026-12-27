@@ -206,6 +206,7 @@ test('飛機能沿直線飛越建築障礙，不因地面建築改道',()=>{
   plane.heading=0
   game.spawnBuilding(1,'barracks',1500,1700,true)
   game.spawnBuilding(1,'tower',1780,1700,true)
+  game.units=[plane]
   assert.equal(game.command(2200,1700,0,[plane.id]),true)
   for(let tick=0;tick<150;tick++)game.update(.05)
   assert.ok(plane.x>2000,'飛機應直接飛越建築並抵達其後方')
@@ -302,6 +303,7 @@ test('船隻靠岸命令會投影到足夠水深，不會停在不可航淺岸',
   for(const mapId of ['strait','lowland']){
     const game=new RTSGame('jianguo','guoyu',false,2,[],undefined,mapId,'easy',true)
     const x=1650,shore=coastlineAt(mapId,x),ship=game.spawnUnit(0,'gunboat',x,shore+190)
+    game.units=[ship]
     assert.equal(game.command(x,shore+5,0,[ship.id]),true)
     assert.ok(ship.target&&ship.target.y>=coastlineAt(mapId,ship.target.x)+45,`${mapId}: shallow water click should become a safely navigable sea goal`)
     for(let tick=0;tick<260;tick++)game.update(.05)
@@ -1166,7 +1168,7 @@ test('三地圖三波從地圖對角遠距離出發仍能擊落 B-2 並守住目
   }
 })
 
-test('三地圖三波遭遇首組五架傷亡時後兩波各自取得完整編隊',()=>{
+test('三地圖三波遭遇首組五架傷亡且轟炸機被擊落時後兩波各自取得完整編隊',()=>{
   for(const mapId of ['strait','lowland','isles'])for(const warningGap of [2,4.5]){
     const game=new RTSGame('jianguo','guoyu',true,2,[1],[0,1],mapId,'standard',true)
     for(let group=0;group<3;group++)game.spawnBuilding(0,'airfield',500,300+group*550,true)
@@ -1186,7 +1188,14 @@ test('三地圖三波遭遇首組五架傷亡時後兩波各自取得完整編�
       game.update(.05)
       game.drainEvents()
       assert.equal(defenders.filter(unit=>unit.targetId===bomber.id).length,6,`${mapId}/${warningGap}s: wave ${group+1} should get a new six-interceptor group`)
-      if(group===0)for(const defender of defenders.slice(0,5))defender.hp=0
+      if(group===0){
+        assert.ok(defenders.slice(0,6).every(unit=>unit.nuclearDefenseTargetId===bomber.id),`${mapId}/${warningGap}s: the first committed roster should retain its bomber ID`)
+        const restored=new RTSGame('jianguo','guoyu',true,2,[1],[0,1],mapId,'standard',true)
+        assert.equal(restored.restoreCheckpoint(game.checkpoint()),true,`${mapId}/${warningGap}s: checkpoint should restore a committed interceptor group`)
+        assert.ok(defenders.slice(0,6).every(unit=>{const copy=restored.units.find(value=>value.id===unit.id);return copy?.nuclearDefenseTargetId===bomber.id&&copy.nuclearDefenseTargetUntil>game.time}),`${mapId}/${warningGap}s: restored interceptors should keep their committed bomber ID and reservation window`)
+        for(const defender of defenders.slice(0,5))defender.hp=0
+        bomber.hp=0
+      }
       if(group===1){
         assert.equal(defenders[5].targetId,bombers[0].id,`${mapId}/${warningGap}s: the lone survivor should keep its original bomber`)
         assert.ok(defenders.slice(6,12).every(unit=>unit.targetId===bomber.id),`${mapId}/${warningGap}s: wave two should retain its own six interceptors`)
@@ -1813,7 +1822,7 @@ test('建造失敗訊息指出缺少資源或拓荒者',()=>{
   const worker=g.units.find(unit=>unit.type==='worker')
   g.wallets[0].wood=0
   assert.match(g.buildFailureReason('house',535,725,0,[worker.id]),/木材需 75/)
-  assert.match(g.buildFailureReason('house',535,725,0,[]),/選取至少一名/)
+  assert.match(g.buildFailureReason('house',535,725,0,[]),/選取可用拓荒者/)
 })
 
 test('國語實幼海空加成涵蓋截擊機、轟炸機、戰艦與防空驅逐艦',()=>{
@@ -2002,15 +2011,15 @@ test('國語實幼的金屬採集加成提高海空科技資源收入',()=>{
   assert.equal(Number(jianguoWorker.carrying.toFixed(2)),1)
 })
 
-test('核能規則替 AI 保留十分鐘額外發展時間且仍依難度排序總攻',()=>{
-  const attackTimes={easy:1200,standard:840,hard:780}
+test('核能研發與常規總攻並行，且總攻時程仍依難度排序',()=>{
+  const attackTimes={easy:1200,standard:720,hard:480}
   for(const difficulty of ['easy','standard','hard']){
     const game=new RTSGame('jianguo','guoyu',true,2,[1],[0,1],'strait',difficulty,true)
     game.era[1]=1
-    game.time=attackTimes[difficulty]+599.9
-    assert.equal(game.aiShouldAssault(1),false,`${difficulty}: 核能軍備時間未到前不應總攻`)
-    game.time=attackTimes[difficulty]+600.1
-    assert.equal(game.aiShouldAssault(1),true,`${difficulty}: 保留難度排序後仍須發動總攻`)
+    game.time=attackTimes[difficulty]-.1
+    assert.equal(game.aiShouldAssault(1),false,`${difficulty}: 難度總攻時間未到前不應總攻`)
+    game.time=attackTimes[difficulty]+.1
+    assert.equal(game.aiShouldAssault(1),true,`${difficulty}: 核能研發不應額外延後常規總攻`)
   }
   const prepared=new RTSGame('jianguo','guoyu',true,2,[1],[0,1],'strait','standard',true)
   prepared.era[1]=4;prepared.time=840.1
@@ -2030,7 +2039,7 @@ test('核能規則替 AI 保留十分鐘額外發展時間且仍依難度排序�
 test('AI 會將敵方主城設為攻擊目標並終結無操作對手',()=>{
   const g=new RTSGame('jianguo','guoyu',true,2,[1],undefined,'strait','standard')
   for(let i=0;i<12000&&g.winner===null;i++)g.update(.1)
-  assert.ok(g.time>=840,'AI 應先發展高階軍種再發動主城攻勢')
+  assert.ok(g.time>=720,'標準 AI 應遵守現行 720 秒總攻門檻')
   assert.equal(g.era[1],3,'AI 應進入蒼穹紀後才完成攻城')
   assert.equal(g.winner,1,'AI 應能摧毀無操作對手的主城並獲勝')
   assert.equal(g.buildings.some(building=>building.team===0&&building.type==='hq'),false)
@@ -2203,13 +2212,14 @@ test('群島 AI 會先建立登陸灘頭，等待主城總攻時機',()=>{
   const enemyHq=g.buildings.find(building=>building.team===0&&building.type==='hq')
   assert.ok(enemyHq)
   const enemyIsland=landRegionAt('isles',enemyHq.x,enemyHq.y)
-  let landed=false
+  let landed=false,prematureGroundAssault=false
   for(let i=0;i<8400&&g.winner===null;i++){
     g.update(.1)
     if(g.units.some(unit=>unit.team===1&&unit.embarkedOn===null&&unit.type!=='worker'&&unit.type!=='transport'&&landRegionAt('isles',unit.x,unit.y)===enemyIsland))landed=true
-    if(g.time<840){const hq=g.buildings.find(building=>building.team===0&&building.type==='hq');assert.equal(hq?.hp,hq?.maxHp,'灘頭部隊應等待總攻時機，不得提前攻擊主城')}
+    if(g.time<720&&g.units.some(unit=>unit.team===1&&UNIT[unit.type].domain==='land'&&unit.type!=='worker'&&unit.targetId===enemyHq.id))prematureGroundAssault=true
   }
   assert.equal(landed,true,'標準 AI 應在總攻前把部隊送上敵方島嶼')
+  assert.equal(prematureGroundAssault,false,'陸軍灘頭部隊應等待 720 秒主城總攻門檻')
   assert.equal(g.winner,null,'建立灘頭不應讓對局在總攻前結束')
 })
 
@@ -2217,7 +2227,7 @@ test('四方 AI 混戰能在三張地圖完成主城殲滅勝利',()=>{
   for(const map of ['strait','lowland','isles']){
     const g=new RTSGame('jianguo','guoyu',true,4,[0,1,2,3],undefined,map,'standard')
     for(let i=0;i<12000&&g.winner===null;i++)g.update(.1)
-    assert.ok(g.time>=840,`${map}: AI 不應在高階軍種部署前 rush 主城`)
+    assert.ok(g.time>=720,`${map}: AI 不應早於標準難度總攻門檻`)
     assert.notEqual(g.winner,null,`${map}: 四方混戰應能產生勝者`)
     assert.equal(g.buildings.filter(building=>building.type==='hq').length,1,`${map}: 勝利後應只剩一座主城`)
   }
@@ -2995,6 +3005,7 @@ test('三勢力可研發專屬戰術，並影響步兵防禦、騎兵機動與�
   assert.equal(shiyou.isVisible(0, distant), false)
   assert.equal(shiyou.research('tidewing', 0), true)
   finishResearch(shiyou)
+  scout.x=1000;scout.y=500
   assert.equal(shiyou.isVisible(0, distant), true, '潮翼偵察應提升偵察機視野')
   interceptor.x=1500; interceptor.y=500; interceptor.hp=UNIT.interceptor.hp; interceptor.maxHp=UNIT.interceptor.hp; interceptor.targetId=enemy.id; interceptor.attackTimer=0; enemy.x=1760; enemy.y=500; enemy.hp=UNIT.infantry.hp
   if(!shiyou.units.includes(enemy))shiyou.units.push(enemy)
@@ -3144,11 +3155,11 @@ test('各難度 AI 遭遇可見敵空軍都會按難度生產防空砲車', () =
 })
 
 test('三種 AI 難度的週期決策都會輪替席位順序', () => {
-  for (const [difficulty, cadence] of [['easy', 10], ['standard', 4], ['hard', 2]]) {
+  for (const [difficulty, cadence] of [['easy', 10], ['standard', 3], ['hard', 1]]) {
     const game = new RTSGame('jianguo', 'shiyou', true, 2, [0, 1], [0, 1], 'lowland', difficulty)
     const turns = []
     game.aiTurn = team => turns.push(team)
-    for (let i = 0; i < cadence * 10 * 3 + 10; i++) game.update(0.1)
+    for (let i = 0; i < Math.ceil(cadence * 30 + 1); i++) game.update(0.1)
     assert.deepEqual(turns, [0, 1, 1, 0, 0, 1], `${difficulty} AI should rotate which seat acts first`)
   }
 })
