@@ -3527,14 +3527,19 @@ export class RTSGame {
     if(nuclearPriority.length||bootstrapTrade.length||bootstrapRenewables.length){
       techOrder=[...nuclearPriority,...bootstrapTrade,...bootstrapRenewables,...techOrder.filter(tech=>!nuclearPriority.includes(tech)&&!bootstrapTrade.includes(tech)&&!bootstrapRenewables.includes(tech))]
     }
-    for(const tech of techOrder){const spec=TECHNOLOGIES[tech],priorityNuclear=tech==='nuclear-engineering'||tech==='strategic-nuclear-weapons'||tech==='giant-mech-engineering'||bootstrapTrade.includes(tech),priorityFuelProduction=bootstrapRenewables.includes(tech);if(spec.faction&&spec.faction!==this.factions[team])continue;if(this.era[team]>=spec.era&&!this.hasTech(team,tech)&&this.buildings.some(b=>b.team===team&&b.type===spec.building&&b.progress>=1)&&canSpendWithoutBlockingEra(spec.cost,false,priorityNuclear,false,false,priorityFuelProduction))this.research(tech,team)}
     const difficultyDelay=this.aiDifficulty==='easy'?90:0
     const eraPace=this.aiDifficulty==='hard'?.78:1
     const keepsIslandFoothold=(cost:Wallet)=>!this.aiNeedsIslandFoothold(team)||(Object.keys(BUILDING.outpost.cost) as Resource[]).every(resource=>this.wallets[team][resource]-cost[resource]>=BUILDING.outpost.cost[resource])
-    if(this.time>65*eraPace+difficultyDelay&&this.era[team]<1&&keepsIslandFoothold(ERA_COST[1]))this.advance(team)
-    if(this.time>150*eraPace+difficultyDelay&&this.era[team]<2&&keepsIslandFoothold(ERA_COST[2]))this.advance(team)
-    if(this.time>270*eraPace+difficultyDelay&&this.era[team]<3&&keepsIslandFoothold(ERA_COST[3]))this.advance(team)
-    if(this.nuclearEraEnabled&&this.time>480*eraPace+difficultyDelay&&this.era[team]<4&&keepsIslandFoothold(ERA_COST[4]))this.advance(team)
+    // Start an eligible era upgrade before discretionary research. advance()
+    // refuses while a research queue is active; scheduling the next technology
+    // first on every AI turn could otherwise keep a ready AI in the same era.
+    if(!this.researchQueue[team]&&!this.eraQueue[team]){
+      if(this.time>65*eraPace+difficultyDelay&&this.era[team]<1&&keepsIslandFoothold(ERA_COST[1]))this.advance(team)
+      else if(this.time>150*eraPace+difficultyDelay&&this.era[team]<2&&keepsIslandFoothold(ERA_COST[2]))this.advance(team)
+      else if(this.time>270*eraPace+difficultyDelay&&this.era[team]<3&&keepsIslandFoothold(ERA_COST[3]))this.advance(team)
+      else if(this.nuclearEraEnabled&&this.time>480*eraPace+difficultyDelay&&this.era[team]<4&&keepsIslandFoothold(ERA_COST[4]))this.advance(team)
+    }
+    if(!this.eraQueue[team])for(const tech of techOrder){const spec=TECHNOLOGIES[tech],priorityNuclear=tech==='nuclear-engineering'||tech==='strategic-nuclear-weapons'||tech==='giant-mech-engineering'||bootstrapTrade.includes(tech),priorityFuelProduction=bootstrapRenewables.includes(tech);if(spec.faction&&spec.faction!==this.factions[team])continue;if(this.era[team]>=spec.era&&!this.hasTech(team,tech)&&this.buildings.some(b=>b.team===team&&b.type===spec.building&&b.progress>=1)&&canSpendWithoutBlockingEra(spec.cost,false,priorityNuclear,false,false,priorityFuelProduction))this.research(tech,team)}
     const ai=this.units.filter(u=>u.team===team),hq=this.buildings.find(b=>b.team===team&&b.type==='hq')
     if(!hq)return
     const committedUnitCount=(types:readonly UnitType[])=>ai.filter(unit=>types.includes(unit.type)).length+this.buildings.filter(building=>building.team===team).reduce((count,building)=>count+building.queue.filter(item=>types.includes(item.type)).length,0)
