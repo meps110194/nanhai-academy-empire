@@ -5477,3 +5477,10 @@
 - Cloudflare 實際狀態：Worker `/turn-credentials` HTTP 503，沒有 TURN secrets；目前 Wrangler OAuth scopes 不含 Realtime Admin，且環境沒有 Cloudflare API token。建立 TURN key 需要 Realtime Admin；Cloudflare 公開價格說明指出獨立 TURN 流量按出站 GB 計費。程式可修和 UI 可診斷，但 relay-only／跨 NAT 實際連線仍需有權限的帳號 owner 建立 key 並安全寫入 Worker secret。
 - `npm run build` 通過，產生 Vite Pages artifact（主要 JS 約 741 KB，保留既有 500 KB chunk 提醒）；單元測試、Playwright、Worker、跨網 relay 與四方群島長局尚未執行。這是本機建置證據，不代表功能驗收。
 - 本批修正已整合至待發布候選；下一步依授權發布，再對精確部署 SHA 做統一驗收。#457 群島長局與 TURN relay 必須列入驗收。
+
+## 2026-12-28 建物攻擊全畫面明暗回報（候選）
+
+- 玩家回報：GitHub Pages 對戰中只要攻擊建物，整個畫面會亮暗變化，造成不適。程式追到建物受擊時的 Canvas `screen` 合成局部亮閃；已改為低亮度、0.22 秒、局部 `source-over` 命中效果，並在每幀開始重設 alpha／合成／filter／shadow／line dash，避免繪圖狀態跨幀污染整張戰場。
+- 這項畫面修正的 `npm run build` 已通過。完整 `npm test` 正在本機執行；exact-SHA GitHub Actions 仍在跑上一個已部署 SHA 的單元與服務測試，尚未到瀏覽器 E2E。
+- 盤點同批需求：植樹場建築、木材來源保留／再生／採集測例已存在；單位已有時代解鎖欄位與步兵、弓兵、騎兵、火炮、空軍、機甲分級；轟炸機有待命後移動及返航／整補時改派案例。這些既有程式仍須由當前統一驗收確認。
+- 多人跨網依賴仍未解除：公開 `/turn-credentials` 回 HTTP 503 `TURN relay is not configured`。在有效 TURN key 與 Worker secret 到位之前，不能宣稱 relay-only 跨網連線已修好。
