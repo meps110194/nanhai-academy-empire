@@ -38,7 +38,7 @@ export function nuclearEraStatus(input: NuclearEraStatusInput): NuclearEraStatus
     return {
       state: 'prerequisite',
       label: '核能規則已開啟 · 先升至新能源時代',
-      details: `第五時代已開放，但必須逐級完成前三次時代升級。${nextEraRequirement ? `核能升級需 ${nextEraRequirement}。` : ''}`
+      details: `第五時代已開放；請先逐級升至新能源時代，完成後才能開始核能升級。${nextEraRequirement ? `核能升級需 ${nextEraRequirement}。` : ''}`
     }
   }
   if (blocker) {
