@@ -2493,6 +2493,22 @@ test('群島 AI 兩艘軍用運輸船遇阻時會採用分開的海上中繼點'
   assert.notDeepEqual(first.target,second.target,'被島岸阻擋時兩艘船不應擠到同一個中央海上航點')
 })
 
+test('群島運輸船近岸脫困點必須在海上且有安全直航',()=>{
+  const g=new RTSGame('jianguo','guoyu',true,4,[1],[0,1,2,3],'isles','standard')
+  const ship=g.spawnUnit(1,'transport',2388,1175)
+  ship.heading=Math.atan2(175,-126)
+  const target={x:1540,y:980}
+  g.tick=61
+  g.movementRoutes.set(ship.id,{goal:target,waypoints:[{x:2000,y:1000}],index:0})
+  g.movementProgress.set(ship.id,{goal:target,bestDistance:0,lastProgressTick:0})
+  g.move(ship,target,.05,8)
+  const route=g.movementRoutes.get(ship.id),detour=route?.waypoints[route.index]
+  assert.ok(route?.openWaterDetour,'受阻船應先取得深水脫困點')
+  assert.ok(detour,'深水脫困航線應有下一個座標')
+  assert.equal(isLandAt('isles',detour.x,detour.y),false,`脫困點不能落在島上：${JSON.stringify(detour)}`)
+  assert.ok(coastDistance('isles',detour.x,detour.y)>=60,'脫困點需離開運輸船的最低岸距')
+})
+
 test('群島四方 AI 僅剩一艘閒置運輸船時會接手軍用登陸任務',()=>{
   const g=new RTSGame('jianguo','guoyu',true,4,[2],[0,1,2,3],'isles','standard')
   g.era[2]=1

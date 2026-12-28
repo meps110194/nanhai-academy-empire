@@ -2084,7 +2084,7 @@ export class RTSGame {
           for(let distance=24;distance<=600;distance+=24){
             const candidate={x:u.x+Math.cos(scanHeading)*distance,y:u.y+Math.sin(scanHeading)*distance}
             if(candidate.x<25||candidate.x>WORLD.width-25||candidate.y<25||candidate.y>WORLD.height-25)break
-            if(coastDistance(this.mapId,candidate.x,candidate.y)>=margin){deepWater=candidate;break}
+            if(!isLandAt(this.mapId,candidate.x,candidate.y)&&coastDistance(this.mapId,candidate.x,candidate.y)>=margin&&clearDirectSegment(start,candidate)){deepWater=candidate;break}
           }
           deepWater??=coastalPoint(this.mapId,u,'sea',margin)
         }
