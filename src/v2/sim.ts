@@ -3872,8 +3872,17 @@ export class RTSGame {
     if(this.aiShouldLandOnIsles(team)){
       const transports=ai.filter(unit=>unit.type==='transport'&&unit.hp>0).sort((a,b)=>a.id-b.id)
       if(transports.length>=2){
-        const armyTransport=transports.find(unit=>unit.aiArmyTransport)??transports.at(-1)!
-        for(const transport of transports)if(transport===armyTransport)transport.aiArmyTransport=true;else delete transport.aiArmyTransport
+        const armyTransports=transports.filter(unit=>unit.aiArmyTransport)
+        const keptArmyTransports=armyTransports.length?armyTransports.slice(0,2):[transports.at(-1)!]
+        for(const transport of transports)if(keptArmyTransports.includes(transport))transport.aiArmyTransport=true;else delete transport.aiArmyTransport
+        // Once an outpost secures the island foothold and the full assault
+        // window opens, let a genuinely idle second hull ferry troops too.
+        // Never re-role a ship that still has cargo, boarders, a saved
+        // resource destination, a live order, or a navigation route.
+        if(keptArmyTransports.length<2&&this.aiShouldAssault(team)&&!this.aiNeedsIslandFoothold(team)){
+          const spare=transports.find(transport=>!transport.aiArmyTransport&&!transport.target&&transport.aiTransportDestinationRegion===undefined&&!this.movementRoutes.has(transport.id)&&!this.units.some(unit=>unit.embarkedOn===transport.id||(unit.boardTargetId===transport.id&&unit.embarkedOn===null)))
+          if(spare)spare.aiArmyTransport=true
+        }
       }
     }
     if(this.era[team]>=1&&transportCount>0&&queuedNavalCount('gunboat')<2&&canSpendWithoutBlockingEra(UNIT.gunboat.cost))this.train('gunboat',team)
@@ -4083,7 +4092,11 @@ export class RTSGame {
       }
       if(assaultReady){const strikeTarget=u.type==='b2'?this.aiNuclearStrikeTarget(team,u):armyObjective??target;u.targetId=(strikeTarget??target).id;continue}
     }
-    if(target)this.aiTransportAssault(team,target)
+    if(target){
+      const armyShips=this.units.filter(unit=>unit.team===team&&unit.type==='transport'&&unit.hp>0&&unit.aiArmyTransport).sort((a,b)=>a.id-b.id)
+      if(armyShips.length)for(const ship of armyShips)this.aiTransportAssault(team,target,ship.id)
+      else this.aiTransportAssault(team,target)
+    }
     this.runningAi = false
   }
   private safeTransportLanding(region:number,toward:Point,margin:number):Point|null{
@@ -4110,11 +4123,11 @@ export class RTSGame {
     }
     return best
   }
-  private aiTransportAssault(team:Team,target:BuildingState){
+  private aiTransportAssault(team:Team,target:BuildingState,preferredShipId?:number){
     if(!this.aiShouldLandOnIsles(team))return
     const hq=this.buildings.find(building=>building.team===team&&building.type==='hq')
     const transports=this.units.filter(unit=>unit.team===team&&unit.type==='transport'&&unit.hp>0&&unit.embarkedOn===null).sort((a,b)=>a.id-b.id)
-    let ship=transports.find(unit=>unit.aiArmyTransport)??transports[1]
+    let ship=(preferredShipId===undefined?undefined:transports.find(unit=>unit.id===preferredShipId))??transports.find(unit=>unit.aiArmyTransport)??transports[1]
     if(!hq)return
     const homeRegion=landRegionAt(this.mapId,hq.x,hq.y),targetRegion=landRegionAt(this.mapId,target.x,target.y)
     if(homeRegion<0||targetRegion<0||homeRegion===targetRegion)return

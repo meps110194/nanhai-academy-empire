@@ -2394,6 +2394,56 @@ test('群島 AI 會用軍用運輸船接回已登陸的進攻部隊',()=>{
   assert.ok(troops.some(unit=>unit.boardTargetId===ship.id),'進攻部隊已在外島時，AI 應讓軍用運輸船接兵再攻下一島')
 })
 
+test('群島 AI 前哨就緒後會讓第二艘閒置運輸船並行接兵',()=>{
+  const g=new RTSGame('jianguo','guoyu',true,4,[2],[0,1,2,3],'isles','standard')
+  g.aiTeams=[2]
+  g.era[2]=1
+  g.time=900
+  const home=MAPS.isles.islands[2],remote=MAPS.isles.islands[0]
+  g.spawnBuilding(2,'outpost',remote.x,remote.y,true)
+  const sea=coastalPoint('isles',home,'sea',70)
+  const first=g.spawnUnit(2,'transport',sea.x,sea.y),second=g.spawnUnit(2,'transport',sea.x+35,sea.y+25)
+  first.aiArmyTransport=true
+  g.units=g.units.filter(unit=>unit.team!==2||unit.type!=='worker')
+  for(let i=0;i<8;i++)g.spawnUnit(2,'infantry',home.x+(i%4)*14,home.y+Math.floor(i/4)*14)
+
+  g.aiTurn(2)
+
+  assert.equal(first.aiArmyTransport,true,'第一艘船應保留既有軍用角色')
+  assert.equal(second.aiArmyTransport,true,'前哨就緒且總攻開始後，第二艘閒置船應加入軍運')
+  assert.ok(g.units.some(unit=>unit.boardTargetId===first.id),'第一艘船應接載第一批陸軍')
+  assert.ok(g.units.some(unit=>unit.boardTargetId===second.id),'第二艘船應同時接載另一批陸軍')
+
+  g.aiTurn(2)
+
+  assert.equal(first.aiArmyTransport,true,'後續 AI 回合仍須保留第一艘軍運角色')
+  assert.equal(second.aiArmyTransport,true,'後續 AI 回合不能把已加入軍運的第二艘船降回資源船')
+})
+
+test('群島 AI 不會把仍在運送工人的第二艘船改派軍運',()=>{
+  const g=new RTSGame('jianguo','guoyu',true,4,[2],[0,1,2,3],'isles','standard')
+  g.aiTeams=[2]
+  g.era[2]=1
+  g.time=900
+  const home=MAPS.isles.islands[2],remote=MAPS.isles.islands[0]
+  g.spawnBuilding(2,'outpost',remote.x,remote.y,true)
+  const sea=coastalPoint('isles',home,'sea',70)
+  const first=g.spawnUnit(2,'transport',sea.x,sea.y),resourceShip=g.spawnUnit(2,'transport',sea.x+35,sea.y+25)
+  first.aiArmyTransport=true
+  const worker=g.spawnUnit(2,'worker',home.x,home.y)
+  worker.embarkedOn=resourceShip.id
+  g.units=g.units.filter(unit=>unit.team!==2||unit.type!=='worker'||unit.id===worker.id)
+  resourceShip.aiTransportDestinationRegion=1
+  resourceShip.target={...MAPS.isles.islands[1]}
+  for(let i=0;i<8;i++)g.spawnUnit(2,'infantry',home.x+(i%4)*14,home.y+Math.floor(i/4)*14)
+
+  g.aiTurn(2)
+
+  assert.equal(first.aiArmyTransport,true,'第一艘船應執行軍運')
+  assert.equal(resourceShip.aiArmyTransport,undefined,'載工人且有資源航點的船應完成原航程')
+  assert.equal(worker.embarkedOn,resourceShip.id,'工人貨艙不能被軍運派遣改動')
+})
+
 test('群島四方 AI 僅剩一艘閒置運輸船時會接手軍用登陸任務',()=>{
   const g=new RTSGame('jianguo','guoyu',true,4,[2],[0,1,2,3],'isles','standard')
   g.era[2]=1
