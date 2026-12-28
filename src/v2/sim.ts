@@ -3165,7 +3165,7 @@ export class RTSGame {
         // v1.795（A-4）：無目標守點盤旋亦不得超過武器射程（同上，半徑
         // 超過射程時守點上的目標永遠打不到）；下限仍取轉彎半徑 ×1.15。
         const post=u.guardPoint,range=this.attackRange(u),orbitRadius=Math.min(this.airOrbitRadius(u,Math.max(92,Math.min(170,range*.54))),range),turnRadius=UNIT_TURN_RADIUS[u.type]??230,orbitRate=Math.min(.72,this.movementSpeed(u)*.64/orbitRadius,(UNIT[u.type].speed*MAP_SCALE*this.faction(u.team).mobility)/turnRadius*.68),direction=u.id%2===0?1:-1,angle=this.airOrbitAngle(u,post,direction,(this.time*orbitRate+u.id*.37)*direction)
-        if(D(u,post)>orbitRadius+36)this.move(u,post,dt,orbitRadius)
+        if(D(u,post)>orbitRadius+36){u.target={...post};continue}
         else this.move(u,{x:reflectWithinBounds(post.x+Math.cos(angle)*orbitRadius,24,WORLD.width-24),y:reflectWithinBounds(post.y+Math.sin(angle)*orbitRadius,24,WORLD.height-24)},dt,0)
         continue
       }
@@ -4144,6 +4144,7 @@ export class RTSGame {
     // from their destination before the A* navigator can do its work.
     const routePoint=(destination:Point)=>hasSafeSeaCorridor(this.mapId,ship,destination,transportMargin)||D(ship,center)<=220?destination:center
     const nearestIsland=(point:Point)=>MAPS.isles.islands.map((island,index)=>({index,distance:Math.abs(Math.hypot((point.x-island.x)/island.rx,(point.y-island.y)/island.ry)-1)})).sort((a,b)=>a.distance-b.distance)[0]?.index
+    const islandRouteDistance=(point:Point)=>{const island=MAPS.isles.islands[nearestIsland(point)??0];return Math.abs(Math.hypot((point.x-island.x)/island.rx,(point.y-island.y)/island.ry)-1)}
     const cargo=this.units.filter(unit=>unit.embarkedOn===ship.id)
     if(cargo.length){
       // A different enemy HQ can become the strategic target while the
@@ -4151,7 +4152,9 @@ export class RTSGame {
       // destroyed by another team). Keep the army ship's destination region
       // with its route so the next AI turn can replace a now-obsolete island
       // waypoint instead of unloading the assault force on an empty island.
-      if(ship.aiTransportDestinationRegion!==targetRegion){
+      const currentTargetIsland=ship.target?nearestIsland(ship.target):undefined
+      const staleIslandTarget=Boolean(ship.target&&islandRouteDistance(ship.target)<.55&&currentTargetIsland!==targetRegion&&!(coastDistance(this.mapId,ship.x,ship.y)<150&&currentTargetIsland===sourceRegion))
+      if(ship.aiTransportDestinationRegion!==targetRegion||staleIslandTarget){
         ship.aiTransportDestinationRegion=targetRegion
         ship.target=null
       }

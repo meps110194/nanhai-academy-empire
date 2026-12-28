@@ -146,7 +146,11 @@ wss.on('connection', ws => {
         if (room.joinLocked && !peerId) { send(ws, { type: 'error', code: 'room-join-locked', message: '房間已停止接受新席位；重新加入需要有效的房間席位憑證。' }); return }
         if (room.started && !peerId) { send(ws, { type: 'error', code: 'room-started', message: '戰局已開始，缺少有效的房間席位憑證，無法加入。' }); return }
         const occupied = new Set(room.guests.keys())
-        if (peerId && occupied.has(peerId)) { send(ws, { type: 'error', message: '這張房間席位憑證目前已連線。' }); return }
+        // A valid seat token is the authority to resume that seat. Replace a
+        // still-open signaling socket (for example after RTC alone failed);
+        // closeRoom checks socket identity, so the old close event cannot
+        // remove the newly installed connection or announce a false departure.
+        const replacedGuest = peerId && occupied.has(peerId) ? room.guests.get(peerId) : null
         if (!peerId) {
           const reserved = new Set(room.seats.values())
           for (let seat = 1; seat < room.capacity; seat++) {
@@ -160,6 +164,10 @@ wss.on('connection', ws => {
         const seat = Number(peerId.slice(1))
         room.guests.set(peerId, ws)
         clients.set(ws, { code, role: 'guest', peerId, clientId, seatToken })
+        if (replacedGuest) {
+          clients.delete(replacedGuest)
+          replacedGuest.close(4002, '席位已由新連線接手')
+        }
         send(ws, { type: 'joined', code, peerId, capacity: room.capacity, seatToken, ...(requestedSeatToken ? { reconnected: true } : {}) })
         send(room.host, { type: 'peer-joined', peerId, team: seat })
       } else if (msg.type === 'lock-room') {

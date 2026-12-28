@@ -2280,6 +2280,29 @@ test('群島軍運途中原目標主城消滅後會改航到下一座主城',()=
   assert.equal(nearestIsland.index,3,`軍運船不可繼續前往已消滅主城的空島：${JSON.stringify(ship.target)}`)
 })
 
+test('群島軍運船目的島欄位正確但航點仍指向舊島時會重算路線',()=>{
+  const g=new RTSGame('jianguo','guoyu',true,4,[2],[0,1,2,3],'isles','standard')
+  g.era[2]=1
+  g.time=1000
+  const sourceIsland=MAPS.isles.islands[2]
+  for(const unit of g.units.filter(unit=>unit.team===2&&unit.type!=='worker'&&unit.type!=='transport'&&UNIT[unit.type].domain==='land')){unit.x=sourceIsland.x;unit.y=sourceIsland.y;unit.target=null;unit.targetId=null}
+  const oldIslandWaypoint=coastalPointForIsland('isles',1,MAPS.isles.islands[0],'sea',120)
+  const ship=g.spawnUnit(2,'transport',oldIslandWaypoint.x,oldIslandWaypoint.y)
+  ship.aiArmyTransport=true
+  ship.aiTransportDestinationRegion=3
+  ship.target={...oldIslandWaypoint}
+  const passenger=g.spawnUnit(2,'infantry',ship.x,ship.y)
+  passenger.embarkedOn=ship.id
+  const target=g.buildings.find(building=>building.team===3&&building.type==='hq')
+  assert.ok(target)
+
+  g.aiTransportAssault(2,target)
+
+  assert.ok(ship.target,'修正舊島航點後應立即產生新的航點')
+  const nearestIsland=MAPS.isles.islands.map((island,index)=>({index,distance:Math.abs(Math.hypot((ship.target.x-island.x)/island.rx,(ship.target.y-island.y)/island.ry)-1)})).sort((a,b)=>a.distance-b.distance)[0]
+  assert.equal(nearestIsland.index,3,`目的島雖已正確，航點也必須離開舊島：${JSON.stringify(ship.target)}`)
+})
+
 test('群島南北登陸航點固定落在目標島，不回到出發島海岸',()=>{
   const g=new RTSGame('jianguo','guoyu',true,4,[2],[0,1,2,3],'isles','standard')
   g.era[2]=1
