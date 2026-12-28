@@ -1,6 +1,6 @@
 # 南海爭霸
 
-原創架空戰爭題材 RTS。**首頁 `/` 是 V2 滿版 RTS**：可玩單人 AI、四方 AI 混戰；可選海峽、大陸、四島群島三種地形與資源配置，並可建立 2／4／6／8 席真人房間，提供 FFA、2v2、3v3、4v4。多人採 WebRTC RTCDataChannel 點對點傳送戰局資料，由房主瀏覽器模擬；公開 Cloudflare Worker 交換建連訊息，並以 Durable Object 儲存玩家自願公開的邀請清單與最近十場賽果，不接收玩家指令、不運算戰局。訪客透過 hash 驗證的差量快照同步；不同步時會要求房主補送完整快照。雙設備區網、異地網路 P2P，以及訪客出口 2% 丟包／80±20 ms 延遲下的房間、指令同步均已有單次驗收紀錄；TURN／UDP 受限網路和長時間、多網路環境覆蓋仍有限。核能單位、首頁封面及多項原創單位／建築素材已接入；每年十二月首頁驚喜與戰場節慶點綴會自動出現；整體素材來源與畫面回歸、長局平衡仍待完成。另保留 Node／Cloudflare 權威伺服器作為非預設實驗模式，不是公開版玩法。**舊版 `/legacy.html` 保留早期 WebRTC 原型**。三個勢力「健國中學／國語時小／國語實幼」是架空勢力名稱，不採校園題材；角色立繪、陸海空單位造型和戰略被動能力皆不同，AI 矩陣校準結果記於 `docs/balance-report.md`，長局平衡仍待完成。
+原創架空戰爭題材 RTS。**首頁 `/` 是 V2 滿版 RTS**：可玩單人 AI、四方 AI 混戰；可選海峽、大陸、四島群島三種地形與資源配置，並可建立 2／4／6／8 席真人房間，提供 FFA、2v2、3v3、4v4。多人採 WebRTC RTCDataChannel 點對點傳送戰局資料，由房主瀏覽器模擬；公開 Cloudflare Worker 交換建連訊息，並以 Durable Object 儲存玩家自願公開的邀請清單與最近十場賽果，不接收玩家指令、不運算戰局。訪客透過 hash 驗證的差量快照同步；不同步時會要求房主補送完整快照。雙設備區網、異地網路 P2P，以及訪客出口 2% 丟包／80±20 ms 延遲下的房間、指令同步均已有單次驗收紀錄；TURN／UDP 受限網路和長時間、多網路環境覆蓋仍有限。核能單位、首頁封面及多項原創單位／建築素材已接入；十二月的首頁驚喜可由右上角 ✦ 按鈕手動開啟，戰場節慶點綴在十二月出現；整體素材來源與畫面回歸、長局平衡仍待完成。另保留 Node／Cloudflare 權威伺服器作為非預設實驗模式，不是公開版玩法。**舊版 `/legacy.html` 保留早期 WebRTC 原型**。三個勢力「健國中學／國語時小／國語實幼」是架空勢力名稱，不採校園題材；角色立繪、陸海空單位造型和戰略被動能力皆不同，AI 矩陣校準結果記於 `docs/balance-report.md`，長局平衡仍待完成。
 
 ## 執行
 
@@ -11,7 +11,7 @@ npm run dev
 
 開啟終端顯示的網址。多人戰局由 WebRTC DataChannel 在玩家之間直接傳送；房主瀏覽器負責遊戲模擬。公開版的 Cloudflare Worker 提供房間訊號，並用 Durable Object 儲存可選公開、30 分鐘自動失效的邀請及最近十場公開邀請戰績；Worker 不處理遊戲狀態或玩家指令。加入公開邀請房會公開保留參賽暱稱、戰場地圖與勝負；所在地預設不公開，玩家可自行同意顯示 Cloudflare 依網路推估的城市，遊戲不讀取 GPS。STUN 協助玩家穿越一般 NAT，受限網路可能需要 TURN 中繼。區網測試可在本機啟動 `npm run signal`；GitHub Pages 透過 `VITE_SIGNAL_URL` 連到公開訊號 Worker。Node／Cloudflare 權威伺服器模式是保留的實驗模式，設定 `VITE_AUTH_SERVER_URL` 才會啟用，不屬於公開版預設玩法。`npm run build` 會進行 TypeScript 檢查與正式打包。
 
-Cloudflare Worker 同時包含公開版使用的訊號轉接／公開邀請／戰績紀錄與非預設的權威模式，兩者使用獨立 Durable Object。以 `npm run signal:worker:dev` 啟動本機 Worker；`npm run test:signal-worker-e2e` 驗收 WebRTC 訊號、邀請清單與公開賽果。`npm run test:authority-worker-e2e` 僅驗收實驗用權威模式。登入 Cloudflare 後可執行 `npm run signal:worker:deploy` 發布。Worker 不提供 TURN 中繼。
+Cloudflare Worker 同時包含公開版使用的訊號轉接／公開邀請／戰績紀錄與非預設的權威模式，兩者使用獨立 Durable Object。以 `npm run signal:worker:dev` 啟動本機 Worker；`npm run test:signal-worker-e2e` 驗收 WebRTC 訊號、邀請清單與公開賽果。`npm run test:authority-worker-e2e` 僅驗收實驗用權威模式。登入 Cloudflare 後可執行 `npm run signal:worker:deploy` 發布。公開 Worker 的 TURN secrets 目前未設定，因此 `/turn-credentials` 回 HTTP 503；本地候選有短效憑證路徑，但公開版尚未提供 TURN 中繼。
 
 GitHub Pages 由 `.github/workflows/pages.yml` 執行測試、建置並發布 `dist/`。啟用此工作流程時，Repository Settings → Pages → Build and deployment 的 Source 必須設為 **GitHub Actions**；首次設定後，每次推送 `main` 都會重新部署網站、sitemap、robots 與 favicon。
 
@@ -19,7 +19,7 @@ GitHub Pages 由 `.github/workflows/pages.yml` 執行測試、建置並發布 `d
 
 雙機驗收需先在遠端 Windows 啟動訊號服務 `npm run signal`、Vite 與 Chrome DevTools，並以 SSH 將遠端 5173、8787、9222 轉送至本機相同埠，再執行 `REMOTE_CHROME_CDP_URL=http://127.0.0.1:9222 CHROME_PATH="/path/to/Chrome" npm run test:cross-device`。這會以 Windows 兩個瀏覽器及本機兩個瀏覽器完成房主端模擬的 WebRTC P2P 2v2；最近一次結果與範圍見 `docs/multiplayer-verification-report.md`。
 
-跨網路 P2P smoke 可在本機 Chrome 執行 `CHROME_PATH="/path/to/Chrome" npm run test:cross-network-p2p`。本機瀏覽器會先在公開 Pages 建立真人房間，再派送 `.github/workflows/cross-network-p2p.yml`，由 GitHub Actions 的異地 Chrome 加入、準備並執行訓練指令；測試核對 DataChannel 封包、雙端遊戲狀態與 ICE candidate pair。這需要本機 `gh` 已登入並有 Actions 派送權限，僅是驗收工具，不是公開遊戲的執行依賴。網路 profile 有一般、`lossy`（80±20 ms、2% 丟包）、`degraded`（140±40 ms、5% 丟包）、`stress`（180±60 ms、8% 丟包）及 `udp-blocked`；丟包只施加於 GitHub 暫時性測試 runner 出口，測完即移除。設定 `P2P_SOAK_MINUTES=5` 可在命令成功後讓兩端保持連線五分鐘，逐段核對 DataChannel、ICE 與持續收到房主快照；工作流程支援 0–120 分鐘（最長兩小時）。`P2P_LOCAL_SOAK_MINUTES=3 npm run test:v2-p2p-soak-e2e` 則以本機兩個瀏覽器檢查連線與快照連續性；它不能替代異地網路長測。`npm run test:v2-p2p-sync-e2e` 會以本機兩個瀏覽器驗證 P2P 差量快照、要求重同步及完整快照恢復。需要 TURN 時，在 Vite 建置環境設定 `VITE_ICE_SERVERS='[{"urls":"turn:turn.example.com:3478","username":"...","credential":"..."}]'`。這些值會打包到公開瀏覽器，請只使用限時、可輪替的短期憑證，不能放 TURN 長期共用密鑰。`VITE_ICE_TRANSPORT_POLICY=relay` 會強制只走 TURN，適合驗收中繼；預設 `all` 會由瀏覽器挑選直連或中繼路徑。設定格式錯誤或 relay 模式缺少 TURN 時，遊戲會顯示具體設定錯誤。TURN 服務與短期憑證需由部署者提供；目前尚無 TURN 連線驗收紀錄。
+跨網路 P2P smoke 可在本機 Chrome 執行 `CHROME_PATH="/path/to/Chrome" npm run test:cross-network-p2p`。本機瀏覽器會先在公開 Pages 建立真人房間，再派送 `.github/workflows/cross-network-p2p.yml`，由 GitHub Actions 的異地 Chrome 加入、準備並執行訓練指令；測試核對 DataChannel 封包、雙端遊戲狀態與 ICE candidate pair。這需要本機 `gh` 已登入並有 Actions 派送權限，僅是驗收工具，不是公開遊戲的執行依賴。網路 profile 有一般、`lossy`（80±20 ms、2% 丟包）、`degraded`（140±40 ms、5% 丟包）、`stress`（180±60 ms、8% 丟包）及 `udp-blocked`；丟包只施加於 GitHub 暫時性測試 runner 出口，測完即移除。設定 `P2P_SOAK_MINUTES=5` 可在命令成功後讓兩端保持連線五分鐘，逐段核對 DataChannel、ICE 與持續收到房主快照；工作流程支援 0–120 分鐘（最長兩小時）。`P2P_LOCAL_SOAK_MINUTES=3 npm run test:v2-p2p-soak-e2e` 則以本機兩個瀏覽器檢查連線與快照連續性；它不能替代異地網路長測。`npm run test:v2-p2p-sync-e2e` 會以本機兩個瀏覽器驗證 P2P 差量快照、要求重同步及完整快照恢復。V2 建房與加入前會向訊號 Worker 取得短效 TURN 憑證；TURN 長效金鑰只放在 Worker secrets，瀏覽器 bundle 不讀取或包含 `VITE_ICE_SERVERS` 憑證。訊號 Worker 程式目前請求 6 小時 TTL。`VITE_ICE_TRANSPORT_POLICY=relay` 可強制只走 TURN，憑證未設定或取得失敗時，會在開房／加入前明確停止並顯示原因；預設 `all` 在 Worker 無法提供 TURN 時仍可嘗試 STUN 直連。2026-12-28 查詢的 Cloudflare secret 清單為空，公開 `/turn-credentials` 在核准 Origin 下回 HTTP 503 `TURN relay is not configured`；目前公開版未啟用 TURN，relay-only 異地連線尚無通過證據。
 
 ## V2 操作
 
@@ -30,8 +30,10 @@ GitHub Pages 由 `.github/workflows/pages.yml` 執行測試、建置並發布 `d
 - 農田可再生食物，讓長局經濟持續運作；金屬與燃料礦點比一般資源採集快，起始金屬及礦點儲量也已提高。拓荒者每趟最多運送 50 單位，須運回主城或前哨才會入帳；金屬用於進階兵種、建築與研發，燃料需進入火器紀後才能開採。群島上的每座島都配置五類資源，枯竭後會慢慢再生；木材再生較快，支撐港口與船隊生產。拓荒者只會尋找所在島上的資源。AI 會在出生島資源不足後以運輸船登陸、建立外島前哨並繼續開採。
 - 建造時，選取的拓荒者會走到工地施工；單人可完成，多人會加快進度，施工期間不能被派去採集或移動，完工後仍保留原選取。樹林採伐後會緩慢再生；選取生產建築可查看訓練進度，建造或招募條件不足時會顯示缺少的資源或前置條件。戰鬥聲依步兵、弓兵、騎兵與重型武器提供不同音色。
 - 戰場比原版放大 40%，按住右鍵或中鍵拖曳平移、短按右鍵下令，也可用滾輪縮放；同一兵種在畫面內雙擊一名己方單位，可一次選取所有可見的同型部隊。選取軍營／兵營／港口／機場後訓練，佇列會放在該建築；選取建築後在地圖按右鍵設定集合點，新兵完成後會自行前往。選取作戰部隊可按「攻擊／防禦／巡邏」切換行為；巡邏需再右鍵指定路線終點。
-- 「訓練」面板生產兵種；「時代」面板升級後開放騎兵、武裝帆船、魚雷艇、炮兵、戰艦及空軍。新單人戰局與新建房間預設開啟核能時代規則（可在開戰前取消）；開啟只代表允許升到第五時代，仍須先完成新能源時代，再支付 720 食物、260 石材、480 金屬及 420 能源升級至核能時代，之後才能研究核能科技、建造核電廠與機甲工坊，生產巨神兵及 B-2 核轟炸機。戰況面板與「時代」頁會說明目前是前置時代未達、資源／條件受阻、升級中或已解鎖。巨神兵以近戰攻擊單位與建築。B-2 須先裝載核彈；選取已裝彈 B-2 後右鍵指定攻擊目標，投彈後會返航，尚有庫存時會再次裝載。核爆留下焦土，核電廠遭摧毀會發生核事故。核能規則啟用時，AI 會優先發展核能軍備；若進程未完成，主城總攻最多延後十分鐘，完成後仍依難度決定攻勢時程。多人房由房主設定並同步給所有席位。魚雷艇高速而脆弱，專門襲擊運輸船與輕型帆船，容易被戰艦和防空驅逐艦壓制；火器紀戰艦提供遠距海面火力；蒼穹紀可建造防空驅逐艦保護艦隊，或生產射程更遠、耐久更高的鐵甲戰艦攻擊岸防與重型艦艇。鐵甲戰艦成本高、佔人口多，且容易遭轟炸機反制。偵察機視野較遠，截擊機克制轟炸機，防禦塔可反制空軍；「研究」面板除了五項共通科技，還會依勢力顯示專屬戰術：健國「鐵壁衛隊」強化步兵防禦、國語時小「疾風騎隊」提升騎兵速度、國語實幼「潮翼偵察」增加海空射程並擴大偵察機視野。需符合時代、建築與資源條件；戰術數值仍待依整體平衡資料調整。
-- 三勢力被動：健國中學單位與建築護甲 +2%；國語時小部隊移速 +2%；國語實幼採集 +15%，金屬與燃料總採集效率 +61%，海軍及空軍傷害 +25%。這組數值由 18 場固定 AI 對戰矩陣初步篩檢，仍需更多長局資料持續調整；完整記錄見 [`docs/balance-report.md`](docs/balance-report.md)。
+- 「訓練」面板生產兵種；「時代」面板升級後開放騎兵、武裝帆船、魚雷艇、炮兵、戰艦及空軍。新單人戰局與新建房間預設關閉核能時代規則（可在開戰前開啟）；開啟只代表允許升到第五時代，仍須先完成新能源時代，再支付 720 食物、260 石材、480 金屬及 420 能源升級至核能時代，之後才能研究核能科技、建造核電廠與機甲工坊，生產巨神兵及 B-2 核轟炸機。戰況面板與「時代」頁會說明目前是前置時代未達、資源／條件受阻、升級中或已解鎖。巨神兵以近戰攻擊單位與建築。B-2 須先裝載核彈；選取已裝彈 B-2 後右鍵指定攻擊目標，投彈後會返航，尚有庫存時會再次裝載。核爆留下焦土，核電廠遭摧毀會發生核事故。核能規則啟用時，AI 會優先發展核能軍備；若進程未完成，主城總攻最多延後十分鐘，完成後仍依難度決定攻勢時程。多人房由房主設定並同步給所有席位。魚雷艇高速而脆弱，專門襲擊運輸船與輕型帆船，容易被戰艦和防空驅逐艦壓制；火器紀戰艦提供遠距海面火力；蒼穹紀可建造防空驅逐艦保護艦隊，或生產射程更遠、耐久更高的鐵甲戰艦攻擊岸防與重型艦艇。鐵甲戰艦成本高、佔人口多，且容易遭轟炸機反制。偵察機視野較遠，截擊機克制轟炸機，防禦塔可反制空軍；「研究」面板除了五項共通科技，還會依勢力顯示專屬戰術：健國「鐵壁衛隊」強化步兵防禦、國語時小「疾風騎隊」提升騎兵速度、國語實幼「潮翼偵察」增加海空射程並擴大偵察機視野。需符合時代、建築與資源條件；戰術數值仍待依整體平衡資料調整。
+<!-- faction-balance:start -->
+- 三勢力被動：健國中學單位與建築護甲 +10%；國語時小部隊移速 +4%；國語實幼一般採集 +8%、金屬與燃料採集合計 +29.6%、海空作戰單位傷害 +15%。此行由 `src/v2/sim.ts` 的 `FACTIONS` 生成，平衡報告同步自同一來源；更新執行 `npm run docs:balance`。詳見 [平衡紀錄](docs/balance-report.md)。
+<!-- faction-balance:end -->
 - 港口可訓練運輸船。運輸船靠岸後，選擇陸軍並右鍵點船即可登船，每艘最多載四名；選擇運輸船後右鍵點岸上地點卸載。運輸船沉沒時乘員也會損失。
 - 兵種有軟性相剋：弓箭兵克制步兵、騎兵突襲弓兵與炮兵、炮兵攻城、飛行器打擊艦船與炮兵、防禦塔對飛行器傷害較高。一般地面兵種不能攻擊飛行器；地面防空砲車、防禦塔、艦艇與空軍可以對空。兵種數值尚待長局平衡。
 - 方向鍵或 W／S／Q／D 移動視角；戰場選單可切換 I／J／K／L 替代鍵並調整鍵盤與畫面邊緣自動平移速度，設定保存在本機。按住右鍵或中鍵拖曳平移，短按右鍵下令，滾輪縮放；小地圖可按住拖曳連續移動鏡頭。A 全選軍隊，Ctrl+1–4 設編隊，1–4 呼叫編隊；右上角可切換全螢幕與聲音。
@@ -48,7 +50,7 @@ GitHub Pages 由 `.github/workflows/pages.yml` 執行測試、建置並發布 `d
 
 在另一個終端執行 `npm run signal`，兩位玩家分別開啟 `/legacy.html`。一人按「建立房間」，把 6 碼房號傳給對方；另一人輸入房號並按「加入」。雙方的遊戲指令與狀態透過 **RTCDataChannel** 傳遞，WebSocket 僅負責建房和交換連線資訊。
 
-`npm run signal` 預設綁定本機迴路埠 `8787`，適合同機測試。區網測試可設定 `HOST=0.0.0.0` 後啟動訊號服務與 Vite；雙設備區網 2v2 已通過，紀錄見多人驗收報告。跨 NAT／外網需配置 HTTPS/WSS 與 `VITE_SIGNAL_URL`、`VITE_ICE_SERVERS`（STUN/TURN）；目前尚未完成跨 NAT 與 TURN 中繼驗收。
+`npm run signal` 預設綁定本機迴路埠 `8787`，適合同機測試。區網測試可設定 `HOST=0.0.0.0` 後啟動訊號服務與 Vite；雙設備區網 2v2 已通過，紀錄見多人驗收報告。跨 NAT／外網需配置 HTTPS/WSS 與 `VITE_SIGNAL_URL`。此舊版原型僅使用公開 STUN，不支援 TURN；需要 TURN 中繼時請使用 V2，並由訊號 Worker 發短效憑證。
 
 權威 Worker 長時間斷線／重連壓測執行 `npm run test:authority-soak`，預設持續 5 分鐘並反覆重連 8 席對局中的原席；可用 `AUTHORITY_SOAK_MS` 調整時長，或設定 `AUTHORITY_WORKER_URL` 對公開 Worker 測試。此測試不涵蓋跨 NAT、TURN 中繼或封包遺失。
 

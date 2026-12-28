@@ -43,16 +43,35 @@ async function connect(url, origin) {
   return socket
 }
 
+function queuedUnits(state, team) {
+  return state.buildings.filter(building => building.team === team).reduce((total, building) => total + building.queue.length, 0)
+}
+
 const port = await freePort()
 const externalUrl = process.env.AUTHORITY_WORKER_URL?.replace(/\/$/, '')
 const origin = externalUrl ? new URL(externalUrl.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:')).origin : `http://127.0.0.1:${port}`
 const authorityUrl = externalUrl || origin.replace('http:', 'ws:') + '/authority'
 const browserOrigin = externalUrl ? 'https://polik18.github.io' : 'http://localhost:5173'
 const authorityPath = externalUrl ? new URL(externalUrl.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:')).pathname.replace(/\/$/, '') : '/authority'
-const child = externalUrl ? null : spawn('wrangler', ['dev', '--config', 'server/signal-worker/wrangler.toml', '--ip', '127.0.0.1', '--port', String(port)], {
-  cwd: new URL('..', import.meta.url),
-  stdio: ['ignore', 'ignore', 'pipe']
-})
+let child = null
+function startWorker() {
+  if (externalUrl) return null
+  return spawn('wrangler', ['dev', '--config', 'server/signal-worker/wrangler.toml', '--ip', '127.0.0.1', '--port', String(port)], {
+    cwd: new URL('..', import.meta.url),
+    stdio: ['ignore', 'ignore', 'pipe'],
+    detached: process.platform !== 'win32'
+  })
+}
+async function stopWorker(signal = 'SIGTERM') {
+  if (!child) return
+  const stopping = child
+  child = null
+  if (process.platform !== 'win32') {
+    try { process.kill(-stopping.pid, signal) } catch { stopping.kill(signal) }
+  } else stopping.kill(signal)
+  if (stopping.exitCode === null) await once(stopping, 'exit').catch(() => {})
+}
+child = startWorker()
 let logs = ''
 if (child) {
   child.stderr.setEncoding('utf8')
@@ -128,24 +147,55 @@ try {
     assert.equal(start.state.state.wallets.filter((_, index) => index !== team).every(wallet => wallet.food === 0), true, `seat ${team} checkpoint must hide opponent resources`)
   }
 
+  const missingRequestId = players[1].packet('error', message => message.message?.includes('命令缺少有效識別碼'))
+  players[1].socket.send(JSON.stringify({ type: 'action', roundId: 1, action: { kind: 'train', unit: 'bomber' } }))
+  await missingRequestId
+  const staleRoundError = players[1].packet('error', message => message.message?.includes('舊戰局'))
+  players[1].socket.send(JSON.stringify({ type: 'action', roundId: 0, requestId: crypto.randomUUID(), action: { kind: 'train', unit: 'infantry' } }))
+  await staleRoundError
   const rejectedTraining = players[1].packet('error', message => message.message?.includes('需要進入新能源時代才能訓練轟炸機'))
-  players[1].socket.send(JSON.stringify({ type: 'action', action: { kind: 'train', unit: 'bomber' } }))
+  players[1].socket.send(JSON.stringify({ type: 'action', roundId: 1, requestId: 'worker-bomber-rejected', action: { kind: 'train', unit: 'bomber' } }))
   await rejectedTraining
+  const duplicateRejectedTraining = players[1].packet('error', message => message.requestId === 'worker-bomber-rejected')
+  players[1].socket.send(JSON.stringify({ type: 'action', roundId: 1, requestId: 'worker-bomber-rejected', action: { kind: 'train', unit: 'bomber' } }))
+  assert.match((await duplicateRejectedTraining).message, /需要進入新能源時代才能訓練轟炸機/)
 
   const tickSnapshot = hostPacket('snapshot', snapshot => snapshot.state?.state?.tick > 0)
   const ticking = await tickSnapshot
   assert.ok(ticking.state.state.tick > 0, 'authoritative simulation must advance while a match is active')
 
   const hostSnapshot = hostPacket('snapshot', snapshot => snapshot.state?.state?.wallets?.[0]?.food === 365)
-  host.send(JSON.stringify({ type: 'action', action: { kind: 'train', unit: 'infantry' } }))
-  await hostPacket('action-accepted')
+  const hostTrainRequestId = crypto.randomUUID()
+  host.send(JSON.stringify({ type: 'action', roundId: 1, requestId: hostTrainRequestId, action: { kind: 'train', unit: 'infantry' } }))
+  await hostPacket('action-accepted', message => message.requestId === hostTrainRequestId)
   const trained = await hostSnapshot
   assert.equal(trained.state.state.wallets[0].food, 365, 'authority host train action must spend the correct seat resources')
   assert.ok(trained.state.state.units.some(unit => unit.team === 0 && unit.type === 'infantry'))
+  const hostQueueCountAfterTrain = queuedUnits(trained.state.state, 0)
+  const duplicateHostAccepted = hostPacket('action-accepted', message => message.requestId === hostTrainRequestId)
+  host.send(JSON.stringify({ type: 'action', roundId: 1, requestId: hostTrainRequestId, action: { kind: 'train', unit: 'infantry' } }))
+  await duplicateHostAccepted
+  const hostAfterDuplicate = hostPacket('snapshot', snapshot => snapshot.state?.state?.wallets?.[0]?.food === 365)
+  host.send(JSON.stringify({ type: 'resync', roundId: 1, reason: 'full-checkpoint-rejected', tick: ticking.state.state.tick, hash: ticking.state.hash }))
+  const resyncedHost = await hostAfterDuplicate
+  if (child) {
+    const diagnosticDeadline = Date.now() + 2_000
+    while (!logs.includes('full-checkpoint-rejected') && Date.now() < diagnosticDeadline) await new Promise(resolve => setTimeout(resolve, 20))
+    assert.match(logs, /\[snapshot-integrity\].*full-checkpoint-rejected/, 'authority resync must log the reported checkpoint failure')
+    assert.match(logs, new RegExp(`"seat":0,"roundId":1,"reason":"full-checkpoint-rejected","tick":${ticking.state.state.tick}`), 'authority diagnostic must include seat, round and divergent tick')
+  }
+  assert.equal(queuedUnits(resyncedHost.state.state, 0), hostQueueCountAfterTrain, 'repeating the same requestId must not add another training queue item')
 
+  const concurrentHostSnapshot = hostPacket('snapshot', snapshot => snapshot.state?.state?.wallets?.[0]?.food === 310)
   const guestTrain = players[1].packet('snapshot', snapshot => snapshot.state?.state?.wallets?.[1]?.food === 365)
-  players[1].socket.send(JSON.stringify({ type: 'action', action: { kind: 'train', unit: 'infantry' } }))
-  await players[1].packet('action-accepted')
+  const guestTrainRequestId = crypto.randomUUID()
+  const concurrentHostRequestId = crypto.randomUUID()
+  const concurrentHostAccepted = hostPacket('action-accepted', message => message.requestId === concurrentHostRequestId)
+  const guestTrainAccepted = players[1].packet('action-accepted', message => message.requestId === guestTrainRequestId)
+  host.send(JSON.stringify({ type: 'action', roundId: 1, requestId: concurrentHostRequestId, action: { kind: 'train', unit: 'infantry' } }))
+  players[1].socket.send(JSON.stringify({ type: 'action', roundId: 1, requestId: guestTrainRequestId, action: { kind: 'train', unit: 'infantry' } }))
+  await Promise.all([concurrentHostAccepted, guestTrainAccepted])
+  assert.equal((await concurrentHostSnapshot).state.state.wallets[0].food, 310, 'concurrent seats must retain both durable actions')
   const guestTrained = await guestTrain
   assert.equal(guestTrained.state.state.wallets[1].food, 365, 'authority guest train action must spend the correct seat resources')
 
@@ -202,6 +252,85 @@ try {
   const health = await (await fetch(`${origin}${authorityPath}/health`)).json()
   assert.equal(health.ok, true)
 
+  if (!externalUrl) {
+    const recoveryHost = await connect(authorityUrl, browserOrigin); sockets.push(recoveryHost)
+    const recoveryHostPacket = listen(recoveryHost)
+    const recoveryRoomPromise = recoveryHostPacket('created')
+    recoveryHost.send(JSON.stringify({ type: 'create', capacity: 4, map: 'lowland', mode: 'ffa', faction: 'jianguo', clientId: crypto.randomUUID() }))
+    const recoveryRoom = await recoveryRoomPromise
+    const recoveryGuest = await connect(authorityUrl, browserOrigin); sockets.push(recoveryGuest)
+    const recoveryGuestPacket = listen(recoveryGuest)
+    const recoveryJoined = recoveryGuestPacket('joined')
+    recoveryGuest.send(JSON.stringify({ type: 'join', code: recoveryRoom.code, faction: 'guoyu', clientId: crypto.randomUUID() }))
+    const recoverySeat = await recoveryJoined
+    const recoveryObserver = await connect(authorityUrl, browserOrigin); sockets.push(recoveryObserver)
+    const recoveryObserverPacket = listen(recoveryObserver)
+    const recoveryObserverJoined = recoveryObserverPacket('joined')
+    recoveryObserver.send(JSON.stringify({ type: 'join', code: recoveryRoom.code, faction: 'jianguo', clientId: crypto.randomUUID() }))
+    await recoveryObserverJoined
+    const recoveryReady = [recoveryHostPacket, recoveryGuestPacket, recoveryObserverPacket].map(packet => packet('room-status', status => status.players?.length === 4 && status.players.filter(player => player.connected).every(player => player.ready)))
+    recoveryHost.send(JSON.stringify({ type: 'ready', ready: true }))
+    recoveryGuest.send(JSON.stringify({ type: 'ready', ready: true }))
+    await Promise.all(recoveryReady)
+    const recoveryStarts = [recoveryHostPacket('start'), recoveryGuestPacket('start')]
+    recoveryHost.send(JSON.stringify({ type: 'start', map: 'lowland', mode: 'ffa' }))
+    const beforeRestart = await Promise.all(recoveryStarts)
+    const recoveryTrainRequestId = 'durable-restart-training-once'
+    const recoveryTrainAccepted = recoveryHostPacket('action-accepted', message => message.requestId === recoveryTrainRequestId)
+    const recoveryTrainedSnapshot = recoveryHostPacket('snapshot', snapshot => snapshot.state?.state?.wallets?.[0]?.food === 365)
+    recoveryHost.send(JSON.stringify({ type: 'action', roundId: beforeRestart[0].roundId, requestId: recoveryTrainRequestId, action: { kind: 'train', unit: 'infantry' } }))
+    await recoveryTrainAccepted
+    const recoveryTrained = await recoveryTrainedSnapshot
+    const durableCheckpointTickFloor = recoveryTrained.state.state.tick + 150
+    const recoverySnapshot = recoveryHostPacket('snapshot', snapshot => snapshot.state?.state?.tick >= durableCheckpointTickFloor, 25_000)
+    const recoveryGuestSnapshot = recoveryGuestPacket('snapshot', snapshot => snapshot.state?.state?.tick >= durableCheckpointTickFloor, 25_000)
+    const progressed = await Promise.all([recoverySnapshot, recoveryGuestSnapshot])
+    const resumeHostToken = (await recoveryRoomPromise).reconnectToken
+    const resumeHost = { room: recoveryRoom.code, seat: 0, token: resumeHostToken }
+    const resumeGuest = { room: recoveryRoom.code, seat: recoverySeat.team, token: recoverySeat.reconnectToken }
+
+    await stopWorker('SIGKILL')
+    child = startWorker()
+    if (child) {
+      child.stderr.setEncoding('utf8')
+      child.stderr.on('data', chunk => { logs = (logs + chunk).slice(-8000) })
+    }
+    let recoveredHealth = false
+    for (let attempt = 0; attempt < 120; attempt++) {
+      try { if ((await fetch(`${origin}${authorityPath}/health`)).ok) { recoveredHealth = true; break } } catch {}
+      if (child?.exitCode !== null && child?.exitCode !== undefined) throw new Error(`wrangler dev restart exited ${child.exitCode}: ${logs}`)
+      await new Promise(resolve => setTimeout(resolve, 100))
+    }
+    assert.ok(recoveredHealth, `Authority Worker did not recover after restart: ${logs}`)
+
+    const recoveredSeats = []
+    for (const savedSeat of [resumeHost, resumeGuest]) {
+      const socket = await connect(authorityUrl, browserOrigin); sockets.push(socket)
+      const packet = listen(socket)
+      const reclaimed = packet('joined')
+      const restored = packet('start')
+      socket.send(JSON.stringify({ type: 'join', code: savedSeat.room, faction: savedSeat.seat === 0 ? 'jianguo' : 'guoyu', clientId: crypto.randomUUID(), reconnectToken: savedSeat.token }))
+      assert.equal((await reclaimed).team, savedSeat.seat, 'restart recovery must reclaim the original seat')
+      const checkpoint = await restored
+      assert.equal(checkpoint.roundId, beforeRestart[0].roundId, 'restart recovery must preserve the same round')
+      assert.ok(checkpoint.state.state.tick >= durableCheckpointTickFloor, 'restart recovery must restore a checkpoint at least 150 simulation ticks beyond the initial state')
+      assert.equal(checkpoint.state.state.mapId, progressed[savedSeat.seat].state.state.mapId, 'restart recovery must preserve the match map')
+      assert.equal(checkpoint.state.state.factions[savedSeat.seat], progressed[savedSeat.seat].state.state.factions[savedSeat.seat], 'restart recovery must preserve the seat faction')
+      recoveredSeats.push({ socket, packet, seat: savedSeat.seat, checkpoint })
+    }
+    const recoveredHost = recoveredSeats.find(savedSeat => savedSeat.seat === 0)
+    const duplicateRecoveryAction = recoveredHost.packet('action-accepted', message => message.requestId === recoveryTrainRequestId)
+    recoveredHost.socket.send(JSON.stringify({ type: 'action', roundId: beforeRestart[0].roundId, requestId: recoveryTrainRequestId, action: { kind: 'train', unit: 'infantry' } }))
+    await duplicateRecoveryAction
+    const hostQueueCountBeforeDuplicate = queuedUnits(recoveredHost.checkpoint.state.state, 0)
+    const recoveryDedupSnapshot = recoveredHost.packet('snapshot', snapshot => snapshot.state?.state?.buildings)
+    recoveredHost.socket.send(JSON.stringify({ type: 'resync' }))
+    const dedupCheckpoint = await recoveryDedupSnapshot
+    assert.equal(queuedUnits(dedupCheckpoint.state.state, 0), hostQueueCountBeforeDuplicate, 'restart recovery must preserve action deduplication and avoid a second training queue item')
+    for (const recoveredSeat of recoveredSeats) recoveredSeat.socket.close()
+    console.log('AUTHORITY RESTART RECOVERY PASS：本機 Worker crash 後同房／同局／原席及 requestId 去重恢復')
+  }
+
   const winnerHost = await connect(authorityUrl, browserOrigin); sockets.push(winnerHost)
   const winnerHostPacket = listen(winnerHost)
   const winnerRoomPromise = winnerHostPacket('created')
@@ -220,7 +349,7 @@ try {
   winnerHost.send(JSON.stringify({ type: 'start', map: 'lowland', mode: 'ffa' }))
   await Promise.all(winnerStarts)
   const guestFinal = winnerGuestPacket('snapshot', snapshot => snapshot.state?.state?.winner === 1)
-  winnerHost.send(JSON.stringify({ type: 'action', action: { kind: 'surrender' } }))
+  winnerHost.send(JSON.stringify({ type: 'action', roundId: 1, requestId: crypto.randomUUID(), action: { kind: 'surrender' } }))
   await winnerHostPacket('action-accepted')
   assert.equal((await guestFinal).state.state.winner, 1, 'every remaining player must receive the final victory state')
   console.log('CLOUDFLARE AUTHORITY WORKER E2E PASS：8 席 4v4、權威模擬更新／訓練、逐席資源隔離、斷線接手／重連、勝負廣播與健康檢查')
@@ -229,8 +358,5 @@ try {
   throw error
 } finally {
   for (const socket of sockets) socket.close()
-  if (child) {
-    child.kill('SIGTERM')
-    if (child.exitCode === null) await once(child, 'exit').catch(() => {})
-  }
+  await stopWorker()
 }

@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BUILDING, UNIT } from '../src/v2/sim.ts'
-import { ACTIVE_GAME_ART_ASSETS, CORE_GAME_ART_ASSETS, BUILDING_ATLAS_CELLS, COMMON_DEDICATED_UNIT_ART, DEDICATED_BUILDING_ART, DEDICATED_UNIT_ART, ERA_HOUSE_ART, FORTIFICATION_BUILDING_ART, UNIT_ATLAS_CELLS } from '../src/v2/art-manifest.ts'
+import { ACTIVE_GAME_ART_ASSETS, ACTIVE_GAME_ART_URLS, CORE_GAME_ART_ASSETS, NUCLEAR_GAME_ART_URLS, BUILDING_ATLAS_CELLS, COMMON_DEDICATED_UNIT_ART, DEDICATED_BUILDING_ART, DEDICATED_UNIT_ART, ERA_HOUSE_ART, FORTIFICATION_BUILDING_ART, selectEraWorldArtFiles, UNIT_ATLAS_CELLS } from '../src/v2/art-manifest.ts'
 
 const assetRoot = fileURLToPath(new URL('../src/assets/', import.meta.url))
 
@@ -49,6 +49,43 @@ test('公開 V2 清冊中的每張遊戲圖片都存在且有有效 PNG/WebP 檔
     const webp = bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP'
     assert.ok(png || webp, `${name} must be a supported raster image`)
   }
+})
+
+test('素材目錄內每張 PNG/WebP 都在遊戲清冊或具明確豁免理由',()=>{
+  const exemptions=JSON.parse(readFileSync(`${assetRoot}ART-ASSET-EXEMPTIONS.json`,'utf8'))
+  assert.equal(exemptions.schemaVersion,1)
+  assert.ok(Array.isArray(exemptions.assets))
+  const exemptionFiles=exemptions.assets.map(item=>item.file)
+  assert.equal(new Set(exemptionFiles).size,exemptionFiles.length,'素材豁免不可重複')
+  for(const item of exemptions.assets){
+    assert.match(item.file,/\.(?:png|webp)$/i,'豁免只適用於根目錄 PNG/WebP 圖片')
+    assert.ok(typeof item.reason==='string'&&item.reason.trim().length>=20,`${item.file} needs a concrete exemption reason`)
+    assert.ok(!ACTIVE_GAME_ART_ASSETS.includes(item.file),`${item.file} cannot be both active and exempt`)
+  }
+  const onDisk=readdirSync(assetRoot,{withFileTypes:true}).filter(entry=>entry.isFile()&&/\.(?:png|webp)$/i.test(entry.name)).map(entry=>entry.name).sort()
+  const accounted=[...ACTIVE_GAME_ART_ASSETS,...exemptionFiles].sort()
+  assert.deepEqual(accounted,onDisk,'every root-level game image must be active or explicitly exempted, with no stale exemption paths')
+})
+
+test('一般背景清冊不預載核能、非本局時代或節慶世界素材',()=>{
+  const core=new Set(CORE_GAME_ART_ASSETS)
+  const fileOf=url=>new URL(url).pathname.split('/').pop()
+  const nuclear=new Set(NUCLEAR_GAME_ART_URLS.map(fileOf))
+  for(const file of nuclear)assert.equal(core.has(file),false,`${file} belongs to an opt-in nuclear batch`)
+  for(const file of [
+    'nanhai-building-atlas-industrial-v1.webp',
+    'nanhai-building-atlas-modern-v1.webp',
+    'nanhai-building-atlas-renewable-v1.webp',
+    'nanhai-house-industrial-v1.webp',
+    'nanhai-house-modern-v1.webp',
+    'nanhai-house-renewable-v1.webp',
+    'nanhai-christmas-world-atlas-v1.webp',
+  ])assert.equal(core.has(file),false,`${file} must be selected by match era or season`)
+  assert.deepEqual(selectEraWorldArtFiles([0,2,2,4]),[
+    'nanhai-building-atlas-modern-v1.webp',
+    'nanhai-house-modern-v1.webp',
+  ],'only the distinct non-nuclear eras in this match enter the warm-up batch')
+  assert.equal(ACTIVE_GAME_ART_URLS.length,ACTIVE_GAME_ART_ASSETS.length,'runtime URL manifest and source inventory stay aligned')
 })
 
 test('主建築圖集載入時不掃描完整像素緩衝區',()=>{

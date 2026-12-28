@@ -1,7 +1,9 @@
 import { BUILDING, BUILDING_NAMES, ERAS, FACTIONS, MAPS, NUCLEAR_BLAST_DURATION_SECONDS, RESOURCE_NAMES, UNIT, UNIT_NAMES, WORLD, coastlineAt, coastDistance, fortificationAxes, fortificationDirectNeighbors, islandBoundaryRadius, isLandAt, wallLineSegments, type BuildingState, type BuildingType, type Faction, type MapId, type Point, type RTSGame, type Team, type UnitState, type UnitType } from './sim'
 import { minimapRectForViewport } from './layout'
 import { fallbackUnitFacingRotation, unitFacingRotation } from './unit-orientation'
-import { AIRCRAFT_CARRIER_ART, BUILDING_ATLAS_CELLS, BUILDING_DAMAGE_ART, COMMON_DEDICATED_UNIT_ART, DEDICATED_BUILDING_ART, DEDICATED_UNIT_ART, EARLY_SEA_ATLAS_CELLS, ERA_HOUSE_ART, FORTIFICATION_BUILDING_ART_URLS, GIANT_MECH_WALK_ART, IMMEDIATE_FACTION_UNIT_ART_URLS, SEA_AIR_ATLAS_CELLS, UNIT_ATLAS_CELLS } from './art-manifest'
+import { AIRCRAFT_CARRIER_ART, BUILDING_ATLAS_CELLS, BUILDING_DAMAGE_ART, COMMON_DEDICATED_UNIT_ART, DEDICATED_BUILDING_ART, DEDICATED_UNIT_ART, EARLY_SEA_ATLAS_CELLS, ERA_HOUSE_ART, FORTIFICATION_BUILDING_ART_URLS, GIANT_MECH_WALK_ART, IMMEDIATE_FACTION_UNIT_ART_URLS, SEA_AIR_ATLAS_CELLS, selectEraWorldArtFiles, UNIT_ATLAS_CELLS } from './art-manifest'
+import { isArtImageFailed, isArtImageLoading, queueArtImage } from './art-loader'
+import { connectedCircleGroups } from './overlap-groups'
 
 export { NUCLEAR_BLAST_DURATION_SECONDS } from './sim'
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n))
@@ -105,7 +107,7 @@ export class Renderer {
   private terrainTargetEra:number|null=null
   private commandMarkers:Array<{x:number;y:number;started:number;mode:'move'|'attack-move'|'patrol'|'rally'}>=[]
   private buildingAtlases:HTMLImageElement[]=[new Image(),new Image(),new Image(),new Image(),new Image()]
-  private buildingDamageImages:Partial<Record<BuildingType,HTMLImageElement>>={hq:new Image(),house:new Image(),barracks:new Image(),stable:new Image()}
+  private buildingDamageImages:Partial<Record<BuildingType,HTMLImageElement>>={hq:new Image(),house:new Image(),barracks:new Image(),stable:new Image(),forge:new Image(),range:new Image(),tower:new Image()}
   private keyedBuildingAtlas:HTMLCanvasElement|null=null
   private eraHouseImages:HTMLImageElement[]=[new Image(),new Image(),new Image()]
   private terrainAtlas=new Image()
@@ -154,16 +156,15 @@ export class Renderer {
     const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
     for(let i=0;i<260;i++){const x=rand()*WORLD.width,y=rand()*(WORLD.height-25),roll=rand(),kind=roll<.43?0:roll<.55?1:roll<.68?2:roll<.79?3:roll<.86?4:roll<.93?5:roll<.98?6:7;this.decorations.push({x,y,kind,size:8+rand()*5})}
   }
-  private startImage(image:HTMLImageElement,url:string,retry=false){if(retry&&image.src===url&&image.complete&&image.naturalWidth===0)image.src='';image.src=url}
+  private startImage(image:HTMLImageElement,url:string,retry=false){if(image.src===url&&image.complete&&image.naturalWidth>0)return;if(isArtImageLoading(image)){void queueArtImage(image,url,'high',retry);return}if(isArtImageFailed(image,url)&&!retry)return;void queueArtImage(image,url,'high',retry).then(loaded=>loaded?this.onLazyArtLoaded(url):this.onLazyArtFailed(url))}
   private startLazyArt(image:HTMLImageElement,url:string,priority:'high'|'low'='high',retry=false){
-    if(retry&&image.src===url&&image.complete&&image.naturalWidth===0)image.src=''
+    if(image.src===url&&image.complete&&image.naturalWidth>0){if(priority==='high')image.fetchPriority='high';return}
+    if(isArtImageLoading(image)){void queueArtImage(image,url,priority,retry);return}
+    if(isArtImageFailed(image,url)&&!retry)return
     // A background request starts low, but the first visible draw should bump
     // that same in-flight request instead of leaving its fallback on screen.
-    if(image.src){if(priority==='high')image.fetchPriority='high';return}
     image.fetchPriority=priority
-    image.onload=()=>{this.onLazyArtLoaded(url);if(image===this.landscapeAtlas)this.terrainCache.clear()}
-    image.onerror=()=>this.onLazyArtFailed(url)
-    image.src=url
+    void queueArtImage(image,url,priority,retry).then(loaded=>{if(loaded){this.onLazyArtLoaded(url);if(image===this.landscapeAtlas)this.terrainCache.clear()}else this.onLazyArtFailed(url)})
   }
   retryRequestedArt(includeNuclear=false){this.loadArt(true);this.loadDeferredArt(true,includeNuclear)}
   loadArt(retry=false,loadEraTerrain=true,startRequests=true){
@@ -195,21 +196,21 @@ export class Renderer {
     ] as Array<[HTMLImageElement,string]>)if(image.src)this.startImage(image,url,true)
     if(retry&&startRequests)for(const faction of Object.keys(UNIT_ATLAS_URL) as Faction[])if(this.unitAtlases[faction].src)this.startImage(this.unitAtlases[faction],UNIT_ATLAS_URL[faction],true)
   }
-  prepareBackgroundUnitArtImages(factions:readonly Faction[],retry=false){
+  prepareBackgroundUnitArtImages(factions:readonly Faction[]){
     const images:Array<readonly [HTMLImageElement,string]>=[
       [this.carrierImage,new URL(`../assets/${AIRCRAFT_CARRIER_ART}`,import.meta.url).href],
       ...[...new Set(factions)].map(faction=>[this.aaVehicleImages[faction],AA_VEHICLE_URL[faction]] as const),
       ...[...new Set(factions)].map(faction=>[this.modernUnitAtlases[faction],MODERN_UNIT_ATLAS_URL[faction]] as const),
     ]
-    for(const [image,url] of images){image.fetchPriority='low';this.startLazyArt(image,url,'low',retry)}
+    for(const [image] of images)image.fetchPriority='low'
     return new Map<string,HTMLImageElement>(images.map(([image,url])=>[url,image] as const))
   }
-  prepareEarlyBackgroundUnitArtImages(retry=false,priority:'high'|'low'='low'){
+  prepareEarlyBackgroundUnitArtImages(priority:'high'|'low'='low'){
     const images:Array<readonly [HTMLImageElement,string]>=[[this.earlySeaAtlas,EARLY_SEA_ATLAS_URL],[this.seaAirAtlas,SEA_AIR_ATLAS_URL]]
     // These sheets are not needed by the first land-only frame. Callers can
     // schedule them behind opening art, then promote them when matches need
     // early ships or aircraft before later-era and world artwork.
-    for(const [image,url] of images){this.startLazyArt(image,url,priority,retry)}
+    for(const [image] of images)image.fetchPriority=priority
     return new Map<string,HTMLImageElement>(images.map(([image,url])=>[url,image] as const))
   }
   prepareGiantMechArtImages(){
@@ -219,14 +220,15 @@ export class Renderer {
     for(const [image,url] of images){this.startLazyArt(image,url,'high')}
     return new Map<string,HTMLImageElement>(images.map(([image,url])=>[url,image] as const))
   }
-  prepareBackgroundWorldArtImages(retry=false){
+  prepareBackgroundWorldArtImages(eras:readonly number[]=[]){
+    const selectedEraFiles=new Set(selectEraWorldArtFiles(eras))
     const images:Array<readonly [HTMLImageElement,string]>=[
       [this.landscapeAtlas,new URL('../assets/nanhai-landscape-atlas-v1.webp',import.meta.url).href],
       [this.terrainEraAtlas,new URL('../assets/nanhai-terrain-era-atlas-v1.webp',import.meta.url).href],
-      ...([1,2,3] as const).flatMap(era=>[
+      ...[...new Set(eras)].filter((era):era is 1|2|3=>era===1||era===2||era===3).flatMap(era=>[
         [this.buildingAtlases[era],new URL(`../assets/nanhai-building-atlas-${(['','industrial','modern','renewable'] as const)[era]}-v1.webp`,import.meta.url).href] as const,
         [this.eraHouseImages[era-1],new URL(`../assets/${ERA_HOUSE_ART[era]}`,import.meta.url).href] as const,
-      ]),
+      ]).filter(([,url])=>selectedEraFiles.has(url.split('/').pop()??'')),
       [this.mineImage,new URL(`../assets/${DEDICATED_BUILDING_ART.mine}`,import.meta.url).href],
       [this.quarryImage,new URL(`../assets/${DEDICATED_BUILDING_ART.quarry}`,import.meta.url).href],
       [this.shelterImage,new URL(`../assets/${DEDICATED_BUILDING_ART.shelter}`,import.meta.url).href],
@@ -237,36 +239,33 @@ export class Renderer {
       [this.gateSegmentImage,new URL('../assets/nanhai-gate-segment-v1.webp',import.meta.url).href],
     ]
     if(document.body.classList.contains('christmas-season'))images.push([this.christmasAtlas,new URL('../assets/nanhai-christmas-world-atlas-v1.webp',import.meta.url).href])
-    for(const [image,url] of images){image.fetchPriority='low';this.startLazyArt(image,url,'low',retry)}
+    for(const [image] of images)image.fetchPriority='low'
     return new Map<string,HTMLImageElement>(images.map(([image,url])=>[url,image] as const))
   }
-  prepareOpeningArtImages(factions:readonly Faction[],includeAntiAir=false,retry=false){
+  prepareOpeningArtImages(factions:readonly Faction[],includeAntiAir=false){
     return new Map<string,HTMLImageElement>([
-      ...this.prepareOpeningFactionArtImages(factions,includeAntiAir,retry),
-      ...this.prepareOpeningCoreArtImages(retry),
+      ...this.prepareOpeningFactionArtImages(factions,includeAntiAir),
+      ...this.prepareOpeningCoreArtImages(),
     ])
   }
-  prepareOpeningFactionArtImages(factions:readonly Faction[],includeAntiAir=false,retry=false){
+  prepareOpeningFactionArtImages(factions:readonly Faction[],includeAntiAir=false){
     const images:Array<readonly [HTMLImageElement,string]>=[
       ...[...new Set(factions)].flatMap(faction=>[
         [this.unitAtlases[faction],IMMEDIATE_FACTION_UNIT_ART_URLS[faction][0]] as const,
         ...(includeAntiAir?[[this.aaVehicleImages[faction],IMMEDIATE_FACTION_UNIT_ART_URLS[faction][1]] as const]:[]),
       ]),
     ]
-    for(const [image,url] of images){image.fetchPriority='high';this.startImage(image,url,retry)}
+    for(const [image] of images)image.fetchPriority='high'
     return new Map<string,HTMLImageElement>(images.map(([image,url])=>[url,image] as const))
   }
-  prepareOpeningCoreArtImages(retry=false){
+  prepareOpeningCoreArtImages(){
     const images:Array<readonly [HTMLImageElement,string]>=[
       [this.buildingAtlases[0],new URL('../assets/nanhai-building-atlas-v3.webp',import.meta.url).href],
       [this.terrainAtlas,new URL('../assets/nanhai-terrain-texture-v1.webp',import.meta.url).href],
       [this.resourceAtlas,new URL('../assets/nanhai-resource-atlas-v1.webp',import.meta.url).href],
       ...(document.body.classList.contains('christmas-season')?[[this.christmasAtlas,new URL('../assets/nanhai-christmas-world-atlas-v1.webp',import.meta.url).href] as const]:[]),
     ]
-    for(const [image,url] of images){
-      if(image===this.landscapeAtlas)this.startLazyArt(image,url,'high',retry)
-      else{image.fetchPriority='high';this.startImage(image,url,retry)}
-    }
+    for(const [image] of images)image.fetchPriority='high'
     return new Map<string,HTMLImageElement>(images.map(([image,url])=>[url,image] as const))
   }
   private seamBlendGroundTile(tile:HTMLCanvasElement){const context=tile.getContext('2d',{willReadFrequently:true});if(!context)return;const {width,height}=tile,source=context.getImageData(0,0,width,height),horizontal=context.createImageData(width,height),output=context.createImageData(width,height),band=Math.max(1,Math.min(40,Math.floor(Math.min(width,height)/8)));for(let y=0;y<height;y++)for(let x=0;x<width;x++){const edge=Math.min(x,width-1-x),weight=edge<band?(1-edge/band)*.5:0,oppositeX=width-1-x,index=(y*width+x)*4,opposite=(y*width+oppositeX)*4;for(let channel=0;channel<4;channel++)horizontal.data[index+channel]=source.data[index+channel]*(1-weight)+source.data[opposite+channel]*weight}for(let y=0;y<height;y++)for(let x=0;x<width;x++){const edge=Math.min(y,height-1-y),weight=edge<band?(1-edge/band)*.5:0,oppositeY=height-1-y,index=(y*width+x)*4,opposite=(oppositeY*width+x)*4;for(let channel=0;channel<4;channel++)output.data[index+channel]=horizontal.data[index+channel]*(1-weight)+horizontal.data[opposite+channel]*weight}context.putImageData(output,0,0)}
@@ -291,8 +290,8 @@ export class Renderer {
     this.startImage(this.b2Image,new URL(`../assets/${COMMON_DEDICATED_UNIT_ART.b2}`,import.meta.url).href,retry)
     this.startImage(this.nuclearBlastAtlas,new URL('../assets/nanhai-nuclear-blast-animations-v2.webp',import.meta.url).href,retry)
   }
-  prepareNuclearArtImages(retry=false,priority:'high'|'low'='high'){
-    this.loadNuclearArt(retry,priority)
+  prepareNuclearArtImages(priority:'high'|'low'='high'){
+    for(const image of [this.buildingAtlases[4],this.mechYardImage,this.nuclearPlantImage,this.giantMechImage,this.giantMechWalkImage,this.b2Image,this.nuclearBlastAtlas])image.fetchPriority=priority
     return new Map<string,HTMLImageElement>([
       [new URL('../assets/nanhai-building-atlas-nuclear-v1.webp',import.meta.url).href,this.buildingAtlases[4]],
       [new URL(`../assets/${DEDICATED_BUILDING_ART['mech-yard']}`,import.meta.url).href,this.mechYardImage],
@@ -484,7 +483,7 @@ export class Renderer {
     const dedicatedImage=dedicatedSource?.complete&&dedicatedSource.naturalWidth>0?dedicatedSource:undefined
     if(b.type==='mech-yard')this.startLazyArt(this.mechYardImage,new URL(`../assets/${DEDICATED_BUILDING_ART['mech-yard']}`,import.meta.url).href)
     if(b.type==='nuclear-plant')this.startLazyArt(this.nuclearPlantImage,new URL(`../assets/${DEDICATED_BUILDING_ART['nuclear-plant']}`,import.meta.url).href)
-    const damageType=b.type==='hq'||b.type==='house'||b.type==='barracks'||b.type==='stable'?b.type:undefined
+    const damageType=b.type==='hq'||b.type==='house'||b.type==='barracks'||b.type==='stable'||b.type==='forge'||b.type==='range'||b.type==='tower'?b.type:undefined
     const damageImage=damageType?this.buildingDamageImages[damageType]:undefined,useMatchedDamage=Boolean(damageType&&damageImage&&era===0&&b.maxHp>0&&b.hp/b.maxHp<.58)
     if(damageType&&damageImage&&useMatchedDamage)this.startLazyArt(damageImage,new URL(`../assets/${BUILDING_DAMAGE_ART[damageType]}`,import.meta.url).href)
     if(era===4)this.startLazyArt(this.buildingAtlases[4],new URL('../assets/nanhai-building-atlas-nuclear-v1.webp',import.meta.url).href)
@@ -573,9 +572,9 @@ export class Renderer {
     if(b.progress<1||b.maxHp<=0)return
     const health=clamp(b.hp/b.maxHp,0,1),wear=clamp((.78-health)/.78,0,1)
     if(wear<=0)return
-    // Early-era HQ, house and barracks have matched medium-damage sprites.
+    // Selected early-era buildings have matched medium-damage sprites.
     // Avoid stacking generic fractures over their baked roof and facade damage.
-    const usesMatchedDamageArt=(b.type==='hq'||b.type==='house'||b.type==='barracks'||b.type==='stable')&&era===0&&health<.58&&!!this.buildingDamageImages[b.type]?.complete&&!!this.buildingDamageImages[b.type]?.naturalWidth
+    const usesMatchedDamageArt=(b.type==='hq'||b.type==='house'||b.type==='barracks'||b.type==='stable'||b.type==='forge'||b.type==='range'||b.type==='tower')&&era===0&&health<.58&&!!this.buildingDamageImages[b.type]?.complete&&!!this.buildingDamageImages[b.type]?.naturalWidth
     const c=this.ctx,r=BUILDING[b.type].radius,side=b.id%2?1:-1,phase=(time*2.15+b.id*.731)%1
     c.save();c.translate(b.x,b.y)
     // A faint first-stage fracture appears before medium damage. Hairlines
@@ -1523,20 +1522,7 @@ export class Renderer {
   private falloutGroups(zones:ReadonlyArray<{x:number;y:number;radius:number}>,shock:boolean):number[][]{
     const cacheKey=shock?'shock':'fallout',signature=zones.map(zone=>`${zone.x}:${zone.y}:${zone.radius}`).join(';'),cached=this.falloutGroupsCache[cacheKey]
     if(cached?.signature===signature)return cached.groups
-    const maxRadius=Math.max(1,...zones.map(zone=>zone.radius)),cellSize=maxRadius*2,parent=zones.map((_,index)=>index),rank=zones.map(()=>0),cells=new Map<string,number[]>()
-    const root=(index:number):number=>{if(parent[index]!==index)parent[index]=root(parent[index]);return parent[index]}
-    const join=(a:number,b:number)=>{let first=root(a),second=root(b);if(first===second)return;if(rank[first]<rank[second])[first,second]=[second,first];parent[second]=first;if(rank[first]===rank[second])rank[first]++}
-    for(let index=0;index<zones.length;index++){
-      const zone=zones[index],cellX=Math.floor(zone.x/cellSize),cellY=Math.floor(zone.y/cellSize)
-      for(let y=cellY-1;y<=cellY+1;y++)for(let x=cellX-1;x<=cellX+1;x++)for(const otherIndex of cells.get(`${x}:${y}`)??[]){
-        const other=zones[otherIndex]
-        if(Math.hypot(zone.x-other.x,zone.y-other.y)<=zone.radius+other.radius)join(index,otherIndex)
-      }
-      const key=`${cellX}:${cellY}`,bucket=cells.get(key)??[];bucket.push(index);cells.set(key,bucket)
-    }
-    const grouped=new Map<number,number[]>()
-    for(let index=0;index<zones.length;index++){const key=root(index),group=grouped.get(key)??[];group.push(index);grouped.set(key,group)}
-    const groups=[...grouped.values()]
+    const groups=connectedCircleGroups(zones)
     this.falloutGroupsCache[cacheKey]={signature,groups}
     return groups
   }

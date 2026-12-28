@@ -43,6 +43,7 @@ async function leaveMatchForMenu(page) {
 
 const signalPort = await freePort()
 const webPort = await freePort()
+const relayWebPort = await freePort()
 const signalUrl = process.env.VITE_SIGNAL_URL || 'ws://127.0.0.1:' + signalPort
 const signalHealthUrl = signalUrl.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:') + '/health'
 const signal = process.env.VITE_SIGNAL_URL ? null : spawn(process.execPath, ['server/signaling.mjs'], {
@@ -53,11 +54,16 @@ const web = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', 
   env: { ...process.env, VITE_SIGNAL_URL: signalUrl },
   stdio: 'ignore'
 })
+const relayWeb = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', String(relayWebPort), '--strictPort'], {
+  cwd: process.cwd(),
+  env: { ...process.env, VITE_SIGNAL_URL: signalUrl, VITE_ICE_TRANSPORT_POLICY: 'relay' },
+  stdio: 'ignore'
+})
 let browser
 const contexts = []
 
 try {
-  await Promise.all([waitForUrl(signalHealthUrl), waitForUrl('http://127.0.0.1:' + webPort + '/')])
+  await Promise.all([waitForUrl(signalHealthUrl), waitForUrl('http://127.0.0.1:' + webPort + '/'), waitForUrl('http://127.0.0.1:' + relayWebPort + '/')])
   browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     headless: true,
@@ -102,8 +108,23 @@ try {
   assert.equal(iceChecks.defaultStunCount, 5)
   assert.equal(iceChecks.relayPolicy, 'relay')
   assert.match(iceChecks.malformed, /JSON 陣列/)
-  assert.match(iceChecks.relayWithoutTurn, /沒有設定 TURN/)
+  assert.match(iceChecks.relayWithoutTurn, /relay-only 需要 TURN/)
   assert.match(iceChecks.missingTurnCredentials, /username 與 credential/)
+
+  const relayContext = await browser.newContext()
+  contexts.push(relayContext)
+  const relayPage = await relayContext.newPage()
+  await relayPage.route('**/turn-credentials', route => route.fulfill({ status: 503, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'cache-control': 'no-store' }, body: JSON.stringify({ error: 'TURN relay is not configured' }) }))
+  await relayPage.goto('http://127.0.0.1:' + relayWebPort + '/')
+  const relayPreflight = await relayPage.evaluate(async () => {
+    const { V2Multiplayer } = await import('/src/v2/network.ts')
+    const network = new V2Multiplayer()
+    try { await network.create(2); return { message: '', role: network.role, code: network.code } }
+    catch (error) { return { message: error instanceof Error ? error.message : String(error), role: network.role, code: network.code } }
+  })
+  assert.match(relayPreflight.message, /需要 TURN 中繼/)
+  assert.equal(relayPreflight.role, null, 'relay-only must stop before opening signaling when the Worker has no TURN credentials')
+  assert.equal(relayPreflight.code, '')
 
   const host = pages[0]
   await host.evaluate(() => window.__v2Network.create(4))
@@ -351,7 +372,7 @@ try {
   await leaveMatchForMenu(gamePages[0])
   await leaveMatchForMenu(gamePages[2])
   await gamePages[0].locator('#team-mode').selectOption('ffa')
-  await gamePages[0].locator('#room-size').selectOption('2')
+  await gamePages[0].locator('#room-size').selectOption('4')
   await gamePages[0].locator('#create-room').click()
   await waitFor(gamePages[0], () => document.querySelector('#network-status')?.textContent?.includes('房間代碼：'), 'kick-test room was not created')
   const kickRoomCode = await gamePages[0].locator('#room-share-code').textContent()
@@ -359,10 +380,12 @@ try {
   await gamePages[0].locator('#room-roster [aria-label^="踢出"]').waitFor()
   await gamePages[0].locator('#room-roster [aria-label^="踢出"]').click()
   await waitFor(gamePages[1], () => document.querySelector('#toast')?.textContent?.includes('房主已將你移出此房間'), 'kicked player did not receive an immediate explanation')
+  await gamePages[1].evaluate(code => { localStorage.removeItem(`nanhai-v2-seat-token-${code}`); localStorage.removeItem('nanhai-v2-client-id') }, kickRoomCode)
+  await gamePages[1].reload()
   await joinRoomFromUi(gamePages[1], kickRoomCode)
-  await waitFor(gamePages[1], () => document.querySelector('#toast')?.textContent?.includes('無法重新加入'), 'kicked player could rejoin the same room')
+  await waitFor(gamePages[1], () => document.querySelector('#toast')?.textContent?.includes('停止接受新席位'), 'clearing local identity storage must not allow a kicked player to claim another open seat')
 
-  console.log('V2 MULTI-RTC E2E PASS：八席直連、等待／開戰聊天、準備按鈕、既有玩家重連、開戰拒絕、房主踢人封鎖、回主畫面與 AI 接手')
+  console.log('V2 MULTI-RTC E2E PASS：relay-only 憑證前置拒絕、八席直連、等待／開戰聊天、準備按鈕、既有玩家重連、開戰拒絕、房主踢人封鎖、回主畫面與 AI 接手')
 } catch (error) {
   console.error(error)
   process.exitCode = 1
@@ -371,4 +394,5 @@ try {
   await browser?.close()
   signal?.kill()
   web.kill()
+  relayWeb.kill()
 }

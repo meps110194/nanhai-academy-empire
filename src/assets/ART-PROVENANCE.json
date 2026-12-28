@@ -44,6 +44,30 @@
       "sourceRecord": "src/assets/ART-SOURCES.md"
     },
     {
+      "file": "nanhai-forge-damaged-medium-v1.webp",
+      "sha256": "a0b5d23ada8748e5cbb02d9e98e156d0b842c21fc18d09114019245ae42b805f",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Generated using only the project-owned ancient building atlas as visual reference. A 150px side-by-side sprite preview preserved the forge silhouette and showed readable roof and wall damage; full in-game review, other DPR values, phone layout and severe damage remain unreviewed.",
+      "sourceRecord": "src/assets/ART-SOURCES.md"
+    },
+    {
+      "file": "nanhai-range-damaged-medium-v1.webp",
+      "sha256": "2a5d6eb8b66ff34f7d6deaac2dd6fbfcb6003c667fbd35afb59fc5ca6d432818",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Generated using only the project-owned ancient building atlas as visual reference. A 150px side-by-side sprite preview preserved the range targets, pavilion and yard while showing roof and fence damage; full in-game review, other DPR values, phone layout and severe damage remain unreviewed.",
+      "sourceRecord": "src/assets/ART-SOURCES.md"
+    },
+    {
+      "file": "nanhai-tower-damaged-medium-v1.webp",
+      "sha256": "aeb3aa74795bb0c1b397893e4a11c0e5918ca258e9c6679915f5ebf633e49638",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Generated using only the project-owned ancient building atlas watchtower as reference. A 110px side-by-side sprite preview showed the roof opening and stone cracks while retaining tower identity; full in-game review, other DPR values, phone layout and severe damage remain unreviewed.",
+      "sourceRecord": "src/assets/ART-SOURCES.md"
+    },
+    {
       "file": "nanhai-building-atlas-industrial-v1.webp",
       "sha256": "aab9596695f0d0c9286acc5c09f1fb2529779a45ec88cda307bce72a35718ef5",
       "sourceStatus": "documented-original-generation",

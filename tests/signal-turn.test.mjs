@@ -1,9 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { consumeTurnRateLimit, turnCredentials } from '../server/signal-worker/src/turn.mjs'
 
 const origin = 'https://polik18.github.io'
 const makeRequest = (method = 'GET', requestOrigin = origin) => new Request('https://signal.example/turn-credentials', { method, headers: requestOrigin ? { origin: requestOrigin } : {} })
+
+test('public browser clients do not read static TURN credentials from VITE_ICE_SERVERS', async () => {
+  for (const path of ['src/v2/network.ts', 'src/network.ts']) {
+    const source = await readFile(new URL(`../${path}`, import.meta.url), 'utf8')
+    assert.doesNotMatch(source, /import\.meta\.env\.VITE_ICE_SERVERS/, `${path} must not bundle static TURN credentials`)
+  }
+})
 
 test('TURN credential endpoint stays disabled and secret-free until configured', async () => {
   let calls = 0
@@ -41,7 +49,7 @@ test('TURN credentials use fixed short-lived server-held credentials and forward
   assert.deepEqual(await response.json(), { iceServers })
   assert.equal(captured.url, 'https://rtc.live.cloudflare.com/v1/turn/keys/turn-key/credentials/generate-ice-servers')
   assert.equal(captured.init.headers.authorization, 'Bearer secret-value')
-  assert.deepEqual(JSON.parse(captured.init.body), { ttl: 86_400, customIdentifier: 'nanhai-v2-p2p' })
+  assert.deepEqual(JSON.parse(captured.init.body), { ttl: 21_600, customIdentifier: 'nanhai-v2-p2p' })
 })
 
 test('TURN upstream failures do not leak provider responses or credentials', async () => {

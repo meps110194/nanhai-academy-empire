@@ -8,6 +8,10 @@ const MAX_ROOM_AGE = 2 * 60 * 60 * 1000
 const MAX_INVITE_AGE = 30 * 60 * 1000
 const INVITE_PREFIX = 'public-invite:'
 const MATCH_HISTORY_KEY = 'public-match-history'
+const MATCH_RECORD_RECEIPT_PREFIX = 'public-match-receipt:'
+const MATCH_RECORD_ATTESTATION_PREFIX = 'public-match-attestation:'
+const MATCH_RECORD_RECEIPT_TTL_SECONDS = 7 * 24 * 60 * 60
+const SEAT_TOKEN_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const MAP_NAMES = { strait: '海峽', lowland: '大陸', isles: '群島' }
 
 function json(data, status = 200) {
@@ -55,6 +59,13 @@ function isIdentifiableName(name) {
 
 function isAiPlaceholderName(name) {
   return typeof name === 'string' && /^AI（席位 [1-9]\d*）$/.test(name.trim())
+}
+
+const matchRecordFingerprint = entry => JSON.stringify([entry.map, entry.players, entry.winner, entry.defeated, entry.draw, entry.durationSeconds])
+const availableGuestSeats = (state, guests) => {
+  if (state.joinLocked) return 0
+  const reserved = new Set((Array.isArray(state.seats) ? state.seats : []).map(member => member?.seat).filter(Number.isInteger))
+  return Math.max(0, state.capacity - 1 - Math.max(reserved.size, guests.length))
 }
 
 export class SignalLobby extends DurableObject {
@@ -127,7 +138,7 @@ export class SignalLobby extends DurableObject {
     const invites = []
     for (const [key, invite] of stored) {
       const { host, guests } = this.room(invite.code)
-      const available = host && !host.state.started ? host.state.capacity - 1 - guests.length : 0
+      const available = host && !host.state.started ? availableGuestSeats(host.state, guests) : 0
       if (!host || available <= 0 || invite.expiresAt <= now) {
         await this.ctx.storage.delete(key)
         continue
@@ -271,7 +282,7 @@ export class SignalLobby extends DurableObject {
       for (let tries = 0; this.room(code).host && tries < 8; tries++) code = roomCode()
       if (this.room(code).host) { send(socket, { type: 'error', message: '房間代碼暫時無法建立' }); return }
       const capacity = [2, 4, 6, 8].includes(msg.capacity) ? msg.capacity : 2
-      Object.assign(state, { code, role: 'host', peerId: '', capacity, created: now, started: false, publicInvite: false, publicMatch: false, publicLocation: state.pendingLocation, members: [], banned: [] })
+      Object.assign(state, { code, role: 'host', peerId: '', capacity, created: now, started: false, joinLocked: false, publicInvite: false, publicMatch: false, publicLocation: state.pendingLocation, seats: [], bannedTokens: [], banned: [] })
       delete state.pendingLocation
       socket.serializeAttachment(state)
       await this.scheduleExpiry()
@@ -284,18 +295,33 @@ export class SignalLobby extends DurableObject {
       const code = typeof msg.code === 'string' ? msg.code.toUpperCase().trim() : ''
       const { host, guests } = this.room(code)
       const clientId = typeof msg.clientId === 'string' && /^[a-zA-Z0-9-]{16,64}$/.test(msg.clientId) ? msg.clientId : ''
+      const requestedSeatToken = typeof msg.seatToken === 'string' && SEAT_TOKEN_PATTERN.test(msg.seatToken) ? msg.seatToken : ''
       if (!host || now - host.state.created >= MAX_ROOM_AGE) {
         send(socket, { type: 'error', message: '房間不存在或房主已離開' })
         return
       }
-      if (clientId && (host.state.banned || []).includes(clientId)) { send(socket, { type: 'error', message: '房主已將你移出此房間，無法重新加入。' }); return }
-      if (host.state.started && (!clientId || !(host.state.members || []).includes(clientId))) { send(socket, { type: 'error', message: '戰局已開始，無法加入此房間。請房主建立新房間。' }); return }
-      if (guests.length >= host.state.capacity - 1) { send(socket, { type: 'error', message: '房間已滿，無法加入' }); return }
-      let seat = 1
       const occupied = new Set(guests.map(({ state: guest }) => Number(guest.peerId.slice(1))))
-      while (occupied.has(seat)) seat++
+      const seats = Array.isArray(host.state.seats) ? host.state.seats : []
+      const member = requestedSeatToken ? seats.find(item => item?.token === requestedSeatToken) : null
+      if (requestedSeatToken && (host.state.bannedTokens || []).includes(requestedSeatToken)) { send(socket, { type: 'error', message: '房主已封鎖這張房間席位憑證，無法重新加入。' }); return }
+      if (clientId && (host.state.banned || []).includes(clientId)) { send(socket, { type: 'error', message: '房主已將你移出此房間，無法重新加入。' }); return }
+      if (host.state.joinLocked && !member) { send(socket, { type: 'error', message: '房間已停止接受新席位；重新加入需要有效的房間席位憑證。' }); return }
+      if (host.state.started && !member) { send(socket, { type: 'error', message: '戰局已開始，缺少有效的房間席位憑證，無法加入。' }); return }
+      let seat = member?.seat ?? 0
+      if (seat && occupied.has(seat)) { send(socket, { type: 'error', message: '這張房間席位憑證目前已連線。' }); return }
+      if (!seat) {
+        const reserved = new Set(seats.map(item => item?.seat).filter(Number.isInteger))
+        for (let candidate = 1; candidate < host.state.capacity; candidate++) {
+          if (!occupied.has(candidate) && !reserved.has(candidate)) { seat = candidate; break }
+        }
+      }
+      if (!seat) { send(socket, { type: 'error', message: '房間已滿或可用席位已保留，無法加入' }); return }
       const peerId = `p${seat}`
-      Object.assign(state, { code, role: 'guest', peerId, capacity: host.state.capacity, created: host.state.created, clientId, publicLocation: (host.state.publicInvite || host.state.publicMatch) && msg.shareCity === true ? state.pendingLocation : null })
+      const seatToken = member?.token ?? crypto.randomUUID()
+      const nickname = typeof msg.nickname === 'string' ? msg.nickname.replace(/[<>]/g, '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16) || '玩家' : '玩家'
+      const sharedLocation = (host.state.publicInvite || host.state.publicMatch) && msg.shareCity === true ? state.pendingLocation : null
+      if (!member) host.state.seats = [...seats, { token: seatToken, seat, nickname, publicLocation: sharedLocation }]
+      Object.assign(state, { code, role: 'guest', peerId, seatToken, nickname: member?.nickname || nickname, capacity: host.state.capacity, created: host.state.created, clientId, publicLocation: member ? member.publicLocation ?? null : sharedLocation })
       delete state.pendingLocation
       // 24 項：訪客的公開戰績同意以「第一次加入時邀請是否已公開」為準，
       // 按 clientId 記在房主狀態，斷線重連換席位也不重設；加入後才公開
@@ -305,12 +331,8 @@ export class SignalLobby extends DurableObject {
       if (!host.state.seatConsent) host.state.seatConsent = {}
       host.state.seatConsent[seat] = { joinedWhilePublic: clientId ? host.state.clientConsent[clientId] === true : false, clientId: clientId || null }
       host.socket.serializeAttachment(host.state)
-      if (clientId && !(host.state.members || []).includes(clientId)) {
-        host.state.members = [...(host.state.members || []), clientId]
-        host.socket.serializeAttachment(host.state)
-      }
       socket.serializeAttachment(state)
-      send(socket, { type: 'joined', code, peerId, capacity: host.state.capacity })
+      send(socket, { type: 'joined', code, peerId, capacity: host.state.capacity, seatToken, nickname: state.nickname, publicMatch: host.state.publicInvite === true })
       send(host.socket, { type: 'peer-joined', peerId, team: seat })
       return
     }
@@ -342,18 +364,24 @@ export class SignalLobby extends DurableObject {
         send(socket, { type: 'invite-status', ok: true, published: false, message: '公開邀請已取消' })
         return
       }
-      if (guests.length >= state.capacity - 1) { send(socket, { type: 'invite-status', ok: false, message: '房間已滿，無法公開邀請' }); return }
+      if (availableGuestSeats(state, guests) <= 0) { send(socket, { type: 'invite-status', ok: false, message: '房間已滿或席位已保留，無法公開邀請' }); return }
       const nickname = typeof msg.nickname === 'string' ? msg.nickname.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 24) || '匿名房主' : '匿名房主'
       const invite = { code: state.code, nickname, createdAt: Date.now(), expiresAt: Date.now() + MAX_INVITE_AGE }
       await this.ctx.storage.put(INVITE_PREFIX + state.code, invite, { expirationTtl: MAX_INVITE_AGE / 1000 })
       state.publicInvite = true
+      state.publicNickname = nickname
       state.publicLocation = state.pendingLocation || null
       socket.serializeAttachment(state)
       send(socket, { type: 'invite-status', ok: true, published: true, expiresAt: invite.expiresAt, message: '公開邀請已上架，30 分鐘後自動失效' })
       return
     }
     if (msg.type === 'record-match') {
-      if (!state.code || state.role !== 'host' || !state.started || !state.publicMatch || !msg.result || typeof msg.result !== 'object') {
+      const { host: matchHost, guests: matchGuests } = state.code ? this.room(state.code) : { host: null, guests: [] }
+      const matchState = matchHost?.state
+      const actorSeat = state.role === 'host' && matchHost?.socket === socket ? 0 : state.role === 'guest' ? Number(state.peerId?.slice(1)) : -1
+      const registeredMember = actorSeat > 0 ? (matchState?.seats || []).find(member => member?.seat === actorSeat) : null
+      const actorValid = (actorSeat === 0 && matchHost?.socket === socket) || (actorSeat > 0 && registeredMember?.token === state.seatToken && matchGuests.some(member => member.socket === socket))
+      if (!state.code || !actorValid || !matchState?.started || !matchState.publicMatch || !msg.result || typeof msg.result !== 'object') {
         send(socket, { type: 'match-recorded', ok: false, message: '這場戰局不是公開邀請戰局，未加入公開紀錄' })
         return
       }
@@ -361,43 +389,85 @@ export class SignalLobby extends DurableObject {
       const roundId = Number.isInteger(result.roundId) && result.roundId >= 0 && result.roundId <= 1_000_000 ? result.roundId : 0
       const map = typeof result.map === 'string' && MAP_NAMES[result.map] ? result.map : ''
       const names = Array.isArray(result.players) ? result.players.slice(0, 8).map(value => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 24) || '匿名玩家' : '匿名玩家') : []
+      if (names.length && typeof matchState.publicNickname === 'string' && matchState.publicNickname) names[0] = matchState.publicNickname
+      const verifiedSeats = new Map((Array.isArray(matchState.seats) ? matchState.seats : []).filter(member => Number.isInteger(member?.seat)).map(member => [member.seat, member.nickname || '']))
+      if (names.length === matchState.capacity) {
+        for (let team = 1; team < names.length; team++) {
+          const registeredSeat = verifiedSeats.has(team)
+          if (registeredSeat && (isAiPlaceholderName(names[team]) || verifiedSeats.get(team) !== names[team])) {
+            send(socket, { type: 'match-recorded', ok: false, message: '公開戰績暱稱與 Worker 登記的房間席位不符，拒絕冒用玩家名稱。' })
+            return
+          }
+          if (!registeredSeat) names[team] = `AI（席位 ${team + 1}）`
+        }
+      }
       const winnerTeam = Number.isInteger(result.winnerTeam) && result.winnerTeam >= 0 && result.winnerTeam < names.length ? result.winnerTeam : null
-      if (!map || names.length < 2 || (result.draw !== true && winnerTeam === null)) {
+      if (!map || names.length !== matchState.capacity || (result.draw !== true && winnerTeam === null)) {
         send(socket, { type: 'match-recorded', ok: false, message: '公開戰績資料不完整，未能保存' })
         return
       }
       const alliances = Array.isArray(result.alliances) && result.alliances.length === names.length ? result.alliances : names.map((_, team) => team)
-      // 24 項：整場可公開性一致判斷。AI 補位佔位名不算參賽者；其餘每名
-      // 真人須有可公開辨識的名稱並明確同意公開，任一不符整場不記錄，
-      // 不改為只記錄其中同意的玩家，也不以佔位名或城市代替。
       const identifiableHumans = names.filter(name => !isAiPlaceholderName(name))
       if (identifiableHumans.length < 2 || names.some(name => !isAiPlaceholderName(name) && !isIdentifiableName(name))) {
         send(socket, { type: 'match-recorded', ok: false, message: '有參賽者未提供可公開辨識的名稱（匿名參賽），整場不加入公開戰績' })
         return
       }
-      const seatConsent = state.seatConsent || {}
-      for (let team = 1; team < names.length; team++) {
-        if (isAiPlaceholderName(names[team])) continue
-        if (seatConsent[team]?.joinedWhilePublic !== true) {
-          send(socket, { type: 'match-recorded', ok: false, message: '有參賽者未明確同意公開戰績，整場不加入公開戰績' })
-          return
-        }
+      const seatConsent = matchState.seatConsent || {}
+      const requiredSeats = [0, ...verifiedSeats.keys()]
+      if (requiredSeats.some(seat => seat >= names.length) || requiredSeats.some(seat => seat > 0 && seatConsent[seat]?.joinedWhilePublic !== true)) {
+        send(socket, { type: 'match-recorded', ok: false, message: '有真人席位未明確同意公開戰績，整場不加入公開紀錄' })
+        return
+      }
+      if (!requiredSeats.includes(actorSeat) || actorSeat > 0 && names[actorSeat] !== (registeredMember.nickname || '')) {
+        send(socket, { type: 'match-recorded', ok: false, message: '目前席位與 Worker 登記的公開戰績身份不符。' })
+        return
       }
       const winningAlliance = winnerTeam === null ? null : alliances[winnerTeam]
       const winners = winningAlliance === null ? [] : names.filter((_, team) => alliances[team] === winningAlliance)
       const defeated = winningAlliance === null ? [] : names.filter((_, team) => alliances[team] !== winningAlliance)
-      const { host: matchHost, guests: matchGuests } = this.room(state.code)
-      const locations = new Map([[0, matchHost?.state.publicLocation || null], ...matchGuests.map(member => [Number(member.state.peerId.slice(1)), member.state.publicLocation || null])])
+      const locations = new Map([[0, matchState.publicLocation || null], ...(matchState.seats || []).map(member => [member.seat, member.publicLocation || null])])
       const players = names.map((name, team) => ({ name, city: locations.get(team) || null }))
       const durationSeconds = Number.isFinite(result.durationSeconds) ? Math.max(0, Math.min(86400, Math.floor(result.durationSeconds))) : null
       const endedAt = Date.now()
-      const entry = { id: `${state.code}:${roundId}`, playedAt: roundId === 0 ? (state.publicMatchStartedAt || Math.max(0, endedAt - (durationSeconds || 0) * 1000)) : Math.max(0, endedAt - (durationSeconds || 0) * 1000), endedAt, map: MAP_NAMES[map], players, winner: result.draw === true ? null : winners.join('、'), defeated: result.draw === true ? [] : defeated, draw: result.draw === true, durationSeconds }
+      const entry = { id: `${state.code}:${roundId}`, playedAt: roundId === 0 ? (matchState.publicMatchStartedAt || Math.max(0, endedAt - (durationSeconds || 0) * 1000)) : Math.max(0, endedAt - (durationSeconds || 0) * 1000), endedAt, map: MAP_NAMES[map], players, winner: result.draw === true ? null : winners.join('、'), defeated: result.draw === true ? [] : defeated, draw: result.draw === true, durationSeconds }
+      let recordOutcome = 'pending'
+      const fingerprint = matchRecordFingerprint(entry)
       await this.ctx.storage.transaction(async storage => {
         const stored = await storage.get(MATCH_HISTORY_KEY) || []
-        const history = [entry, ...stored.filter(item => item.id !== entry.id)].slice(0, 10)
+        const receiptKey = MATCH_RECORD_RECEIPT_PREFIX + entry.id
+        const receipt = await storage.get(receiptKey)
+        const previous = stored.find(item => item.id === entry.id)
+        if (receipt !== undefined || previous) {
+          const previousFingerprint = typeof receipt === 'string' ? receipt : matchRecordFingerprint(previous)
+          recordOutcome = previousFingerprint === fingerprint ? 'duplicate' : 'conflict'
+          if (receipt === undefined && previous) await storage.put(receiptKey, previousFingerprint, { expirationTtl: MATCH_RECORD_RECEIPT_TTL_SECONDS })
+          return
+        }
+        const attestationKey = MATCH_RECORD_ATTESTATION_PREFIX + entry.id
+        const attestations = await storage.get(attestationKey) || {}
+        if (!attestations || typeof attestations !== 'object' || Array.isArray(attestations)) { recordOutcome = 'conflict'; return }
+        if (Object.values(attestations).some(value => value !== fingerprint)) { recordOutcome = 'conflict'; return }
+        const actorKey = String(actorSeat)
+        if (attestations[actorKey] && attestations[actorKey] !== fingerprint) { recordOutcome = 'conflict'; return }
+        attestations[actorKey] = fingerprint
+        if (!requiredSeats.every(seat => attestations[String(seat)] === fingerprint)) {
+          await storage.put(attestationKey, attestations, { expirationTtl: MATCH_RECORD_RECEIPT_TTL_SECONDS })
+          recordOutcome = 'pending'
+          return
+        }
+        const history = [entry, ...stored].slice(0, 10)
+        await storage.put(receiptKey, fingerprint, { expirationTtl: MATCH_RECORD_RECEIPT_TTL_SECONDS })
         await storage.put(MATCH_HISTORY_KEY, history)
+        await storage.delete(attestationKey)
+        recordOutcome = 'created'
       })
-      send(socket, { type: 'match-recorded', ok: true, message: '公開戰績已加入最近十場紀錄' })
+      if (recordOutcome === 'conflict') {
+        send(socket, { type: 'match-recorded', ok: false, message: '此回合已有不同的戰績確認，拒絕覆寫或合併。' })
+        return
+      }
+      const acknowledgement = { type: 'match-recorded', ok: true, message: recordOutcome === 'duplicate' ? '此回合公開戰績已存在，重送未覆寫原紀錄。' : recordOutcome === 'pending' ? '本站已確認結果，正在等候其他真人席位確認。' : '所有真人席位已確認，公開戰績已加入最近十場紀錄' }
+      if (recordOutcome === 'created') for (const member of [matchHost, ...matchGuests]) send(member.socket, acknowledgement)
+      else send(socket, acknowledgement)
       return
     }
     if (msg.type === 'reject-peer') {
@@ -419,11 +489,13 @@ export class SignalLobby extends DurableObject {
       const guest = guests.find(member => member.state.peerId === peerId)
       if (!guest) return
       const clientId = guest.state.clientId
+      const seatToken = guest.state.seatToken
+      state.joinLocked = true
+      if (seatToken) state.bannedTokens = [...new Set([...(state.bannedTokens || []), seatToken])]
       if (clientId) {
         state.banned = [...new Set([...(state.banned || []), clientId])]
-        state.members = (state.members || []).filter(id => id !== clientId)
-        socket.serializeAttachment(state)
       }
+      socket.serializeAttachment(state)
       send(guest.socket, { type: 'error', message: '房主已將你移出此房間，無法重新加入。' })
       guest.state.closing = true
       guest.socket.serializeAttachment(guest.state)

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "file": "nanhai-home-hero-landscape-v1.webp",
+      "reason": "Responsive website landing-page illustration; intentionally excluded from the in-game V2 art loader."
+    },
+    {
+      "file": "nanhai-home-hero-portrait-v1.webp",
+      "reason": "Responsive website landing-page illustration; intentionally excluded from the in-game V2 art loader."
+    }
+  ]
+}

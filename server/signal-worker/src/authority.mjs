@@ -1,13 +1,18 @@
 import { DurableObject } from 'cloudflare:workers'
 import { BUILDING, diffCheckpoint, FACTIONS, MAPS, RTSGame, TECHNOLOGIES, UNIT } from '../../../src/v2/sim.ts'
 import { CEASEFIRE_PROPOSAL_TIMEOUT_MS, ceasefireProposalAfterMemberLeft, ceasefireProposalExpired, createCeasefireProposal, normalizeCeasefireDuration, voteCeasefire } from '../../../src/v2/ceasefire.ts'
+import { createActionDedup } from '../../../src/v2/reconnect.ts'
+import { deleteAuthorityRecord, isAuthorityRecordHeader, readAuthorityRecord, writeAuthorityRecord } from './authority-storage.mjs'
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const MAX_ROOMS = 64
 const MAX_ACTIVE_GAMES = 8
 const EMPTY_ROOM_TTL = 15 * 60 * 1000
 const STEP = 0.05
-const SNAPSHOT_INTERVAL = 150
+const SNAPSHOT_INTERVAL_MS = 150
+const DURABLE_CHECKPOINT_INTERVAL_TICKS = 150
+const ROOM_STORAGE_PREFIX = 'nanhai-authority-room:v1:'
+const ROOM_INDEX_KEY = `${ROOM_STORAGE_PREFIX}index`
 
 function send(socket, packet) {
   if (!socket || socket.readyState !== WebSocket.OPEN) return false
@@ -55,9 +60,17 @@ export class AuthorityLobby extends DurableObject {
     this.rates = new WeakMap()
     this.tickTimer = null
     this.lastTickAt = 0
+    this.roomWrites = new Map()
+    this.roomMessageQueues = new Map()
+    this.tickRunning = false
+    this.roomsReady = this.restorePersistedRooms()
   }
 
   async fetch(request) {
+    try { await this.roomsReady } catch (error) {
+      console.error('authority durable room recovery failed', error)
+      return Response.json({ ok: false, error: 'authority room recovery failed' }, { status: 503, headers: { 'cache-control': 'no-store' } })
+    }
     const url = new URL(request.url)
     if (url.pathname === '/authority/invites') return this.invitesRequest(request)
     if (url.pathname === '/authority/health') {
@@ -76,9 +89,99 @@ export class AuthorityLobby extends DurableObject {
     server.accept()
     this.rates.set(server, { messages: 0, windowStart: Date.now() })
     server.addEventListener('message', event => { void this.onMessage(server, event.data) })
-    server.addEventListener('close', () => this.drop(server))
-    server.addEventListener('error', () => this.drop(server))
+    server.addEventListener('close', () => { void this.drop(server).catch(error => console.error('authority room disconnect persistence failed', error)) })
+    server.addEventListener('error', () => { void this.drop(server).catch(error => console.error('authority room disconnect persistence failed', error)) })
     return new Response(null, { status: 101, webSocket: client })
+  }
+
+  roomStorageKey(code) { return `${ROOM_STORAGE_PREFIX}${code}` }
+
+  serializeRoom(room) {
+    return {
+      version: 1,
+      code: room.code,
+      capacity: room.capacity,
+      mode: room.mode,
+      map: room.map,
+      hostFaction: room.hostFaction,
+      nuclearEraEnabled: room.nuclearEraEnabled === true,
+      seats: [...room.seats.values()].map(seat => ({ team: seat.team, clientId: seat.clientId, reconnectToken: seat.reconnectToken, faction: seat.faction, ready: seat.ready, latency: seat.latency, lastSeen: seat.lastSeen, inConversation: seat.inConversation === true })),
+      started: room.started === true,
+      roundId: room.roundId,
+      ceasefireProposal: room.ceasefireProposal,
+      publicInvite: room.publicInvite,
+      created: room.created,
+      lastActivity: room.lastActivity,
+      snapshotNumber: room.snapshotNumber,
+      finalSnapshotSent: room.finalSnapshotSent === true,
+      globalNuclearAlertActive: room.globalNuclearAlertActive === true,
+      lastGlobalNuclearAlertAt: room.lastGlobalNuclearAlertAt || 0,
+      game: room.game?.checkpoint() ?? null,
+      replay: room.game?.replayData() ?? null,
+      replayRecordingOverflowed: room.game?.replayRecordingOverflowed === true,
+      actionDedup: room.actionDedup?.snapshot() ?? { version: 1, entries: [] },
+    }
+  }
+
+  async persistRoom(room) {
+    const key = this.roomStorageKey(room.code)
+    const previous = this.roomWrites.get(room.code) ?? Promise.resolve()
+    const next = previous.catch(() => {}).then(async () => {
+      const record = this.serializeRoom(room)
+      const result = await writeAuthorityRecord(this.ctx.storage, key, record, { key: ROOM_INDEX_KEY, value: room.code })
+      room.lastPersistedTick = record.game?.state?.tick ?? 0
+      return result
+    })
+    this.roomWrites.set(room.code, next)
+    try { return await next } finally { if (this.roomWrites.get(room.code) === next) this.roomWrites.delete(room.code) }
+  }
+
+  async restorePersistedRooms() {
+    const codes = await this.ctx.storage.get(ROOM_INDEX_KEY) ?? []
+    if (!Array.isArray(codes) || codes.length > MAX_ROOMS || codes.some(code => typeof code !== 'string' || code.length !== 6 || [...code].some(character => !ALPHABET.includes(character))) || new Set(codes).size !== codes.length) throw new Error('Authority room index is invalid; refusing to start without room recovery')
+    for (const code of codes) {
+      const key = this.roomStorageKey(code)
+      const header = await this.ctx.storage.get(`${key}:head`)
+      if (!isAuthorityRecordHeader(header)) throw new Error(`Authority room checkpoint header is missing or invalid for ${code}`)
+      const record = await readAuthorityRecord(this.ctx.storage, key)
+      if (!record || record.version !== 1 || record.code !== code || ![2, 4, 6, 8].includes(record.capacity) || !['ffa', '2v2', '3v3', '4v4'].includes(record.mode) || !(record.map in MAPS) || !(record.hostFaction in FACTIONS) || !Array.isArray(record.seats) || record.seats.length !== record.capacity) throw new Error(`Authority room checkpoint is corrupt or unsupported for ${code}`)
+      if (Number.isFinite(record.lastActivity) && Date.now() - record.lastActivity > EMPTY_ROOM_TTL) {
+        await deleteAuthorityRecord(this.ctx.storage, key, { key: ROOM_INDEX_KEY, value: code })
+        continue
+      }
+      const seats = new Map()
+      for (const storedSeat of record.seats) {
+        if (!storedSeat || !Number.isInteger(storedSeat.team) || storedSeat.team < 0 || storedSeat.team >= record.capacity || seats.has(storedSeat.team) || (storedSeat.clientId !== null && typeof storedSeat.clientId !== 'string') || (storedSeat.reconnectToken !== null && (typeof storedSeat.reconnectToken !== 'string' || !/^[a-f0-9]{64}$/.test(storedSeat.reconnectToken))) || typeof storedSeat.faction !== 'string' || !(storedSeat.faction in FACTIONS)) { seats.clear(); break }
+        seats.set(storedSeat.team, { ...storedSeat, socket: null })
+      }
+      if (seats.size !== record.capacity) throw new Error(`Authority room seat data is corrupt for ${code}`)
+      const actionDedup = createActionDedup(500)
+      if (record.actionDedup !== undefined && !actionDedup.restore(record.actionDedup)) throw new Error(`Authority room action dedup data is corrupt for ${code}`)
+      const room = {
+        code: record.code, capacity: record.capacity, mode: record.mode, map: record.map,
+        hostFaction: record.hostFaction, nuclearEraEnabled: record.nuclearEraEnabled === true,
+        seats, actionDedup, game: null, started: record.started === true, roundId: Number.isInteger(record.roundId) ? record.roundId : 0,
+        ceasefireProposal: record.ceasefireProposal ?? null, publicInvite: record.publicInvite ?? null,
+        created: Number.isFinite(record.created) ? record.created : Date.now(),
+        lastActivity: Number.isFinite(record.lastActivity) ? record.lastActivity : Date.now(),
+        lastSnapshot: 0, lastPersistedTick: record.game?.state?.tick ?? 0, snapshotNumber: Number.isInteger(record.snapshotNumber) ? record.snapshotNumber : 0,
+        lastSnapshots: new Map(), pendingAudioEvents: [],
+        globalNuclearAlertActive: record.globalNuclearAlertActive === true,
+        lastGlobalNuclearAlertAt: Number.isFinite(record.lastGlobalNuclearAlertAt) ? record.lastGlobalNuclearAlertAt : 0,
+        finalSnapshotSent: record.finalSnapshotSent === true,
+      }
+      if (record.game) {
+        const state = record.game.state
+        if (!room.started || !state || !Array.isArray(state.factions) || state.factions.length !== room.capacity) throw new Error(`Authority room simulation checkpoint is corrupt for ${code}`)
+        const game = new RTSGame(state.factions[0], state.factions[1] ?? 'jianguo', false, room.capacity, [], state.alliances, state.mapId, state.aiDifficulty ?? 'standard', state.nuclearEraEnabled === true)
+        if (!game.restoreCheckpoint(record.game)) throw new Error(`Authority room simulation checkpoint is unsupported for ${code}`)
+        if (!game.restoreReplayRecording(record.replay, record.replayRecordingOverflowed === true)) game.disableReplayRecording()
+        room.game = game
+        game.setAiTeams(this.aiTeams(room))
+      }
+      if (room.started && !room.game) throw new Error(`Authority room is missing its simulation checkpoint for ${code}`)
+      if (this.rooms.size < MAX_ROOMS) this.rooms.set(room.code, room)
+    }
   }
 
   async invitesRequest(request) {
@@ -133,53 +236,70 @@ export class AuthorityLobby extends DurableObject {
     const active = [...this.rooms.values()].some(room => room.started && room.game && ((room.game.winner === null && !room.game.draw) || (!room.finalSnapshotSent && this.connected(room) > 0)))
     if (active && !this.tickTimer) {
       this.lastTickAt = Date.now()
-      this.tickTimer = setInterval(() => this.tick(), STEP * 1000)
+      this.tickTimer = setInterval(() => { void this.tick().catch(error => console.error('authority tick failed', error)) }, STEP * 1000)
     } else if (!active && this.tickTimer) {
       clearInterval(this.tickTimer)
       this.tickTimer = null
     }
   }
 
-  tick() {
-    const now = Date.now()
-    const elapsed = Math.min(0.5, Math.max(STEP, (now - this.lastTickAt) / 1000))
-    this.lastTickAt = now
-    const steps = Math.max(1, Math.min(10, Math.ceil(elapsed / STEP)))
-    const dt = elapsed / steps
-    for (const [code, room] of this.rooms) {
-      if (!this.connected(room) && now - room.lastActivity > EMPTY_ROOM_TTL) { this.rooms.delete(code); continue }
-      if (!room.started || !room.game) continue
-      // 26 項：停戰提議 30 秒無人回覆即自動撤回。
-      if (room.ceasefireProposal && ceasefireProposalExpired(room.ceasefireProposal, now, CEASEFIRE_PROPOSAL_TIMEOUT_MS)) this.cancelCeasefireProposal(room, '停戰提議逾時；戰局繼續。')
-      const finished = room.game.winner !== null || room.game.draw
-      if (!finished && !this.connected(room)) continue
-      let drainedEvents = []
-      if (!finished) {
-        for (let i = 0; i < steps; i++) room.game.update(dt)
-        drainedEvents = room.game.drainEvents()
-        room.pendingAudioEvents.push(...drainedEvents.filter(event => ['work', 'shot', 'hit', 'blast', 'hoof', 'recycle', 'air-raid', 'air-raid-clear', 'nuclear-warning', 'nuclear-global-alert', 'nuclear-explosion'].includes(event.type)))
+  async tick() {
+    if (this.tickRunning) return
+    this.tickRunning = true
+    try {
+      const now = Date.now()
+      const elapsed = Math.min(0.5, Math.max(STEP, (now - this.lastTickAt) / 1000))
+      this.lastTickAt = now
+      const steps = Math.max(1, Math.min(10, Math.ceil(elapsed / STEP)))
+      const dt = elapsed / steps
+      for (const [code, room] of this.rooms) await this.withRoomMessageQueue(code, () => this.tickRoom(code, room, now, steps, dt))
+      this.refreshTimer()
+    } finally { this.tickRunning = false }
+  }
+
+  async tickRoom(code, room, now, steps, dt) {
+    if (this.rooms.get(code) !== room) return
+    if (!this.connected(room) && now - room.lastActivity > EMPTY_ROOM_TTL) {
+      this.rooms.delete(code)
+      await deleteAuthorityRecord(this.ctx.storage, this.roomStorageKey(code), { key: ROOM_INDEX_KEY, value: code })
+      return
+    }
+    if (!room.started || !room.game) return
+    // 26 項：停戰提議 30 秒無人回覆即自動撤回。
+    if (room.ceasefireProposal && ceasefireProposalExpired(room.ceasefireProposal, now, CEASEFIRE_PROPOSAL_TIMEOUT_MS)) this.cancelCeasefireProposal(room, '停戰提議逾時；戰局繼續。')
+    const finished = room.game.winner !== null || room.game.draw
+    if (!finished && !this.connected(room)) return
+    let drainedEvents = []
+    if (!finished) {
+      for (let i = 0; i < steps; i++) room.game.update(dt)
+      drainedEvents = room.game.drainEvents()
+      room.pendingAudioEvents.push(...drainedEvents.filter(event => ['work', 'shot', 'hit', 'blast', 'hoof', 'recycle', 'air-raid', 'air-raid-clear', 'nuclear-warning', 'nuclear-global-alert', 'nuclear-explosion'].includes(event.type)))
+    }
+    const remainingCountdowns = finished ? [] : room.game.units.filter(unit => unit.type === 'b2' && unit.nuclearCountdown !== undefined && unit.nuclearCountdown > 0).map(unit => unit.nuclearCountdown)
+    if (remainingCountdowns.length) {
+      if (drainedEvents.some(event => event.type === 'nuclear-global-alert')) { room.globalNuclearAlertActive = true; room.lastGlobalNuclearAlertAt = now }
+      else if (!room.globalNuclearAlertActive || now - room.lastGlobalNuclearAlertAt >= 1000) {
+        room.pendingAudioEvents.push({ type: 'nuclear-global-alert', countdownSeconds: Math.ceil(Math.min(...remainingCountdowns)), message: '全圖核警報：B-2 核打擊倒數，落點情報未公開。' })
+        room.globalNuclearAlertActive = true
+        room.lastGlobalNuclearAlertAt = now
       }
-      const remainingCountdowns = finished ? [] : room.game.units.filter(unit => unit.type === 'b2' && unit.nuclearCountdown !== undefined && unit.nuclearCountdown > 0).map(unit => unit.nuclearCountdown)
-      if (remainingCountdowns.length) {
-        if (drainedEvents.some(event => event.type === 'nuclear-global-alert')) { room.globalNuclearAlertActive = true; room.lastGlobalNuclearAlertAt = now }
-        else if (!room.globalNuclearAlertActive || now - room.lastGlobalNuclearAlertAt >= 1000) {
-          room.pendingAudioEvents.push({ type: 'nuclear-global-alert', countdownSeconds: Math.ceil(Math.min(...remainingCountdowns)), message: '全圖核警報：B-2 核打擊倒數，落點情報未公開。' })
-          room.globalNuclearAlertActive = true
-          room.lastGlobalNuclearAlertAt = now
-        }
-      } else if (room.globalNuclearAlertActive) {
-        room.pendingAudioEvents.push({ type: 'nuclear-global-alert', countdownSeconds: 0 })
-        room.globalNuclearAlertActive = false
-        room.lastGlobalNuclearAlertAt = 0
-      }
-      if (now - room.lastSnapshot < SNAPSHOT_INTERVAL) continue
+    } else if (room.globalNuclearAlertActive) {
+      room.pendingAudioEvents.push({ type: 'nuclear-global-alert', countdownSeconds: 0 })
+      room.globalNuclearAlertActive = false
+      room.lastGlobalNuclearAlertAt = 0
+    }
+    const finalSnapshotDue = finished && !room.finalSnapshotSent
+    const snapshotDue = now - room.lastSnapshot >= SNAPSHOT_INTERVAL_MS || finalSnapshotDue
+    if (snapshotDue) {
       room.lastSnapshot = now
       room.snapshotNumber++
       const audioEvents = room.pendingAudioEvents.splice(0)
       for (const seat of room.seats.values()) if (seat.socket) this.snapshot(room, seat, finished, audioEvents)
       if (finished) room.finalSnapshotSent = true
     }
-    this.refreshTimer()
+    const currentTick = room.game.state.tick
+    const durableCheckpointDue = currentTick - (room.lastPersistedTick ?? 0) >= DURABLE_CHECKPOINT_INTERVAL_TICKS
+    if (durableCheckpointDue || finalSnapshotDue) await this.persistRoom(room)
   }
 
   // 26 項「多人一致停戰」：權威伺服器是唯一能把提議變成停戰的一方（與 Node 權威伺服器相同邏輯）。
@@ -228,7 +348,13 @@ export class AuthorityLobby extends DurableObject {
 
   aiTeams(room) { return [...room.seats.values()].filter(seat => !seat.socket).map(seat => seat.team) }
 
-  drop(socket) {
+  async drop(socket) {
+    const session = this.sessions.get(socket)
+    if (session) return this.withRoomMessageQueue(session.code, () => this.dropNow(socket))
+    return this.dropNow(socket)
+  }
+
+  async dropNow(socket) {
     // v1.813（A-22）：洽談訪客離開只通知房主，不動房間與席位。
     const visitor = this.visitorSessions.get(socket)
     if (visitor) {
@@ -263,9 +389,17 @@ export class AuthorityLobby extends DurableObject {
       if (room.started && room.ceasefireProposal && ceasefireProposalAfterMemberLeft(room.ceasefireProposal, session.team)) this.cancelCeasefireProposal(room, '有玩家離線，停戰提議已取消；已生效的停戰不受影響。')
       if (room.started && room.game) room.game.setAiTeams(this.aiTeams(room))
       for (const other of room.seats.values()) if (other.socket && other.team !== session.team) send(other.socket, { type: 'peer-left', peerId: `p${session.team}`, team: session.team })
+      await this.persistRoom(room)
     }
     this.broadcastLobby(room)
     this.refreshTimer()
+  }
+
+  async withRoomMessageQueue(code, operation) {
+    const previous = this.roomMessageQueues.get(code) ?? Promise.resolve()
+    const next = previous.catch(() => {}).then(operation)
+    this.roomMessageQueues.set(code, next)
+    try { return await next } finally { if (this.roomMessageQueues.get(code) === next) this.roomMessageQueues.delete(code) }
   }
 
   acceptSeat(socket, room, seat, creator = false) {
@@ -285,7 +419,7 @@ export class AuthorityLobby extends DurableObject {
     this.refreshTimer()
   }
 
-  createRoom(socket, packet) {
+  async createRoom(socket, packet) {
     if (this.rooms.size >= MAX_ROOMS) throw new Error('目前房間數量已滿，請稍後再試')
     const capacity = [2, 4, 6, 8].includes(packet.capacity) ? packet.capacity : 2
     const mode = ['2v2', '3v3', '4v4'].includes(packet.mode) ? packet.mode : 'ffa'
@@ -296,12 +430,13 @@ export class AuthorityLobby extends DurableObject {
     const id = clientId(packet.clientId)
     const seats = new Map()
     for (let team = 0; team < capacity; team++) seats.set(team, { team, socket: null, clientId: team === 0 ? id : null, reconnectToken: team === 0 ? token() : null, faction: team === 0 ? packet.faction : 'jianguo', ready: false, latency: null, lastSeen: Date.now() })
-    const room = { code, capacity, mode, map: packet.map, hostFaction: packet.faction, nuclearEraEnabled: packet.nuclearEraEnabled === true, seats, game: null, started: false, roundId: 0, ceasefireProposal: null, publicInvite: null, created: Date.now(), lastActivity: Date.now(), lastSnapshot: 0, snapshotNumber: 0, lastSnapshots: new Map(), pendingAudioEvents: [], globalNuclearAlertActive: false, lastGlobalNuclearAlertAt: 0 }
+    const room = { code, capacity, mode, map: packet.map, hostFaction: packet.faction, nuclearEraEnabled: packet.nuclearEraEnabled === true, seats, actionDedup: createActionDedup(500), game: null, started: false, roundId: 0, ceasefireProposal: null, publicInvite: null, created: Date.now(), lastActivity: Date.now(), lastSnapshot: 0, lastPersistedTick: 0, snapshotNumber: 0, lastSnapshots: new Map(), pendingAudioEvents: [], globalNuclearAlertActive: false, lastGlobalNuclearAlertAt: 0 }
     this.rooms.set(code, room)
+    try { await this.persistRoom(room) } catch (error) { this.rooms.delete(code); throw error }
     this.acceptSeat(socket, room, seats.get(0), true)
   }
 
-  joinRoom(socket, packet) {
+  async joinRoom(socket, packet) {
     const code = typeof packet.code === 'string' ? packet.code.toUpperCase().trim() : ''
     const room = this.rooms.get(code)
     if (!room) throw codedError('房間不存在或已結束', 'room-ended')
@@ -315,14 +450,16 @@ export class AuthorityLobby extends DurableObject {
       seat = [...room.seats.values()].find(candidate => !candidate.socket && !candidate.clientId)
     }
     if (!seat) throw new Error('房間已滿')
+    const previousSeat = { ...seat }
     if (typeof packet.faction === 'string' && packet.faction in FACTIONS) seat.faction = packet.faction
     seat.ready = false
     seat.clientId = id
     if (!seat.reconnectToken) seat.reconnectToken = token()
+    try { await this.persistRoom(room) } catch (error) { Object.assign(seat, previousSeat); throw error }
     this.acceptSeat(socket, room, seat)
   }
 
-  startRoom(socket, room, packet) {
+  async startRoom(socket, room, packet) {
     const session = this.sessions.get(socket)
     if (!session || session.team !== 0 || room.started) return
     const active = [...this.rooms.values()].filter(candidate => candidate.started && candidate.game?.winner === null && !candidate.game?.draw).length
@@ -333,6 +470,8 @@ export class AuthorityLobby extends DurableObject {
     if ((packet.nuclearEraEnabled === true) !== room.nuclearEraEnabled) { send(socket, { type: 'error', message: '房間核能時代規則不一致，請重新同步設定' }); return }
     const game = new RTSGame(factions[0], factions[1] ?? 'jianguo', false, room.capacity, [], alliancesFor(room.mode, room.capacity), room.map, 'standard', room.nuclearEraEnabled)
     factions.forEach((faction, team) => game.setFaction(team, faction))
+    const previousInvite = room.publicInvite
+    const previousRoundId = room.roundId
     room.game = game
     room.started = true
     room.publicInvite = null
@@ -340,6 +479,14 @@ export class AuthorityLobby extends DurableObject {
     room.roundId++
     game.setAiTeams(this.aiTeams(room))
     game.enableReplayRecording()
+    try { await this.persistRoom(room) } catch (error) {
+      room.game = null
+      room.started = false
+      room.roundId = previousRoundId
+      room.publicInvite = previousInvite
+      room.lastSnapshots.clear()
+      throw error
+    }
     for (const seat of room.seats.values()) if (seat.socket) {
       const checkpoint = game.checkpointFor(seat.team)
       room.lastSnapshots.set(seat.team, checkpoint)
@@ -368,6 +515,12 @@ export class AuthorityLobby extends DurableObject {
   }
 
   async onMessage(socket, raw) {
+    const session = this.sessions.get(socket)
+    if (session) return this.withRoomMessageQueue(session.code, () => this.processMessage(socket, raw))
+    return this.processMessage(socket, raw)
+  }
+
+  async processMessage(socket, raw) {
     try {
       const now = Date.now()
       const rate = this.rates.get(socket) || { messages: 0, windowStart: now }
@@ -377,8 +530,14 @@ export class AuthorityLobby extends DurableObject {
       if (typeof raw !== 'string' || new TextEncoder().encode(raw).byteLength > 64 * 1024) { send(socket, { type: 'error', message: '訊息過大或格式錯誤' }); return }
       const packet = JSON.parse(raw)
       if (!packet || typeof packet !== 'object' || typeof packet.type !== 'string') return
-      if (packet.type === 'create') { if (!this.sessions.has(socket)) this.createRoom(socket, packet); return }
-      if (packet.type === 'join') { if (!this.sessions.has(socket)) this.joinRoom(socket, packet); return }
+    if (packet.type === 'create') { if (!this.sessions.has(socket)) await this.createRoom(socket, packet); return }
+    if (packet.type === 'join') {
+      if (!this.sessions.has(socket)) {
+        const code = typeof packet.code === 'string' ? packet.code.toUpperCase().trim() : ''
+        await this.withRoomMessageQueue(code, () => this.joinRoom(socket, packet))
+      }
+      return
+    }
       // v1.813（A-22）：加入前洽談。訪客經權威訊號與房主對話，不佔席位、
       // 不計入房間人數；一間房同時只接受一位洽談訪客。
       if (packet.type === 'pre-join-chat' || packet.type === 'pre-join-chat-end') {
@@ -435,6 +594,7 @@ export class AuthorityLobby extends DurableObject {
         // v1.813（A-22）：入房後洽談狀態（尚未接受應戰）同步給房主，
         // 房主名單才能把洽談者與一般等待準備的玩家區分開。
         seat.inConversation = packet.active
+        await this.persistRoom(room)
         this.broadcastLobby(room)
         return
       }
@@ -442,7 +602,8 @@ export class AuthorityLobby extends DurableObject {
         if (session.team !== 0) { send(socket, { type: 'invite-status', ok: false, message: '只有房主可以管理公開邀請' }); return }
         if (room.started) { room.publicInvite = null; send(socket, { type: 'invite-status', ok: false, published: false, message: '戰局已開始，公開邀請已自動下架' }); return }
         if (packet.type === 'unpublish-invite') {
-          room.publicInvite = null
+        room.publicInvite = null
+        await this.persistRoom(room)
           send(socket, { type: 'invite-status', ok: true, published: false, message: '公開邀請已取消' })
           return
         }
@@ -450,30 +611,51 @@ export class AuthorityLobby extends DurableObject {
         if (connected >= room.capacity) { send(socket, { type: 'invite-status', ok: false, published: false, message: '房間已滿，無法公開邀請' }); return }
         const nickname = typeof packet.nickname === 'string' ? packet.nickname.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 24) || '匿名房主' : '匿名房主'
         room.publicInvite = { nickname, createdAt: now, expiresAt: now + 30 * 60 * 1000 }
+        await this.persistRoom(room)
         send(socket, { type: 'invite-status', ok: true, published: true, expiresAt: room.publicInvite.expiresAt, message: '公開邀請已上架，30 分鐘後自動失效' })
         return
       }
       if (packet.type === 'hello' && !room.started && typeof packet.faction === 'string' && packet.faction in FACTIONS) {
         seat.faction = packet.faction
         seat.ready = false
+        await this.persistRoom(room)
         send(socket, { type: 'hello-accepted', team: seat.team })
         this.broadcastLobby(room)
       } else if (packet.type === 'room-rules' && !room.started && session.team === 0 && typeof packet.nuclearEraEnabled === 'boolean') {
         room.nuclearEraEnabled = packet.nuclearEraEnabled
         for (const candidate of room.seats.values()) if (candidate.socket) candidate.ready = false
+        await this.persistRoom(room)
         this.broadcastLobby(room)
       } else if (packet.type === 'ready' && !room.started && typeof packet.ready === 'boolean') {
         seat.ready = packet.ready
+        await this.persistRoom(room)
         this.broadcastLobby(room)
-      } else if (packet.type === 'start') this.startRoom(socket, room, packet)
-      else if (packet.type === 'resync' && room.started && room.game) this.snapshot(room, seat, true)
+      } else if (packet.type === 'start') await this.startRoom(socket, room, packet)
+      else if (packet.type === 'resync' && room.started && room.game) {
+        console.warn('[snapshot-integrity]', JSON.stringify({ source: 'authority-worker', room: room.code, seat: session.team, roundId: room.roundId, reason: typeof packet.reason === 'string' ? packet.reason.slice(0, 48) : 'client-resync', tick: Number.isInteger(packet.tick) && packet.tick >= 0 ? packet.tick : null, hash: typeof packet.hash === 'string' && /^[a-f0-9]{8,128}$/i.test(packet.hash) ? packet.hash.slice(0, 16) : null }))
+        this.snapshot(room, seat, true)
+      }
       else if (packet.type === 'export-replay' && room.started && room.game) {
         const replay = room.game.replayData()
         send(socket, { type: 'replay-data', requestId: typeof packet.requestId === 'string' ? packet.requestId : undefined, replay, message: replay ? undefined : room.game.replayRecordingOverflowed ? '重播命令超過儲存上限，這場多人重播無法下載' : '目前無法匯出這場多人重播' })
       }
       else if (packet.type === 'action' && room.started) {
-      const requestId = typeof packet.requestId === 'string' ? packet.requestId : undefined
+      const rawRequestId = packet.requestId
+      const requestId = typeof rawRequestId === 'string' && rawRequestId.trim() && rawRequestId.length <= 128 && !/[\u0000-\u001f\u007f]/.test(rawRequestId) ? rawRequestId : undefined
+      if (!requestId) {
+        send(socket, { type: 'error', roundId: room.roundId, message: '命令缺少有效識別碼，未執行。' })
+        return
+      }
+      if (packet.roundId !== room.roundId) {
+        send(socket, { type: 'error', roundId: room.roundId, requestId, message: '命令屬於舊戰局，未執行。請重新同步目前戰局。' })
+        return
+      }
       const action = packet.action
+      const cachedAction = room.actionDedup.check(`p${seat.team}`, requestId, room.roundId)
+      if (cachedAction) {
+        send(socket, { type: cachedAction.ok ? 'action-accepted' : 'error', roundId: room.roundId, requestId, message: cachedAction.message })
+        return
+      }
       const commandWarning = action?.kind === 'command' && Number.isFinite(action.x) && Number.isFinite(action.y) && Array.isArray(action.ids)
         ? room.game?.commandAirAttackWarning(action.x, action.y, seat.team, action.ids.filter(Number.isInteger))
         : undefined
@@ -481,13 +663,31 @@ export class AuthorityLobby extends DurableObject {
         ? room.game?.trainFailureReason(action.unit, seat.team)
         : action?.kind === 'build' && typeof action.building === 'string' && action.building in BUILDING && Number.isFinite(action.x) && Number.isFinite(action.y) && Array.isArray(action.ids) && action.ids.length <= 200
           ? room.game?.buildFailureReason(action.building, action.x, action.y, seat.team, action.ids.filter(Number.isInteger))
-        : undefined
-        if (this.applyAction(room, seat.team, packet.action)) {
-        // 26 項：投降者不再是「仍在局內」的選民，進行中的停戰提議作廢。
-        if (action?.kind === 'surrender' && room.ceasefireProposal && ceasefireProposalAfterMemberLeft(room.ceasefireProposal, seat.team)) this.cancelCeasefireProposal(room, '有玩家投降，停戰提議已取消；已生效的停戰不受影響。')
-        send(socket, { type: 'action-accepted', roundId: room.roundId, requestId, ...(commandWarning ? { message: commandWarning } : {}) })
+          : undefined
+        const checkpointBefore = room.game.checkpoint()
+        const replayBefore = room.game.replayData()
+        const replayOverflowBefore = room.game.replayRecordingOverflowed
+        const ceasefireBefore = room.ceasefireProposal ? structuredClone(room.ceasefireProposal) : null
+        const actionDedupBefore = room.actionDedup.snapshot()
+        const actionSucceeded = this.applyAction(room, seat.team, packet.action)
+        const actionMessage = commandWarning ?? (actionSucceeded ? '命令已接受' : failureMessage || '操作未成功：請確認資源、時代、建築與人口條件')
+        room.actionDedup.remember(`p${seat.team}`, requestId, room.roundId, { ok: actionSucceeded, message: actionMessage })
+        if (actionSucceeded) {
+          // 26 項：投降者不再是「仍在局內」的選民，進行中的停戰提議作廢。
+          if (action?.kind === 'surrender' && room.ceasefireProposal && ceasefireProposalAfterMemberLeft(room.ceasefireProposal, seat.team)) this.cancelCeasefireProposal(room, '有玩家投降，停戰提議已取消；已生效的停戰不受影響。')
+        }
+        try { await this.persistRoom(room) } catch (error) {
+          room.game.restoreCheckpoint(checkpointBefore)
+          if (replayBefore || replayOverflowBefore) room.game.restoreReplayRecording(replayBefore, replayOverflowBefore)
+          else room.game.disableReplayRecording()
+          room.ceasefireProposal = ceasefireBefore
+          room.actionDedup.restore(actionDedupBefore)
+          throw error
+        }
+        if (actionSucceeded) {
+          send(socket, { type: 'action-accepted', roundId: room.roundId, requestId, message: actionMessage })
           this.snapshot(room, seat, true)
-      } else send(socket, { type: 'error', roundId: room.roundId, requestId, message: failureMessage || '操作未成功：請確認資源、時代、建築與人口條件' })
+        } else send(socket, { type: 'error', roundId: room.roundId, requestId, message: actionMessage })
       } else if (packet.type === 'chat' && typeof packet.text === 'string') {
         const members = [...room.seats.values()].filter(member => member.socket?.readyState === WebSocket.OPEN)
         const chat = { type: 'chat', messageId: typeof packet.messageId === 'string' ? packet.messageId.slice(0, 128) : undefined, team: seat.team, recipientCount: members.filter(member => member.team !== seat.team).length, nickname: String(packet.nickname || `玩家 ${seat.team + 1}`).slice(0, 16), text: packet.text.trim().slice(0, 240) }
@@ -505,13 +705,16 @@ export class AuthorityLobby extends DurableObject {
           this.openCeasefireProposal(room, socket, seat.team, durationSeconds, packet.proposalId)
         } else if (room.ceasefireProposal) send(socket, { type: 'ceasefire-cancel', proposalId: packet.proposalId, roundId: room.roundId, message: '已有停戰提議進行中，請稍後再提。' })
         else this.openCeasefireProposal(room, socket, seat.team, durationSeconds, packet.proposalId)
+        await this.persistRoom(room)
       } else if (packet.type === 'ceasefire-vote' && room.started && room.ceasefireProposal && packet.proposalId === room.ceasefireProposal.id && packet.roundId === room.roundId) {
         const result = voteCeasefire(room.ceasefireProposal, seat.team, packet.yes === true)
         if (result.status === 'declined') this.cancelCeasefireProposal(room, result.message)
         else if (result.status === 'unanimous') this.activateCeasefire(room)
         else this.broadcastCeasefire(room, { type: 'ceasefire-progress', proposalId: room.ceasefireProposal.id, roundId: room.roundId, votes: room.ceasefireProposal.votes.length, total: room.ceasefireProposal.electorate.length })
+        await this.persistRoom(room)
       } else if (packet.type === 'ceasefire-withdraw' && room.started && room.ceasefireProposal && packet.proposalId === room.ceasefireProposal.id && packet.roundId === room.roundId && room.ceasefireProposal.proposer === seat.team) {
         this.cancelCeasefireProposal(room, '提議者撤回停戰提議；戰局繼續。')
+        await this.persistRoom(room)
       } else if (packet.type === 'ping') send(socket, { type: 'pong', nonce: packet.nonce, time: now })
       else if (packet.type === 'latency-report' && Number.isFinite(packet.milliseconds)) {
         seat.latency = Math.max(0, Math.min(60_000, Math.round(packet.milliseconds)))

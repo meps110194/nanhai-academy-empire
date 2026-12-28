@@ -14,7 +14,10 @@ type SignalMessage = { type: string; code?: string; data?: RTCSessionDescription
 export type NetworkRole = 'host' | 'guest'
 
 function iceServers(): RTCIceServer[] {
-  try { return JSON.parse(import.meta.env.VITE_ICE_SERVERS || '[]') as RTCIceServer[] } catch { return [] }
+  // The legacy prototype is STUN-only. Static TURN credentials would be
+  // embedded in the public bundle; the V2 client obtains temporary TURN data
+  // from the signaling Worker instead.
+  return [{ urls: 'stun:stun.l.google.com:19302' }]
 }
 function signalUrl() {
   const configured = import.meta.env.VITE_SIGNAL_URL

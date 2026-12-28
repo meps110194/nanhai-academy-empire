@@ -44,12 +44,19 @@ export function reconnectTimedOut(startedAt: number, now = Date.now(), timeoutMs
 export function createSnapshotGuard() {
   let lastRound = -1
   let lastTick = -1
+  const canAccept = (roundId: number, tick: number): boolean => Number.isInteger(roundId) && Number.isInteger(tick) && tick >= 0 && (roundId > lastRound || roundId === lastRound && tick >= lastTick)
+  const commit = (roundId: number, tick: number): boolean => {
+    if (!canAccept(roundId, tick)) return false
+    if (roundId > lastRound) lastTick = -1
+    lastRound = roundId
+    lastTick = tick
+    return true
+  }
   return {
+    canAccept,
+    commit,
     accept(roundId: number, tick: number): boolean {
-      if (!Number.isInteger(roundId) || !Number.isInteger(tick) || tick < 0) return false
-      if (roundId > lastRound) { lastRound = roundId; lastTick = tick; return true }
-      if (roundId === lastRound && tick >= lastTick) { lastTick = tick; return true }
-      return false
+      return commit(roundId, tick)
     },
     reset() { lastRound = -1; lastTick = -1 }
   }
@@ -60,18 +67,48 @@ export function createSnapshotGuard() {
  * 重送時直接回傳第一次的結果，避免斷線重連後命令被重複執行
  *（例如訓練兩次、扣兩次資源）。只保留最近 maxEntries 筆。
  */
+export type ActionDedupResult={ok:boolean;message:string}
+export type ActionDedupEntry={peerId:string;requestId:string;roundId:number;result:ActionDedupResult}
+export type ActionDedupSnapshot={version:1;entries:ActionDedupEntry[]}
 export function createActionDedup(maxEntries = 500) {
-  const seen = new Map<string, { ok: boolean; message: string }>()
-  const key = (peerId: string, requestId: string, roundId: number) => `${peerId}|${roundId}|${requestId}`
+  const limit=Number.isInteger(maxEntries)?Math.max(1,Math.min(10_000,maxEntries)):500
+  const seen = new Map<string, ActionDedupEntry>()
+  const key = (peerId: string, requestId: string, roundId: number) => JSON.stringify([peerId,roundId,requestId])
+  const validRequestId = (requestId: string) => typeof requestId === 'string' && requestId.trim().length > 0 && requestId.length <= 128 && !/[\u0000-\u001f\u007f]/.test(requestId)
+  const validPeerId=(peerId:string)=>typeof peerId==='string'&&peerId.length>0&&peerId.length<=256&&!/[\u0000-\u001f\u007f]/.test(peerId)
+  const validResult=(result:unknown):result is ActionDedupResult=>!!result&&typeof result==='object'&&typeof (result as ActionDedupResult).ok==='boolean'&&typeof (result as ActionDedupResult).message==='string'&&(result as ActionDedupResult).message.length<=2048
   return {
     check(peerId: string, requestId: string, roundId: number): { ok: boolean; message: string } | null {
-      if (!requestId) return null
-      return seen.get(key(peerId, requestId, roundId)) ?? null
+      if(!validPeerId(peerId))return{ok:false,message:'命令席位識別無效，未執行。'}
+      if (!validRequestId(requestId)) return { ok: false, message: '命令缺少有效識別碼，未執行。' }
+      if(!Number.isInteger(roundId)||roundId<0)return{ok:false,message:'命令回合識別無效，未執行。'}
+      const entry=seen.get(key(peerId, requestId, roundId))
+      return entry?{...entry.result}:null
     },
     remember(peerId: string, requestId: string, roundId: number, result: { ok: boolean; message: string }) {
-      if (!requestId) return
-      seen.set(key(peerId, requestId, roundId), result)
-      while (seen.size > maxEntries) seen.delete(seen.keys().next().value!)
-    }
+      if (!validPeerId(peerId)||!validRequestId(requestId)||!Number.isInteger(roundId)||roundId<0||!validResult(result)) return
+      const entry={peerId,requestId,roundId,result:{...result}}
+      const id=key(peerId,requestId,roundId)
+      seen.delete(id)
+      seen.set(id,entry)
+      while (seen.size > limit) seen.delete(seen.keys().next().value!)
+    },
+    snapshot():ActionDedupSnapshot{return{version:1,entries:[...seen.values()].map(entry=>({...entry,result:{...entry.result}}))}},
+    restore(value:unknown):boolean{
+      if(!value||typeof value!=='object')return false
+      const snapshot=value as Partial<ActionDedupSnapshot>
+      if(snapshot.version!==1||!Array.isArray(snapshot.entries)||snapshot.entries.length>limit)return false
+      const restored=new Map<string,ActionDedupEntry>()
+      for(const item of snapshot.entries){
+        if(!item||typeof item!=='object'||!validPeerId(item.peerId)||!validRequestId(item.requestId)||!Number.isInteger(item.roundId)||item.roundId<0||!validResult(item.result))return false
+        const id=key(item.peerId,item.requestId,item.roundId)
+        if(restored.has(id))return false
+        restored.set(id,{peerId:item.peerId,requestId:item.requestId,roundId:item.roundId,result:{...item.result}})
+      }
+      seen.clear()
+      for(const [id,entry] of restored)seen.set(id,entry)
+      return true
+    },
+    clear(){seen.clear()}
   }
 }

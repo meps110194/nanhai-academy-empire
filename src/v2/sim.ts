@@ -100,6 +100,15 @@ export function coastDistance(mapId: MapId, x: number, y: number) {
   }
   return Math.min(...islands.map(island=>Math.abs(islandSignedCoastDistance(island,x,y))))
 }
+function hasSafeSeaCorridor(mapId:MapId,from:Point,to:Point,clearance:number){
+  if(coastDistance(mapId,from.x,from.y)<clearance||coastDistance(mapId,to.x,to.y)<clearance)return false
+  const distance=D(from,to),steps=Math.max(1,Math.ceil(distance/32))
+  for(let step=1;step<steps;step++){
+    const point={x:from.x+(to.x-from.x)*step/steps,y:from.y+(to.y-from.y)*step/steps}
+    if(isLandAt(mapId,point.x,point.y)||coastDistance(mapId,point.x,point.y)<clearance)return false
+  }
+  return true
+}
 function coastNormalAt(mapId:MapId,x:number,y:number):Point {
   const islands=MAPS[mapId].islands
   if(!islands.length){
@@ -150,6 +159,27 @@ export function coastalPoint(mapId: MapId, point: Point, domain: 'land'|'sea', m
     if(distance<best){best=distance;nearest={x,y}}
   }
   return nearest??point
+}
+export function coastalPointForIsland(mapId:MapId,region:number,toward:Point,domain:'land'|'sea',margin=40):Point|null{
+  const island=MAPS[mapId].islands[region]
+  if(!island)return null
+  const dx=(toward.x-island.x)/island.rx,dy=(toward.y-island.y)/island.ry,baseAngle=Math.atan2(dy,dx),minimumRadius=Math.min(island.rx,island.ry)
+  let best:Point|null=null,bestScore=Infinity
+  // Search only this island's coast. coastalPoint() deliberately chooses the
+  // globally nearest shore, which can snap a cross-island landing back home.
+  for(let angleStep=-10;angleStep<=10;angleStep++){
+    const angle=baseAngle+angleStep*.035,boundary=islandBoundaryRadius(island,angle)
+    for(let depth=0;depth<=24;depth++){
+      const clearance=margin+depth*8,radius=domain==='land'?boundary-clearance/minimumRadius:boundary+clearance/minimumRadius
+      const point={x:clamp(island.x+Math.cos(angle)*island.rx*radius,25,WORLD.width-25),y:clamp(island.y+Math.sin(angle)*island.ry*radius,25,WORLD.height-25)}
+      const actualRegion=landRegionAt(mapId,point.x,point.y),valid=domain==='land'?actualRegion===region&&coastDistance(mapId,point.x,point.y)>=margin:actualRegion<0&&coastDistance(mapId,point.x,point.y)>=margin
+      if(!valid)continue
+      const score=Math.abs(angleStep)*minimumRadius+depth*8
+      if(score<bestScore){best=point;bestScore=score}
+      break
+    }
+  }
+  return best
 }
 function seaMovementPoint(mapId:MapId,point:Point,margin=45):Point {
   const islands=MAPS[mapId].islands
@@ -417,6 +447,42 @@ export type GameSnapshot = {
   aiEnabled: boolean
   aiTeams: Team[]
   warnings: string[]
+}
+type RequiredSnapshotKeys={ [Key in keyof GameSnapshot]-?:{} extends Pick<GameSnapshot,Key>?never:Key }[keyof GameSnapshot]
+type OptionalSnapshotKeys=Exclude<keyof GameSnapshot,RequiredSnapshotKeys>
+/**
+ * Compile-time snapshot registry. Every snapshot and entity field must be
+ * registered here; adding a typed field without updating this contract fails
+ * type checking instead of silently relying on a hand-maintained serializer.
+ * Entity arrays are structured-cloned, while optional top-level fields are
+ * conditionally emitted by snapshotState().
+ */
+export const SNAPSHOT_FIELD_REGISTRY={
+  required:{factions:true,alliances:true,mapId:true,technologies:true,era:true,wallets:true,units:true,buildings:true,nodes:true,effects:true,projectiles:true,events:true,selected:true,tick:true,time:true,winner:true,id:true,aiClock:true,aiEnabled:true,aiTeams:true,warnings:true},
+  optional:{playerNames:true,researchQueue:true,eraQueue:true,nuclearEraEnabled:true,nuclearWarheads:true,nuclearBombQueue:true,falloutZones:true,nuclearShockZones:true,movementRoutes:true,movementProgress:true,movementRetryAt:true,movementCoastEscape:true,draw:true,aiDifficulty:true,alarmClock:true,alarmClearClock:true,airRaidActive:true,airRaidTeams:true,ceasefire:true,aiLostBuildings:true},
+  unit:{x:true,y:true,id:true,type:true,team:true,hp:true,maxHp:true,heading:true,target:true,targetId:true,harvestId:true,attackTimer:true,carrying:true,carryResource:true,embarkedOn:true,boardTargetId:true,buildingId:true,shelteredIn:true,healer:true,aiResourceTarget:true,healingTargetId:true,aiRecoveryBuildingId:true,repairBuildingId:true,behavior:true,demolishTarget:true,aiArmyTransport:true,aiTransportDestinationRegion:true,attackMove:true,patrol:true,guardPoint:true,airFlightRemaining:true,airReturning:true,airServiceRemaining:true,airReturnTarget:true,airReturnTargetId:true,airHoldPoint:true,nuclearBombLoaded:true,nuclearReloadRemaining:true,nuclearReloadTotal:true,nuclearCountdown:true,nuclearTargetTeam:true,nuclearAim:true,nuclearDefenseGroupCommitted:true,nuclearDefenseTargetId:true,nuclearDefenseTargetUntil:true,carrierId:true,carrierSlot:true,carrierState:true,carrierWingReady:true,carrierWingServicing:true},
+  building:{x:true,y:true,id:true,type:true,team:true,hp:true,maxHp:true,progress:true,queue:true,rallyPoint:true,demolishStartHp:true,demolishWork:true},
+  node:{x:true,y:true,id:true,type:true,amount:true,maxAmount:true,regrowthRate:true,sourceBuildingId:true,starterFor:true,ruinId:true,ruinBuildingType:true},
+  wallet:{food:true,wood:true,stone:true,metal:true,fuel:true},
+  effect:{x:true,y:true,type:true,time:true,maxTime:true,color:true,size:true,label:true,heading:true},
+  projectile:{x:true,y:true,targetId:true,fromTeam:true,damage:true,speed:true,type:true,color:true,height:true,demolish:true},
+  event:{type:true,x:true,y:true,team:true,message:true,countdownSeconds:true,tech:true,unitType:true,targetDomain:true,producerId:true,workKind:true},
+  falloutZone:{x:true,y:true,radius:true},
+  nuclearShockZone:{x:true,y:true,radius:true,remaining:true,duration:true},
+  ceasefire:{startTick:true,endTick:true,durationSeconds:true,proposer:true},
+} satisfies {
+  required:Record<RequiredSnapshotKeys,true>
+  optional:Record<OptionalSnapshotKeys,true>
+  unit:Record<keyof UnitState,true>
+  building:Record<keyof BuildingState,true>
+  node:Record<keyof ResourceNode,true>
+  wallet:Record<keyof Wallet,true>
+  effect:Record<keyof Effect,true>
+  projectile:Record<keyof Projectile,true>
+  event:Record<keyof BattleEvent,true>
+  falloutZone:Record<keyof (NonNullable<GameSnapshot['falloutZones']>[number]),true>
+  nuclearShockZone:Record<keyof NuclearShockZone,true>
+  ceasefire:Record<keyof NonNullable<GameSnapshot['ceasefire']>,true>
 }
 export type GameCheckpoint = { version: 8 | 9; hash: string; state: GameSnapshot }
 export type GameCheckpointDelta = {
@@ -769,6 +835,35 @@ export class RTSGame {
   replayData(): GameReplay | null {
     if (!this.replayStart || this.replayPlayback || this.replayRecordingOverflow) return null
     return { version: 2, initial: structuredClone(this.replayStart), endTick: this.tick, actions: structuredClone(this.replayActions), finalHash: this.replayHash() }
+  }
+  restoreReplayRecording(value: unknown, overflowed = false): boolean {
+    if (overflowed) {
+      this.replayStart = null
+      this.replayActions = []
+      this.replayActionBytes = 0
+      this.replayRecordingOverflow = true
+      this.replayPlayback = null
+      this.replaySource = null
+      this.suppressReplayRecord = true
+      return true
+    }
+    const validated = loadReplay(value)
+    if (!validated || validated.replayEndTick !== this.tick) return false
+    const replay = value as GameReplay
+    const actions = structuredClone(replay.actions)
+    const actionBytes = actions.reduce((total, action) => total + JSON.stringify(action).length + 32, 0)
+    if (actionBytes > REPLAY_ACTION_LOG_LIMIT) return false
+    this.replayStart = structuredClone(replay.initial)
+    this.replayActions = actions
+    this.replayActionBytes = actionBytes
+    this.replayRecordingOverflow = false
+    this.replayPlayback = null
+    this.replaySource = null
+    this.replayComplete = false
+    this.replayVerified = null
+    this.pendingReplayHash = null
+    this.suppressReplayRecord = false
+    return true
   }
   private replayHash() { const state = this.snapshotState(); state.selected = []; return hashText(stableStringify(state)) }
   beginReplay(actions: ReplayAction[], endTick: number, finalHash: string) {
@@ -1140,6 +1235,7 @@ export class RTSGame {
     }
   }
   isAlly(a: Team, b: Team) { return this.alliances[a] === this.alliances[b] }
+  isAiTeam(team: Team) { return this.aiTeams.includes(team) }
   private nuclearShockFactor(point:Point,timeOffset=0) { return this.nuclearShockZones.some(zone=>zone.remaining>timeOffset&&D(zone,point)<=zone.radius)?NUCLEAR_SHOCK_EFFICIENCY:1 }
   didWin(team: Team) { return !this.draw && this.winner !== null && this.isAlly(team, this.winner) }
   surrender(team: Team) {
@@ -2861,7 +2957,20 @@ export class RTSGame {
           if(!ownAirfield){delete u.airServiceRemaining;u.airReturning=true}
           else if(D(u,ownAirfield)<=BUILDING.airfield.radius+45){
             u.target=null;u.airServiceRemaining=Math.max(0,u.airServiceRemaining-dt)
-            if(u.airServiceRemaining===0){u.airFlightRemaining=sortieDuration;delete u.airServiceRemaining;delete u.airReturning;delete u.airHoldPoint;u.target=u.airReturnTarget??null;u.targetId=u.airReturnTargetId??null;delete u.airReturnTarget;delete u.airReturnTargetId;this.events.push({type:'warning',team:u.team,message:`${UNIT_NAMES[u.type]}已完成機場整補，再次出擊。`})}
+            if(u.airServiceRemaining===0){
+              u.airFlightRemaining=sortieDuration;delete u.airServiceRemaining;delete u.airReturning;delete u.airHoldPoint
+              // A nuclear-defense interceptor may return to rearm while its
+              // assigned post remains active. The sortie's old combat target
+              // is no longer its standing order; resume the defense post so
+              // replacements and serviced defenders do not drift away after
+              // completing airfield service.
+              const resumeInterceptorPost=u.type==='interceptor'?u.guardPoint:undefined
+              u.target=resumeInterceptorPost?{...resumeInterceptorPost}:u.airReturnTarget??null
+              u.targetId=resumeInterceptorPost?null:u.airReturnTargetId??null
+              if(resumeInterceptorPost){u.behavior='defense';u.attackMove=false;delete u.patrol}
+              delete u.airReturnTarget;delete u.airReturnTargetId
+              this.events.push({type:'warning',team:u.team,message:`${UNIT_NAMES[u.type]}已完成機場整補，再次出擊。`})
+            }
             continue
           }else if(airfieldServicePoint){u.targetId=null;const approach=this.airServiceApproachPoint(u,ownAirfield,airfieldServicePoint);u.target=approach;this.move(u,approach,dt,8);continue}
         }
@@ -3183,7 +3292,7 @@ export class RTSGame {
     const destination={x:clamp((hq?.x??WORLD.width/2)+direction*Math.min(WORLD.width*.52,1550),45,WORLD.width-45),y:WORLD.height*(scout.id%2 ? .34 : .66)}
     return{origin:{x:scout.x,y:scout.y},destination,towardDestination:true}
   }
-  private aiShouldLandOnIsles(team:Team){return this.mapId==='isles'&&this.era[team]>=1&&this.time>(this.aiDifficulty==='easy'?720:this.aiDifficulty==='hard'?180:300)}
+  private aiShouldLandOnIsles(team:Team){return this.mapId==='isles'&&this.era[team]>=1&&this.time>(this.aiDifficulty==='easy'?720:this.aiDifficulty==='hard'?180:this.nuclearEraEnabled?300:200)}
   private aiNeedsIslandFoothold(team:Team){
     if(this.mapId!=='isles')return false
     const hq=this.buildings.find(building=>building.team===team&&building.type==='hq')
@@ -3226,8 +3335,8 @@ export class RTSGame {
     return hasGoal?reserve:null
   }
   private aiNeedsArmyTransport(team:Team){
-    if(!this.aiShouldLandOnIsles(team)||this.units.some(unit=>unit.team===team&&unit.type==='transport'&&unit.aiArmyTransport))return false
-    const count=this.units.filter(unit=>unit.team===team&&unit.type==='transport').length+this.buildings.filter(building=>building.team===team).reduce((sum,building)=>sum+building.queue.filter(item=>item.type==='transport').length,0)
+    if(!this.aiShouldLandOnIsles(team)||this.units.some(unit=>unit.team===team&&unit.type==='transport'&&unit.hp>0&&unit.aiArmyTransport))return false
+    const count=this.units.filter(unit=>unit.team===team&&unit.type==='transport'&&unit.hp>0).length+this.buildings.filter(building=>building.team===team).reduce((sum,building)=>sum+building.queue.filter(item=>item.type==='transport').length,0)
     return count<2
   }
   private aiNavalWoodReserve(team:Team,ignoreDock=false,queuedType?:UnitType){
@@ -3238,7 +3347,7 @@ export class RTSGame {
     // naval production runs; combat ships use the wood left after core growth.
     const targets:Array<[UnitType,number]>=[['transport',1]]
     for(const [type,target] of targets){
-      const count=this.units.filter(unit=>unit.team===team&&unit.type===type).length+this.buildings.filter(building=>building.team===team).reduce((sum,building)=>sum+building.queue.filter(item=>item.type===type).length,0)+(queuedType===type?1:0)
+      const count=this.units.filter(unit=>unit.team===team&&unit.type===type&&unit.hp>0).length+this.buildings.filter(building=>building.team===team).reduce((sum,building)=>sum+building.queue.filter(item=>item.type===type).length,0)+(queuedType===type?1:0)
       reserve+=Math.max(0,target-count)*UNIT[type].cost.wood
     }
     return reserve
@@ -3742,12 +3851,12 @@ export class RTSGame {
       if(response)this.train(response.type,team)
     }
     if(this.era[team]>=1&&!this.buildings.some(b=>b.team===team&&b.type==='dock'))this.aiMaintainBuilding(team,'dock',{x:hq.x+direction*55,y:hq.y})
-    const transportCount=ai.filter(u=>u.type==='transport').length+this.buildings.filter(b=>b.team===team).reduce((count,b)=>count+b.queue.filter(q=>q.type==='transport').length,0)
-    const queuedNavalCount=(type:UnitType)=>ai.filter(unit=>unit.type===type).length+this.buildings.filter(building=>building.team===team).reduce((count,building)=>count+building.queue.filter(item=>item.type===type).length,0)
+    const transportCount=ai.filter(u=>u.type==='transport'&&u.hp>0).length+this.buildings.filter(b=>b.team===team).reduce((count,b)=>count+b.queue.filter(q=>q.type==='transport').length,0)
+    const queuedNavalCount=(type:UnitType)=>ai.filter(unit=>unit.type===type&&unit.hp>0).length+this.buildings.filter(building=>building.team===team).reduce((count,building)=>count+building.queue.filter(item=>item.type===type).length,0)
     const transportTarget=this.aiShouldLandOnIsles(team)?2:1
     if(this.era[team]>=1&&transportCount<transportTarget&&canSpendWithoutBlockingEra(UNIT.transport.cost,true))this.train('transport',team)
     if(this.aiShouldLandOnIsles(team)){
-      const transports=ai.filter(unit=>unit.type==='transport').sort((a,b)=>a.id-b.id)
+      const transports=ai.filter(unit=>unit.type==='transport'&&unit.hp>0).sort((a,b)=>a.id-b.id)
       if(transports.length>=2){
         const armyTransport=transports.find(unit=>unit.aiArmyTransport)??transports.at(-1)!
         for(const transport of transports)if(transport===armyTransport)transport.aiArmyTransport=true;else delete transport.aiArmyTransport
@@ -3762,7 +3871,10 @@ export class RTSGame {
     if(this.era[team]>=3&&!this.buildings.some(b=>b.team===team&&b.type==='airfield'))this.aiMaintainBuilding(team,'airfield',{x:hq.x+direction*315,y:hq.y-255})
     const aircraftCount=queuedNavalCount('aircraft')
     if(this.era[team]>=3&&aircraftCount<1&&this.buildings.some(building=>building.team===team&&building.type==='airfield'&&building.progress>=1)&&canSpendWithoutBlockingEra(UNIT.aircraft.cost))this.train('aircraft',team)
-    const target=this.buildings.filter(b=>b.type==='hq'&&!this.isAlly(b.team,team)).sort((a,b)=>D(hq,a)-D(hq,b))[0]
+    // A destroyed HQ remains in the buildings array as wreckage. Exclude it
+    // from strategic target selection so surviving armies and transports move
+    // on to the next living enemy instead of repeatedly assaulting a dead base.
+    const target=this.buildings.filter(b=>b.type==='hq'&&b.hp>0&&!this.isAlly(b.team,team)).sort((a,b)=>D(hq,a)-D(hq,b))[0]
     const assaultReady=this.aiShouldAssault(team)
     const holdPoint={x:clamp(hq.x-direction*150,45,WORLD.width-45),y:clamp(hq.y+70,45,WORLD.height-45)}
     const navalFleet=ai.filter(unit=>NAVAL_COMBAT_TYPES.includes(unit.type)&&unit.embarkedOn===null&&unit.hp>0)
@@ -3831,20 +3943,39 @@ export class RTSGame {
       const priority=(type:BuildingType)=>type==='tower'?0:type==='airfield'?1:type==='nuclear-plant'?2:type==='mech-yard'?3:type==='barracks'?4:type==='range'?5:type==='stable'?6:type==='forge'?7:8
       return priority(a.type)-priority(b.type)||D(assaultFocus,a)-D(assaultFocus,b)||a.id-b.id
     })[0]
-    const assaultTargets=[...new Map([...this.buildings.filter(building=>!this.isAlly(building.team,team)&&this.isVisible(team,building)&&building.hp>0&&['tower','airfield','nuclear-plant','mech-yard','barracks','range','stable','forge','dock'].includes(building.type)),...(target?[target]:[])].map(building=>[building.id,building] as const)).values()]
+    const assaultTargets=[...new Map([...this.buildings.filter(building=>!this.isAlly(building.team,team)&&this.isVisible(team,building)&&building.hp>0&&['hq','tower','airfield','nuclear-plant','mech-yard','barracks','range','stable','forge','dock'].includes(building.type)),...(target?[target]:[])].map(building=>[building.id,building] as const)).values()]
+    const hiddenIslandHeadquarters=this.mapId==='isles'?this.buildings.filter(building=>building.type==='hq'&&building.hp>0&&!this.isAlly(building.team,team)):[]
     const assaultAssignments=new Map<number,number>(),landAssaultTargets=new Map<number,BuildingState>()
     const assaultPriority=(type:BuildingType)=>type==='tower'?0:type==='airfield'?1:type==='nuclear-plant'?2:type==='mech-yard'?3:type==='barracks'?4:type==='range'?5:type==='stable'?6:type==='forge'?7:type==='dock'?8:9
     for(const unit of landStrikeUnits.filter(unit=>unit.type!=='aa-vehicle'&&!defenseTargets.has(unit.id)).sort((a,b)=>a.id-b.id)){
       // Land forces on the Isles cannot path across water. Keep their building
       // assignments on the island they currently occupy; transports handle
-      // crossing to the assault target's island.
+      // crossing to the assault target's island. The AI already chooses a
+      // global HQ objective without fog-of-war filtering. Include a live enemy
+      // HQ on the unit's current island too, so landed troops do not idle when
+      // local military buildings are gone and the HQ is not yet visible.
       const unitRegion=this.mapId==='isles'?landRegionAt(this.mapId,unit.x,unit.y):-1
-      const reachableTargets=this.mapId==='isles'?assaultTargets.filter(building=>landRegionAt(this.mapId,building.x,building.y)===unitRegion):assaultTargets
+      const reachableTargets=this.mapId==='isles'?[...new Map([...assaultTargets,...hiddenIslandHeadquarters].filter(building=>landRegionAt(this.mapId,building.x,building.y)===unitRegion).map(building=>[building.id,building] as const)).values()]:assaultTargets
       const objective=reachableTargets.map(building=>{
         const assigned=assaultAssignments.get(building.id)??0,required=Math.max(1,Math.ceil(building.hp/Math.max(1,UNIT[unit.type].damage*4)))
         return{building,score:assigned/required+assaultPriority(building.type)*.12+D(unit,building)/25000}
       }).sort((a,b)=>a.score-b.score||a.building.id-b.building.id)[0]?.building
       if(objective){landAssaultTargets.set(unit.id,objective);assaultAssignments.set(objective.id,(assaultAssignments.get(objective.id)??0)+1)}
+    }
+    // Standard AI sends one small, deterministic reconnaissance group after
+    // the opening economy has started. This patrol creates an early contact
+    // window without assigning the full army or unlocking HQ assault early.
+    // Isles use the existing four-seat transport path instead.
+    const earlyHarassOrders=new Map<number,{origin:Point;destination:Point}>()
+    if(this.aiDifficulty==='standard'&&!this.nuclearEraEnabled&&this.mapId!=='isles'&&this.time>=200&&!assaultReady&&target){
+      const forward=groundPoint(this.mapId,{x:hq.x+(target.x-hq.x)*.62,y:hq.y+(target.y-hq.y)*.62},50)
+      const angle=Math.atan2(target.y-hq.y,target.x-hq.x),offset={x:Math.cos(angle)*42,y:Math.sin(angle)*42}
+      const origin=groundPoint(this.mapId,{x:forward.x-offset.x,y:forward.y-offset.y},30)
+      const destination=groundPoint(this.mapId,{x:forward.x+offset.x,y:forward.y+offset.y},30)
+      const currentHarassers=landStrikeUnits.filter(unit=>unit.patrol).length
+      const candidates=landStrikeUnits.filter(unit=>!unit.targetId&&!unit.target&&!unit.patrol&&!unit.attackMove&&!unit.guardPoint&&!defenseTargets.has(unit.id)).sort((a,b)=>a.id-b.id)
+      const needed=Math.max(0,4-currentHarassers)
+      if(currentHarassers+candidates.length>=3)for(const unit of candidates.slice(0,needed))earlyHarassOrders.set(unit.id,{origin,destination})
     }
     const airTargetAssignments=new Map<number,UnitState|BuildingState>(),airAssignedCounts=new Map<number,number>()
     if(this.aiShouldAirSortie(team)||assaultReady){
@@ -3923,10 +4054,15 @@ export class RTSGame {
       }
       if(assaultReady&&UNIT[u.type].domain==='land'&&u.type!=='aa-vehicle'){
         const localObjective=landAssaultTargets.get(u.id),fallbackObjective=this.mapId==='isles'?undefined:armyObjective??target
-        u.targetId=(localObjective??fallbackObjective)?.id??null;u.target=null
+        u.targetId=(localObjective??fallbackObjective)?.id??null;u.target=null;delete u.patrol
         continue
       }
       if(u.targetId||u.target)continue
+      const earlyHarass=earlyHarassOrders.get(u.id)
+      if(earlyHarass){
+        u.behavior='patrol';u.patrol={origin:{...earlyHarass.origin},destination:{...earlyHarass.destination},towardDestination:true};u.attackMove=false;u.target={...earlyHarass.destination}
+        continue
+      }
       if(u.type==='aircraft'&&this.era[team]>=3){
         u.patrol=this.aiReconPatrol(team,u);u.behavior='patrol';u.attackMove=false;u.target={...u.patrol.destination}
         continue
@@ -3936,28 +4072,56 @@ export class RTSGame {
     if(target)this.aiTransportAssault(team,target)
     this.runningAi = false
   }
+  private safeTransportLanding(region:number,toward:Point,margin:number):Point|null{
+    const island=MAPS[this.mapId].islands[region]
+    if(!island)return null
+    const minimumRadius=Math.min(island.rx,island.ry)
+    const safe=(point:Point)=>landRegionAt(this.mapId,point.x,point.y)===region&&coastDistance(this.mapId,point.x,point.y)>=margin&&this.falloutZones.every(zone=>D(zone,point)>=zone.radius+70)
+    const preferred=coastalPointForIsland(this.mapId,region,toward,'land',margin)
+    if(preferred&&safe(preferred))return preferred
+    const dx=(toward.x-island.x)/island.rx,dy=(toward.y-island.y)/island.ry,baseAngle=Math.atan2(dy,dx)
+    let best:Point|null=null,bestScore=Infinity
+    // If the direct coast is inside permanent fallout, search the rest of this
+    // island and leave room for the four passenger landing offsets.
+    for(let angleStep=-90;angleStep<=90;angleStep++){
+      const angle=baseAngle+angleStep*.035,boundary=islandBoundaryRadius(island,angle)
+      for(let depth=0;depth<=24;depth++){
+        const clearance=margin+depth*8,radius=boundary-clearance/minimumRadius
+        const point={x:clamp(island.x+Math.cos(angle)*island.rx*radius,25,WORLD.width-25),y:clamp(island.y+Math.sin(angle)*island.ry*radius,25,WORLD.height-25)}
+        if(!safe(point))continue
+        const score=Math.abs(angleStep)*minimumRadius+depth*8
+        if(score<bestScore){best=point;bestScore=score}
+        break
+      }
+    }
+    return best
+  }
   private aiTransportAssault(team:Team,target:BuildingState){
     if(!this.aiShouldLandOnIsles(team))return
     const hq=this.buildings.find(building=>building.team===team&&building.type==='hq')
-    const transports=this.units.filter(unit=>unit.team===team&&unit.type==='transport'&&unit.embarkedOn===null).sort((a,b)=>a.id-b.id)
-    const ship=transports.find(unit=>unit.aiArmyTransport)??transports[1]
-    if(!hq||!ship)return
-    ship.aiArmyTransport=true
+    const transports=this.units.filter(unit=>unit.team===team&&unit.type==='transport'&&unit.hp>0&&unit.embarkedOn===null).sort((a,b)=>a.id-b.id)
+    let ship=transports.find(unit=>unit.aiArmyTransport)??transports[1]
+    if(!hq)return
     const homeRegion=landRegionAt(this.mapId,hq.x,hq.y),targetRegion=landRegionAt(this.mapId,target.x,target.y)
     if(homeRegion<0||targetRegion<0||homeRegion===targetRegion)return
+    if(!ship&&transports.length===1){
+      const onlyTransport=transports[0],cargo=this.units.some(unit=>unit.embarkedOn===onlyTransport.id),boarders=this.units.some(unit=>unit.boardTargetId===onlyTransport.id&&unit.embarkedOn===null)
+      // In four-seat Isles matches a resource transport can be the only
+      // surviving hull. Once its resource trip is fully idle and empty, let
+      // it take the existing army-transport role; otherwise an intact army
+      // can remain stranded forever while AI waits for an unaffordable second
+      // hull. Active cargo, boarders, and saved resource destinations keep
+      // their current trip uninterrupted.
+      if(!cargo&&!boarders&&onlyTransport.aiTransportDestinationRegion===undefined&&!onlyTransport.target)ship=onlyTransport
+    }
+    if(!ship)return
     const troopsByRegion=MAPS.isles.islands.map((_,region)=>({region,units:this.units.filter(unit=>unit.team===team&&unit.embarkedOn===null&&unit.boardTargetId===null&&unit.shelteredIn===undefined&&unit.type!=='worker'&&unit.type!=='transport'&&!unit.buildingId&&UNIT[unit.type].domain==='land'&&landRegionAt(this.mapId,unit.x,unit.y)===region)})).filter(group=>group.units.length>0&&group.region!==targetRegion)
     const sourceGroup=troopsByRegion.sort((a,b)=>b.units.length-a.units.length||(a.region===homeRegion?-1:b.region===homeRegion?1:a.region-b.region))[0]
     if(!sourceGroup)return
+    ship.aiArmyTransport=true
     const sourceRegion=sourceGroup.region
     const center={x:WORLD.width/2,y:WORLD.height/2}
-    const facingCoast=(region:number,towardRegion:number,domain:'land'|'sea',margin:number):Point=>{
-      const island=MAPS.isles.islands[region],toward=MAPS.isles.islands[towardRegion]
-      let dx=(toward.x-island.x)/island.rx,dy=(toward.y-island.y)/island.ry,length=Math.hypot(dx,dy)
-      if(!length){dx=1;dy=0;length=1}
-      const reach=domain==='land'?.5:2
-      const shoreApproach={x:island.x+dx/length*island.rx*reach,y:island.y+dy/length*island.ry*reach}
-      return coastalPoint(this.mapId,shoreApproach,domain,margin)
-    }
+    const facingCoast=(region:number,towardRegion:number,domain:'land'|'sea',margin:number)=>coastalPointForIsland(this.mapId,region,MAPS.isles.islands[towardRegion],domain,margin)
     const radialSea=(region:number,point:Point,margin:number):Point=>{
       const island=MAPS.isles.islands[region]
       let dx=(point.x-island.x)/island.rx,dy=(point.y-island.y)/island.ry,length=Math.hypot(dx,dy)
@@ -3971,7 +4135,12 @@ export class RTSGame {
       return center
     }
     const transportMargin=navalApproachMargin('transport')
-    const sourceSea=facingCoast(sourceRegion,targetRegion,'sea',transportMargin),landing=facingCoast(targetRegion,sourceRegion,'land',80),targetSea=facingCoast(targetRegion,sourceRegion,'sea',transportMargin)
+    const sourceSea=facingCoast(sourceRegion,targetRegion,'sea',transportMargin),landing=this.safeTransportLanding(targetRegion,MAPS.isles.islands[sourceRegion],80),targetSea=landing?coastalPointForIsland(this.mapId,targetRegion,landing,'sea',transportMargin):null
+    if(!sourceSea||!landing||!targetSea)return
+    // Keep the central waypoint only when the straight water corridor is
+    // blocked; otherwise it needlessly sends same-side island assaults away
+    // from their destination before the A* navigator can do its work.
+    const routePoint=(destination:Point)=>hasSafeSeaCorridor(this.mapId,ship,destination,transportMargin)||D(ship,center)<=220?destination:center
     const nearestIsland=(point:Point)=>MAPS.isles.islands.map((island,index)=>({index,distance:Math.abs(Math.hypot((point.x-island.x)/island.rx,(point.y-island.y)/island.ry)-1)})).sort((a,b)=>a.distance-b.distance)[0]?.index
     const cargo=this.units.filter(unit=>unit.embarkedOn===ship.id)
     if(cargo.length){
@@ -3980,16 +4149,15 @@ export class RTSGame {
         return
       }
       if(ship.target)return
-      if(D(ship,targetSea)>220&&coastDistance(this.mapId,ship.x,ship.y)<150){const region=nearestIsland(ship);ship.target=region===homeRegion?radialSea(homeRegion,ship,180):center}
-      else if(D(ship,targetSea)>220&&D(ship,center)>220)ship.target=center
+      if(D(ship,targetSea)>220&&coastDistance(this.mapId,ship.x,ship.y)<150){const region=nearestIsland(ship);ship.target=region===homeRegion?radialSea(homeRegion,ship,180):routePoint(targetSea)}
+      else if(D(ship,targetSea)>220)ship.target=routePoint(targetSea)
       else ship.target=targetSea
       return
     }
     if(nearestIsland(ship)!==sourceRegion||coastDistance(this.mapId,ship.x,ship.y)>160){
       if(ship.target)return
-      if(coastDistance(this.mapId,ship.x,ship.y)<150){const region=nearestIsland(ship);ship.target=region===sourceRegion?radialSea(sourceRegion,ship,180):center}
-      else if(D(ship,center)>220)ship.target=center
-      else ship.target=sourceSea
+      if(coastDistance(this.mapId,ship.x,ship.y)<150){const region=nearestIsland(ship);ship.target=region===sourceRegion?radialSea(sourceRegion,ship,180):routePoint(sourceSea)}
+      else ship.target=routePoint(sourceSea)
       return
     }
     const pendingBoarders=this.units.filter(unit=>unit.boardTargetId===ship.id&&unit.embarkedOn===null).length
@@ -4002,11 +4170,18 @@ export class RTSGame {
     if(this.mapId!=='isles')return
     const activeWorkers=workers.filter(u=>u.embarkedOn===null)
     const preferredFor=(worker:UnitState)=>resourceTargets.get(worker.id)??worker.aiResourceTarget??'food'
-    const ship=this.units.find(u=>u.team===team&&u.type==='transport'&&u.embarkedOn===null&&!u.aiArmyTransport)
+    const ship=this.units.find(u=>u.team===team&&u.type==='transport'&&u.hp>0&&u.embarkedOn===null&&!u.aiArmyTransport)
     if(!ship)return
     const cargo=this.units.filter(u=>u.embarkedOn===ship.id)
     if(!cargo.length&&ship.aiTransportDestinationRegion!==undefined)delete ship.aiTransportDestinationRegion
     const pendingBoarders=this.units.filter(u=>u.boardTargetId===ship.id&&u.embarkedOn===null).length
+    const liveTransports=this.units.filter(unit=>unit.team===team&&unit.type==='transport'&&unit.hp>0)
+    const needsSoloArmyTransport=this.aiShouldAssault(team)&&liveTransports.length===1&&!liveTransports.some(unit=>unit.aiArmyTransport)
+    // Let an in-progress resource trip finish, then leave the now-idle hull
+    // empty for aiTransportAssault to claim. Without this handoff, the
+    // resource routine can immediately board another worker batch every AI
+    // turn and prevent a last surviving transport from ever joining the army.
+    if(needsSoloArmyTransport&&!cargo.length&&!pendingBoarders&&ship.aiTransportDestinationRegion===undefined&&!ship.target)return
     const availableSeats=Math.max(0,TRANSPORT_CAPACITY-cargo.length-pendingBoarders)
     const groups=new Map<number,UnitState[]>()
     for(const worker of activeWorkers){const region=landRegionAt(this.mapId,worker.x,worker.y);if(region<0)continue;const group=groups.get(region)??[];group.push(worker);groups.set(region,group)}
@@ -4050,17 +4225,27 @@ export class RTSGame {
     const landingForShip=(region:number)=>{
       const island=MAPS.isles.islands[region]
       if(!island)return null
-      const dx=(ship.x-island.x)/island.rx,dy=(ship.y-island.y)/island.ry,length=Math.hypot(dx,dy)||1
-      const approach={x:island.x+dx/length*island.rx*1.2,y:island.y+dy/length*island.ry*1.2}
-      return coastalPoint(this.mapId,approach,'land',50)
+      // The generic shoreline helper may snap to a nearer neighboring island.
+      // Keep resource returns and deliveries on the explicitly selected region.
+      return this.safeTransportLanding(region,ship,50)
     }
+    const seaApproachForShip=(region:number,landing:Point=ship)=>coastalPointForIsland(this.mapId,region,landing,'sea',navalApproachMargin('transport'))
     if(cargo.length){
       const home=this.buildings.find(building=>building.team===team&&building.type==='hq')
+      if(needsSoloArmyTransport&&home&&cargo.every(unit=>unit.type==='worker')){
+        const homeRegion=landRegionAt(this.mapId,home.x,home.y)
+        // A lone resource hull cannot finish a remote worker trip and then
+        // carry the army before the match stalls. Return its workers home as
+        // soon as the assault gate opens, then let aiTransportAssault claim
+        // the empty ship for the waiting land force.
+        if(homeRegion>=0&&ship.aiTransportDestinationRegion!==homeRegion){ship.aiTransportDestinationRegion=homeRegion;ship.target=null}
+      }
       if(ship.target)return
       if(ship.aiTransportDestinationRegion!==undefined){
         const island=MAPS.isles.islands[ship.aiTransportDestinationRegion],landing=landingForShip(ship.aiTransportDestinationRegion)
         if(!island||!landing){delete ship.aiTransportDestinationRegion;return}
-        const approach=coastalPoint(this.mapId,landing,'sea',navalApproachMargin('transport'))
+        const approach=seaApproachForShip(ship.aiTransportDestinationRegion,landing)
+        if(!approach)return
         if(D(ship,landing)>220){ship.target=approach;return}
         if(this.unloadTransport(ship.id,landing.x,landing.y,team)){
           delete ship.aiTransportDestinationRegion
@@ -4080,7 +4265,8 @@ export class RTSGame {
         const homeRegion=landRegionAt(this.mapId,home.x,home.y),landing=landingForShip(homeRegion)
         if(!landing)return
         ship.aiTransportDestinationRegion=homeRegion
-        const homeSea=coastalPoint(this.mapId,landing,'sea',navalApproachMargin('transport'))
+        const homeSea=seaApproachForShip(homeRegion,landing)
+        if(!homeSea)return
         if(D(ship,landing)>220)ship.target=homeSea
         else this.unloadTransport(ship.id,landing.x,landing.y,team)
       }
@@ -4094,14 +4280,20 @@ export class RTSGame {
           for(const worker of passengers){worker.boardTargetId=ship.id;worker.harvestId=null;worker.target=null;worker.targetId=null}
           const tripSize=Math.min(TRANSPORT_CAPACITY,cargo.length+pendingBoarders+nearby.intended.length)
           if(cargo.length>=tripSize&&pendingBoarders===0&&passengers.length===0){
-            const targetRegion=landRegionAt(this.mapId,destination.x,destination.y),target=coastalPoint(this.mapId,destination,'sea',navalApproachMargin('transport')),sourceIsland=MAPS.isles.islands[nearby.region],targetIsland=MAPS.isles.islands[targetRegion];ship.aiTransportDestinationRegion=targetRegion;ship.target=sourceIsland&&targetIsland&&Math.abs(sourceIsland.y-targetIsland.y)>500?{x:WORLD.width/2,y:WORLD.height/2}:target
+            const targetRegion=landRegionAt(this.mapId,destination.x,destination.y)
+            const target=seaApproachForShip(targetRegion)
+            const sourceIsland=MAPS.isles.islands[nearby.region],targetIsland=MAPS.isles.islands[targetRegion]
+            if(!target)return
+            ship.aiTransportDestinationRegion=targetRegion
+            ship.target=sourceIsland&&targetIsland&&Math.abs(sourceIsland.y-targetIsland.y)>500&&!hasSafeSeaCorridor(this.mapId,ship,target,navalApproachMargin('transport'))?{x:WORLD.width/2,y:WORLD.height/2}:target
           }
           if(cargo.length>=tripSize&&pendingBoarders===0&&passengers.length===0&&!ship.target)returnCargoToHome()
           return
         }
       }
-      const landing=coastalPoint(this.mapId,destination,'land',50)
-      if(D(ship,landing)>220){ship.aiTransportDestinationRegion=landRegionAt(this.mapId,destination.x,destination.y);ship.target=coastalPoint(this.mapId,destination,'sea',navalApproachMargin('transport'));return}
+      const targetRegion=landRegionAt(this.mapId,destination.x,destination.y),landing=landingForShip(targetRegion)
+      if(!landing)return
+      if(D(ship,landing)>220){const approach=seaApproachForShip(targetRegion,landing);if(!approach)return;ship.aiTransportDestinationRegion=targetRegion;ship.target=approach;return}
       if(this.unloadTransport(ship.id,landing.x,landing.y,team)){
         const destinationRegion=landRegionAt(this.mapId,landing.x,landing.y)
         if(destinationRegion>=0&&!this.buildings.some(b=>b.team===team&&b.type==='outpost'&&landRegionAt(this.mapId,b.x,b.y)===destinationRegion)){
@@ -4123,7 +4315,7 @@ export class RTSGame {
         const built=canBuildOutpost&&siteNode&&this.aiBuildBuilding(team,'outpost',this.landSite({x:siteNode.x+70,y:siteNode.y+30},BUILDING.outpost.radius+18))
         if(!built){
           const shipRegion=MAPS.isles.islands.map((island,index)=>({index,distance:D(ship,island)})).sort((a,b)=>a.distance-b.distance)[0]?.index
-          if(shipRegion!==landedGroup.region)ship.target=coastalPoint(this.mapId,landedGroup.group[0],'sea',navalApproachMargin('transport'))
+          if(shipRegion!==landedGroup.region){const approach=seaApproachForShip(landedGroup.region);if(approach)ship.target=approach}
           else for(const worker of landedGroup.group.filter(unit=>unit.boardTargetId===null).slice(0,availableSeats)){worker.boardTargetId=ship.id;worker.harvestId=null;worker.target=null;worker.targetId=null}
         }
         return
@@ -4136,7 +4328,7 @@ export class RTSGame {
     const destination=chooseDestination(travellers,region)
     if(!destination)return
     const shipRegion=MAPS.isles.islands.map((island,index)=>({index,distance:D(ship,island)})).sort((a,b)=>a.distance-b.distance)[0]?.index
-    if(shipRegion!==region){ship.target=coastalPoint(this.mapId,group[0],'sea',navalApproachMargin('transport'));return}
+    if(shipRegion!==region){const approach=seaApproachForShip(region);if(approach)ship.target=approach;return}
     const passengers=lacking.length?[...lacking,...group.filter(worker=>!lacking.includes(worker))].slice(0,availableSeats):travellers.slice(0,availableSeats)
     for(const worker of passengers){worker.boardTargetId=ship.id;worker.harvestId=null;worker.target=null;worker.targetId=null}
   }

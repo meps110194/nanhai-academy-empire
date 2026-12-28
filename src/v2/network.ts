@@ -1,10 +1,11 @@
 import { classifyRoomError, RECONNECT_STATE_COPY, type ReconnectState } from './reconnect'
+import { encodePeerPacket, PeerPacketAssembler } from './transport'
 export type V2NetworkRole = 'host' | 'guest'
 export type V2SignalType = 'created' | 'joined' | 'peer-joined' | 'peer-left' | 'offer' | 'answer' | 'candidate' | 'restart-request' | 'lock-room' | 'reject-peer' | 'ping' | 'pong' | 'error' | 'invite-status' | 'match-recorded' | 'room-ended' | 'pre-join-chat' | 'pre-join-chat-started' | 'pre-join-chat-left' | 'pre-join-chat-ended' | 'pre-join-chat-opened'
 // 23 項：斷線狀態回呼。transient 為短暫中斷（仍可重連）、timed-out 為重連逾時
 //（空席已由 AI 接手）、room-ended 為房間已結束（不可重連）、duplicate 為重複加入。
 export type V2ConnectionState = { kind: ReconnectState; peerId?: string; message: string; retryable: boolean }
-export type V2SignalMessage = { type: V2SignalType; code?: string; data?: RTCSessionDescriptionInit | RTCIceCandidateInit; message?: string; peerId?: string; team?: number; capacity?: number; nonce?: number; text?: string; nickname?: string; visitorId?: string; messageId?: string }
+export type V2SignalMessage = { type: V2SignalType; code?: string; data?: RTCSessionDescriptionInit | RTCIceCandidateInit; message?: string; peerId?: string; team?: number; capacity?: number; nonce?: number; text?: string; nickname?: string; visitorId?: string; messageId?: string; seatToken?: string; publicMatch?: boolean }
 export type V2LobbyPlayer = { team: number; connected: boolean; ready: boolean; faction: string; nickname?: string; latency?: number | null; /** v1.813（A-22）：入房後仍在洽談、尚未接受應戰。 */ inConversation?: boolean }
 export type V2LobbyMode = 'ffa' | '2v2' | '3v3' | '4v4'
 // v1.813（A-22）：加入前洽談的客戶端事件。opened／message（fromHost）是訪客端
@@ -40,7 +41,7 @@ export function resolveRtcConfiguration(rawServers: string, policy = 'all'): RTC
   }
   const hasTurn = servers.some(server => (typeof server.urls === 'string' ? [server.urls] : server.urls).some(url => /^turns?:/i.test(url)))
   if (policy !== 'all' && policy !== 'relay') throw new Error('ICE 傳輸模式無效；VITE_ICE_TRANSPORT_POLICY 僅接受 all 或 relay')
-  if (policy === 'relay' && !hasTurn) throw new Error('目前設定為 TURN 中繼測試，但沒有設定 TURN 伺服器；請設定 VITE_ICE_SERVERS')
+  if (policy === 'relay' && !hasTurn) throw new Error('relay-only 需要 TURN 伺服器；請由訊號 Worker 提供短效憑證')
   return {
     // Keep the public build serverless while avoiding a single STUN endpoint
     // becoming a single point of failure. These only discover direct routes;
@@ -57,15 +58,22 @@ export function resolveRtcConfiguration(rawServers: string, policy = 'all'): RTC
 }
 
 function rtcConfiguration(): RTCConfiguration {
-  return resolveRtcConfiguration(import.meta.env.VITE_ICE_SERVERS || '[]', import.meta.env.VITE_ICE_TRANSPORT_POLICY || 'all')
+  const policy = import.meta.env.VITE_ICE_TRANSPORT_POLICY || 'all'
+  if (policy !== 'all' && policy !== 'relay') throw new Error('ICE 傳輸模式無效；VITE_ICE_TRANSPORT_POLICY 僅接受 all 或 relay')
+  // VITE_ICE_SERVERS is intentionally not read here: public bundles must never
+  // carry static TURN credentials. TURN servers arrive from the Worker below.
+  return { ...resolveRtcConfiguration('[]'), iceTransportPolicy: policy }
 }
 
 function signalUrl() {
   const configured = import.meta.env.VITE_SIGNAL_URL
   if (configured) return configured
+  if (import.meta.env.PROD) throw new Error('多人訊號服務尚未設定；請設定 VITE_SIGNAL_URL 後重新發布。')
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:'
   return proto + '//' + location.hostname + ':8787'
 }
+
+function roomSeatTokenKey(code: string) { return `nanhai-v2-seat-token-${code.toUpperCase().trim()}` }
 
 function workerApiUrl(path: 'invites' | 'matches' | 'turn-credentials') { return signalUrl().replace(/^wss:/, 'https:').replace(/^ws:/, 'http:').replace(/\/$/, '') + '/' + path }
 
@@ -91,6 +99,8 @@ export class V2Multiplayer {
   private preJoinVisitorId: string | null = null
   private preJoinIntentionalClose = false
   private roomLocked = false
+  publicMatch = false
+  seatNickname = ''
   private admittedPeerIds = new Set<string>()
   private lastSignalError = ''
   private signalHeartbeat: ReturnType<typeof setInterval> | null = null
@@ -98,6 +108,7 @@ export class V2Multiplayer {
   private authoritySocketTransport = false
   private authorityPeerConnection: RTCPeerConnection | null = null
   private peers = new Map<string, Peer>()
+  private peerPacketAssemblers = new Map<string, PeerPacketAssembler>()
   private peerDisconnectTimers = new Map<string, ReturnType<typeof setTimeout>>()
   private peerLeaveProbes = new Map<string, { nonce: string; timer: ReturnType<typeof setTimeout> }>()
   private intentionalClose = false
@@ -105,6 +116,7 @@ export class V2Multiplayer {
   private authorityConnected = 0
   private authorityHeartbeat: ReturnType<typeof setInterval> | null = null
   private latencyInterval: ReturnType<typeof setInterval> | null = null
+  private oversizedPacketNoticeAt = 0
   private p2pIceServers: RTCIceServer[] | null = null
   private clientId = localStorage.getItem('nanhai-v2-client-id') || crypto.randomUUID()
   private signalTask: Promise<void> | null = null
@@ -146,13 +158,19 @@ export class V2Multiplayer {
   }
 
   async createAuthoritative(capacity: 2 | 4 | 6 | 8, map: string, mode: 'ffa' | '2v2' | '3v3' | '4v4', faction: string, nuclearEraEnabled = true) {
-    return this.runSignalExclusive(() => this.openAuthority('host', { type: 'create', capacity, map, mode, faction, nuclearEraEnabled, clientId: this.clientId }))
+    return this.runSignalExclusive(async () => {
+      if (import.meta.env.VITE_AUTH_TRANSPORT !== 'websocket') await this.preparePeerIceServers()
+      await this.openAuthority('host', { type: 'create', capacity, map, mode, faction, nuclearEraEnabled, clientId: this.clientId })
+    })
   }
 
   async joinAuthoritative(code: string, faction: string) {
     const roomCode = code.toUpperCase().trim()
     const reconnectToken = localStorage.getItem(`nanhai-v2-seat-${roomCode}`) || undefined
-    return this.runSignalExclusive(() => this.openAuthority('guest', { type: 'join', code: roomCode, faction, clientId: this.clientId, reconnectToken }))
+    return this.runSignalExclusive(async () => {
+      if (import.meta.env.VITE_AUTH_TRANSPORT !== 'websocket') await this.preparePeerIceServers()
+      await this.openAuthority('guest', { type: 'join', code: roomCode, faction, clientId: this.clientId, reconnectToken })
+    })
   }
 
   private openAuthority(role: V2NetworkRole, request: Record<string, unknown>): Promise<void> {
@@ -252,7 +270,8 @@ export class V2Multiplayer {
       }
       socket.onopen = () => {
         void (async () => {
-          const peer = new RTCPeerConnection(rtcConfiguration())
+          const baseConfiguration = rtcConfiguration()
+          const peer = new RTCPeerConnection({ ...baseConfiguration, iceServers: this.p2pIceServers || baseConfiguration.iceServers })
           const channel = peer.createDataChannel('nanhai-authority', { ordered: true })
           this.authorityPeerConnection = peer
           this.authorityChannel = channel
@@ -408,35 +427,40 @@ export class V2Multiplayer {
     })
   }
 
-  async join(code: string, shareCity = false) {
+  async join(code: string, shareCity = false, nickname = '') {
     return this.runSignalExclusive(async () => {
       await this.preparePeerIceServers()
-      await this.openSignal('guest', code, 2, shareCity)
+      await this.openSignal('guest', code, 2, shareCity, nickname)
     })
   }
 
   private async preparePeerIceServers() {
     const base = rtcConfiguration()
-    const configured = import.meta.env.VITE_ICE_SERVERS || '[]'
-    if (JSON.parse(configured).length > 0 || import.meta.env.VITE_ICE_TRANSPORT_POLICY === 'relay') {
-      this.p2pIceServers = base.iceServers || []
-      return
-    }
-
-    // TURN remains optional: an unconfigured or unavailable relay never blocks direct STUN connectivity.
     this.p2pIceServers = base.iceServers || []
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), 3500)
+    let hasTurnRelay = false
     try {
       const response = await fetch(workerApiUrl('turn-credentials'), { headers: { accept: 'application/json' }, cache: 'no-store', signal: controller.signal })
-      if (!response.ok) return
+      if (!response.ok) {
+        if (base.iceTransportPolicy === 'relay') throw new Error('目前網路需要 TURN 中繼，但服務尚未設定或暫時無法提供憑證。請稍後再試。')
+        return
+      }
       const data = await response.json() as { iceServers?: unknown }
-      if (!Array.isArray(data.iceServers)) return
+      if (!Array.isArray(data.iceServers)) {
+        if (base.iceTransportPolicy === 'relay') throw new Error('目前網路需要 TURN 中繼，但服務未提供有效憑證。')
+        return
+      }
       const iceServers = resolveRtcConfiguration(JSON.stringify(data.iceServers)).iceServers || []
-      const hasTurnRelay = iceServers.some(server => (typeof server.urls === 'string' ? [server.urls] : server.urls || []).some(url => /^turns?:/i.test(url)))
+      hasTurnRelay = iceServers.some(server => (typeof server.urls === 'string' ? [server.urls] : server.urls || []).some(url => /^turns?:/i.test(url)))
       if (hasTurnRelay) this.p2pIceServers = [...iceServers, ...(base.iceServers || [])]
-    } catch {
-      // Direct ICE is still attempted when the optional credential endpoint is offline.
+      else if (base.iceTransportPolicy === 'relay') throw new Error('目前網路需要 TURN 中繼，但服務回傳的設定不含 TURN 伺服器。')
+    } catch (error) {
+      if (base.iceTransportPolicy === 'relay') {
+        if (error instanceof Error && /TURN 中繼/.test(error.message)) throw error
+        throw new Error('目前網路需要 TURN 中繼，但無法連線取得短效憑證。')
+      }
+      // Ordinary direct ICE remains available when the optional relay is offline.
     } finally {
       clearTimeout(timeout)
     }
@@ -572,13 +596,15 @@ export class V2Multiplayer {
     if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify({ type: 'lock-room' }))
   }
 
-  private openSignal(role: V2NetworkRole, code = '', capacity = 2, shareCity = false): Promise<void> {
+  private openSignal(role: V2NetworkRole, code = '', capacity = 2, shareCity = false, nickname = ''): Promise<void> {
     this.close()
     this.intentionalClose = false
     this.clientId = localStorage.getItem('nanhai-v2-client-id') || this.clientId || crypto.randomUUID()
     localStorage.setItem('nanhai-v2-client-id', this.clientId)
     this.role = role
     this.roomLocked = false
+    this.publicMatch = false
+    this.seatNickname = ''
     this.admittedPeerIds.clear()
     this.lastSignalError = ''
     this.code = code.toUpperCase().trim()
@@ -596,7 +622,8 @@ export class V2Multiplayer {
         socket.close()
       }, 8000)
       socket.onopen = () => {
-        const request = role === 'host' ? { type: 'create', capacity: this.capacity, clientId: this.clientId } : { type: 'join', code: this.code, clientId: this.clientId, shareCity }
+        const seatToken = role === 'guest' ? localStorage.getItem(roomSeatTokenKey(this.code)) || undefined : undefined
+        const request = role === 'host' ? { type: 'create', capacity: this.capacity, clientId: this.clientId } : { type: 'join', code: this.code, clientId: this.clientId, seatToken, shareCity, nickname: nickname.replace(/[<>]/g, '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16) }
         socket.send(JSON.stringify(request))
         this.signalHeartbeat = setInterval(() => {
           if (this.socket === socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'ping', nonce: Date.now() }))
@@ -669,8 +696,12 @@ export class V2Multiplayer {
         this.code = message.code || this.code
         this.capacity = message.capacity || this.capacity
         if (role === 'guest') {
+          this.publicMatch = message.publicMatch === true
+          this.seatNickname = String(message.nickname || '').slice(0, 16)
           const match = /^p([1-7])$/.exec(message.peerId || '')
           if (!match) throw new Error('訊號服務回傳了無效席位')
+          if (typeof message.seatToken !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(message.seatToken)) throw new Error('訊號服務沒有提供有效的房間席位憑證')
+          localStorage.setItem(roomSeatTokenKey(this.code), message.seatToken)
           this.team = Number(match[1])
         }
         this.onStatus(role === 'host' ? '房間已建立，等待玩家加入' : '已加入房間，正在建立直連')
@@ -821,7 +852,14 @@ export class V2Multiplayer {
     channel.onmessage = event => {
       if (typeof event.data !== 'string' || event.data.length > 256_000) return
       try {
-        const packet = JSON.parse(event.data)
+        let packet = JSON.parse(event.data)
+        if (packet?.type === 'transport-fragment') {
+          let assembler = this.peerPacketAssemblers.get(peerId)
+          if (!assembler) { assembler = new PeerPacketAssembler(); this.peerPacketAssemblers.set(peerId, assembler) }
+          const encoded = assembler.accept(packet)
+          if (encoded === null) return
+          packet = JSON.parse(encoded)
+        }
         if (packet?.type === 'peer-presence-probe' && typeof packet.nonce === 'string') {
           this.send({ type: 'peer-presence-pong', nonce: packet.nonce }, peerId)
           return
@@ -904,17 +942,36 @@ export class V2Multiplayer {
 
   send(packet: unknown, peerId?: string) {
     const encoded = JSON.stringify(packet)
-    if (encoded.length > 256_000) return false
+    if (typeof encoded !== 'string') return false
+    if (encoded.length > 1_300_000) {
+      const now = Date.now()
+      if (now - this.oversizedPacketNoticeAt > 5000) {
+        this.oversizedPacketNoticeAt = now
+        this.onStatus('多人同步資料超過傳輸上限，尚未送達；此戰局可能無法同步，請改用較小規模戰場。')
+      }
+      return false
+    }
     if (this.authoritative) {
+      if (encoded.length > 256_000) return false
       return this.sendAuthorityData(packet)
     }
+    const messages = encodePeerPacket(packet)
+    if (!messages) return false
     const recipients = peerId ? [[peerId, this.peers.get(peerId)] as const] : [...this.peers.entries()]
     let sent = false
     for (const [, peer] of recipients) {
       const channel = peer?.channel
-      if (!channel || channel.readyState !== 'open' || channel.bufferedAmount > 512_000) continue
-      channel.send(encoded)
-      sent = true
+      if (!channel || channel.readyState !== 'open' || channel.bufferedAmount > 5_000_000) continue
+      try {
+        const encoder = new TextEncoder()
+        const encodedBytes = messages.reduce((total, message) => total + encoder.encode(message).byteLength, 0)
+        if (channel.bufferedAmount + encodedBytes > 5_000_000) continue
+        for (const message of messages) {
+          if (channel.readyState !== 'open') break
+          channel.send(message)
+        }
+        if (channel.readyState === 'open') sent = true
+      } catch { /* A partial transport packet expires at the receiver; keep other recipients' results. */ }
     }
     return sent
   }
@@ -928,6 +985,8 @@ export class V2Multiplayer {
     this.peerLeaveProbes.delete(peerId)
     const peer = this.peers.get(peerId)
     if (!peer) return
+    this.peerPacketAssemblers.get(peerId)?.clear()
+    this.peerPacketAssemblers.delete(peerId)
     if(peer.restartTimer)clearTimeout(peer.restartTimer)
     peer.restartTimer=null
     this.peers.delete(peerId)

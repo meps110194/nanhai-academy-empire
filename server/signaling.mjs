@@ -1,5 +1,5 @@
 import { createServer } from 'node:http'
-import { randomInt } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 import { WebSocketServer, WebSocket } from 'ws'
 
 const PORT = Number(process.env.PORT || 8787)
@@ -126,7 +126,7 @@ wss.on('connection', ws => {
         if (clients.has(ws)) return
         const code = roomCode()
         const capacity = [2, 4, 6, 8].includes(msg.capacity) ? msg.capacity : 2
-        rooms.set(code, { host: ws, guests: new Map(), capacity, created: now, started: false, members: new Map(), banned: new Set(), visitors: new Map(), visitorSeq: 0 })
+        rooms.set(code, { host: ws, guests: new Map(), capacity, created: now, started: false, joinLocked: false, seats: new Map(), bannedTokens: new Set(), banned: new Set(), visitors: new Map(), visitorSeq: 0 })
         clients.set(ws, { code, role: 'host' })
         send(ws, { type: 'created', code, capacity })
       } else if (msg.type === 'join') {
@@ -134,31 +134,33 @@ wss.on('connection', ws => {
         const code = typeof msg.code === 'string' ? msg.code.toUpperCase().trim() : ''
         const room = rooms.get(code)
         const clientId = typeof msg.clientId === 'string' && /^[a-zA-Z0-9-]{16,64}$/.test(msg.clientId) ? msg.clientId : ''
+        const requestedSeatToken = typeof msg.seatToken === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(msg.seatToken) ? msg.seatToken : ''
         if (!room || room.host.readyState !== WebSocket.OPEN) { send(ws, { type: 'error', code: 'room-ended', message: '房間不存在或房主已離開' }); return }
         if (clientId && room.banned.has(clientId)) { send(ws, { type: 'error', code: 'room-ended', message: '房主已將你移出此房間，無法重新加入。' }); return }
         // 23 項：同一 clientId 重連必須回到原席位，不可被分到第一個空席；
         // 若原席位的舊連線還在（例如 RTC 斷線但訊號連線尚未關閉），先關掉
         // 舊連線再由新連線接手，避免同一席位出現兩條連線。closeRoom 已
         // 防呆：舊連線的關閉事件不會刪掉新連線的席位。
-        let peerId = ''
-        let reconnected = false
-        if (clientId && room.members.has(clientId)) {
-          peerId = room.members.get(clientId)
-          const previous = room.guests.get(peerId)
-          if (previous && previous !== ws) { room.guests.delete(peerId); clients.delete(previous); previous.close() }
-          reconnected = true
-        } else {
-          if (room.started) { send(ws, { type: 'error', code: 'room-started', message: '戰局已開始，無法加入此房間。請請房主建立新房間。' }); return }
-          if (room.guests.size >= room.capacity - 1) { send(ws, { type: 'error', code: 'room-full', message: '房間已滿，無法加入' }); return }
-          let seat = 1
-          while (room.guests.has(`p${seat}`)) seat++
-          peerId = `p${seat}`
+        if (requestedSeatToken && room.bannedTokens.has(requestedSeatToken)) { send(ws, { type: 'error', code: 'room-ended', message: '房主已封鎖這張房間席位憑證，無法重新加入。' }); return }
+        let peerId = requestedSeatToken ? room.seats.get(requestedSeatToken) || '' : ''
+        if (room.joinLocked && !peerId) { send(ws, { type: 'error', code: 'room-join-locked', message: '房間已停止接受新席位；重新加入需要有效的房間席位憑證。' }); return }
+        if (room.started && !peerId) { send(ws, { type: 'error', code: 'room-started', message: '戰局已開始，缺少有效的房間席位憑證，無法加入。' }); return }
+        const occupied = new Set(room.guests.keys())
+        if (peerId && occupied.has(peerId)) { send(ws, { type: 'error', message: '這張房間席位憑證目前已連線。' }); return }
+        if (!peerId) {
+          const reserved = new Set(room.seats.values())
+          for (let seat = 1; seat < room.capacity; seat++) {
+            const candidate = `p${seat}`
+            if (!occupied.has(candidate) && !reserved.has(candidate)) { peerId = candidate; break }
+          }
+          if (!peerId) { send(ws, { type: 'error', code: 'room-full', message: '房間已滿或可用席位已保留，無法加入' }); return }
         }
+        const seatToken = requestedSeatToken && room.seats.has(requestedSeatToken) ? requestedSeatToken : randomUUID()
+        if (!room.seats.has(seatToken)) room.seats.set(seatToken, peerId)
         const seat = Number(peerId.slice(1))
         room.guests.set(peerId, ws)
-        if (clientId) room.members.set(clientId, peerId)
-        clients.set(ws, { code, role: 'guest', peerId, clientId })
-        send(ws, { type: 'joined', code, peerId, capacity: room.capacity, ...(reconnected ? { reconnected: true } : {}) })
+        clients.set(ws, { code, role: 'guest', peerId, clientId, seatToken })
+        send(ws, { type: 'joined', code, peerId, capacity: room.capacity, seatToken, ...(requestedSeatToken ? { reconnected: true } : {}) })
         send(room.host, { type: 'peer-joined', peerId, team: seat })
       } else if (msg.type === 'lock-room') {
         const state = clients.get(ws)
@@ -182,7 +184,9 @@ wss.on('connection', ws => {
         const guest = room?.guests.get(peerId)
         const guestState = guest && clients.get(guest)
         if (room && !room.started && guest && guestState) {
-          if (guestState.clientId) { room.banned.add(guestState.clientId); room.members.delete(guestState.clientId) }
+          room.joinLocked = true
+          if (guestState.seatToken) room.bannedTokens.add(guestState.seatToken)
+          if (guestState.clientId) room.banned.add(guestState.clientId)
           send(guest, { type: 'error', message: '房主已將你移出此房間，無法重新加入。' })
           room.guests.delete(peerId)
           clients.delete(guest)

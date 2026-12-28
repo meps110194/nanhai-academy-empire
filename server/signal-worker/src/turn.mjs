@@ -48,7 +48,7 @@ export async function turnCredentials(request, env, fetchImpl = fetch) {
         authorization: `Bearer ${env.TURN_KEY_API_TOKEN}`,
         'content-type': 'application/json'
       },
-      body: JSON.stringify({ ttl: 86_400, customIdentifier: 'nanhai-v2-p2p' })
+      body: JSON.stringify({ ttl: 21_600, customIdentifier: 'nanhai-v2-p2p' })
     })
     if (!response.ok) {
       return Response.json({ error: 'TURN relay credentials are temporarily unavailable' }, { status: 502, headers })

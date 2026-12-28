@@ -7,6 +7,9 @@ export const ACTIVE_GAME_ART_ASSETS = [
   'nanhai-house-damaged-medium-v1.webp',
   'nanhai-barracks-damaged-medium-v1.webp',
   'nanhai-stable-damaged-medium-v1.webp',
+  'nanhai-forge-damaged-medium-v1.webp',
+  'nanhai-range-damaged-medium-v1.webp',
+  'nanhai-tower-damaged-medium-v1.webp',
   'nanhai-building-atlas-industrial-v1.webp',
   'nanhai-building-atlas-modern-v1.webp',
   'nanhai-building-atlas-renewable-v1.webp',
@@ -163,6 +166,9 @@ export const BUILDING_DAMAGE_ART = {
   house: 'nanhai-house-damaged-medium-v1.webp',
   barracks: 'nanhai-barracks-damaged-medium-v1.webp',
   stable: 'nanhai-stable-damaged-medium-v1.webp',
+  forge: 'nanhai-forge-damaged-medium-v1.webp',
+  range: 'nanhai-range-damaged-medium-v1.webp',
+  tower: 'nanhai-tower-damaged-medium-v1.webp',
 } satisfies Partial<Record<BuildingType, string>>
 
 /** Wall and gate sprites are raster artwork rotated to match connected fortification lines. */
@@ -228,6 +234,9 @@ const DEFERRED_GAME_ART_FILES=new Set([
   'nanhai-house-damaged-medium-v1.webp',
   'nanhai-barracks-damaged-medium-v1.webp',
   'nanhai-stable-damaged-medium-v1.webp',
+  'nanhai-forge-damaged-medium-v1.webp',
+  'nanhai-range-damaged-medium-v1.webp',
+  'nanhai-tower-damaged-medium-v1.webp',
   'nanhai-building-atlas-industrial-v1.webp',
   'nanhai-building-atlas-modern-v1.webp',
   'nanhai-building-atlas-renewable-v1.webp',
@@ -280,6 +289,26 @@ const LAZY_UNIT_ART_FILES=new Set([
   'nanhai-sea-air-topdown-v2.webp',
   'nanhai-sea-early-topdown-v2.webp',
 ])
+const ERA_WORLD_ART_FILES=new Set([
+  'nanhai-building-atlas-industrial-v1.webp',
+  'nanhai-building-atlas-modern-v1.webp',
+  'nanhai-building-atlas-renewable-v1.webp',
+  'nanhai-house-industrial-v1.webp',
+  'nanhai-house-modern-v1.webp',
+  'nanhai-house-renewable-v1.webp',
+])
+const SEASONAL_WORLD_ART_FILES=new Set([
+  'nanhai-christmas-world-atlas-v1.webp',
+])
+const ERA_WORLD_ART_FILES_BY_ERA:Readonly<Record<1|2|3,readonly string[]>>={
+  1:['nanhai-building-atlas-industrial-v1.webp','nanhai-house-industrial-v1.webp'],
+  2:['nanhai-building-atlas-modern-v1.webp','nanhai-house-modern-v1.webp'],
+  3:['nanhai-building-atlas-renewable-v1.webp','nanhai-house-renewable-v1.webp'],
+}
+export function selectEraWorldArtFiles(eras:readonly number[]):string[]{
+  const selected=new Set(eras.filter((era):era is 1|2|3=>era===1||era===2||era===3))
+  return [...selected].flatMap(era=>ERA_WORLD_ART_FILES_BY_ERA[era])
+}
 
 /** The first battlefield frame depends on these shared images. */
 const OPENING_CORE_GAME_ART_FILES=new Set([
@@ -291,7 +320,7 @@ const OPENING_CORE_GAME_ART_FILES=new Set([
 export const OPENING_CORE_GAME_ART_URLS=ACTIVE_GAME_ART_URLS.filter(url=>OPENING_CORE_GAME_ART_FILES.has(url.split('/').pop()??''))
 
 /** Shared images that can finish loading after the first battlefield frame. */
-function isBackgroundGameArt(file:string){return !file.includes('nanhai-faction-portraits-v2')&&!OPENING_CORE_GAME_ART_FILES.has(file)&&!isDeferredGameArt(file)&&!isLazyUnitArt(file)}
+function isBackgroundGameArt(file:string){return !OPENING_CORE_GAME_ART_FILES.has(file)&&!isDeferredGameArt(file)&&!isLazyUnitArt(file)&&!isNuclearGameArt(file)&&!ERA_WORLD_ART_FILES.has(file)&&!SEASONAL_WORLD_ART_FILES.has(file)}
 export const CORE_GAME_ART_ASSETS = ACTIVE_GAME_ART_ASSETS.filter(asset=>isBackgroundGameArt(asset))
 export const CORE_GAME_ART_URLS = ACTIVE_GAME_ART_URLS.filter(url=>isBackgroundGameArt(url.split('/').pop()??''))
 
