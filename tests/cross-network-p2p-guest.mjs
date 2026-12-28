@@ -94,7 +94,7 @@ try {
     }))
     if (networkProfile === 'udp-blocked' && /無法建立 WebRTC 直連/.test(details.status || '')) {
       assert.ok(details.peers.length > 0, 'UDP-blocked test did not create a WebRTC peer')
-      assert.match(details.status, /此版本未設定 TURN 中繼/, 'UDP-blocked UI should explain that TURN relay is unavailable')
+      assert.match(details.status, /TURN 中繼(憑證已載入|未設定)/, 'UDP-blocked UI should explain whether TURN credentials were loaded')
       console.log(`UDP-BLOCKED P2P EXPECTED FAILURE PASS：signaling stayed available over TCP, no P2P lobby formed, player was shown the no-TURN network error; ${JSON.stringify(details)}`)
       return false
     }
@@ -142,7 +142,7 @@ try {
       assert.ok(failure.peerCount > 0, `UDP-blocked test did not create a WebRTC peer: ${JSON.stringify(failure)}`)
       assert.equal(failure.openGameChannels, 0, `UDP-blocked guest unexpectedly opened a game DataChannel: ${JSON.stringify(failure)}`)
       assert.match(failure.status, /無法建立 WebRTC 直連/, `UDP-blocked UI should explain the direct-connection failure: ${JSON.stringify(failure)}`)
-      assert.match(failure.status, /此版本未設定 TURN 中繼/, `UDP-blocked UI should explain that no TURN relay is configured: ${JSON.stringify(failure)}`)
+      assert.match(failure.status, /TURN 中繼(憑證已載入|未設定)/, `UDP-blocked UI should explain the current TURN relay state: ${JSON.stringify(failure)}`)
       console.log('UDP-BLOCKED P2P EXPECTED FAILURE PASS：signaling stayed available over TCP, no P2P lobby formed, and the player was shown the no-TURN network error')
     }
   } else {

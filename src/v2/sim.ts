@@ -4176,14 +4176,22 @@ export class RTSGame {
     // from their destination before the A* navigator can do its work.
     const armyFleet=transports.filter(unit=>unit.aiArmyTransport).sort((a,b)=>a.id-b.id)
     const fleetLane=armyFleet.findIndex(unit=>unit.id===ship.id)
+    const stalledRoute=this.movementRetryAt.get(ship.id)
+    const retryStalledWaypoint=Boolean(ship.target&&stalledRoute&&this.tick>=stalledRoute.tick)
+    if(retryStalledWaypoint){ship.target=null;this.movementRetryAt.delete(ship.id)}
     const routePoint=(destination:Point)=>{
-      if(hasSafeSeaCorridor(this.mapId,ship,destination,transportMargin))return destination
-      if(armyFleet.length<2)return D(ship,center)<=220?destination:center
+      if(retryStalledWaypoint||hasSafeSeaCorridor(this.mapId,ship,destination,transportMargin))return destination
+      const safePoint=(point:Point)=>!isLandAt(this.mapId,point.x,point.y)&&coastDistance(this.mapId,point.x,point.y)>=Math.max(170,transportMargin)
+      if(armyFleet.length<2)return D(ship,center)<=220||!safePoint(center)||!hasSafeSeaCorridor(this.mapId,ship,center,transportMargin)?destination:center
       const dx=center.x-ship.x,dy=center.y-ship.y,length=Math.hypot(dx,dy)||1,side=fleetLane===0?-1:1
       const detour={x:center.x-dy/length*side*190,y:center.y+dx/length*side*190}
-      const safeDetour=!isLandAt(this.mapId,detour.x,detour.y)&&coastDistance(this.mapId,detour.x,detour.y)>=170
-      const waypoint=safeDetour?detour:center
-      return D(ship,waypoint)<=110?destination:waypoint
+      const safeDetour=safePoint(detour)&&hasSafeSeaCorridor(this.mapId,ship,detour,transportMargin)
+      const safeCenter=safePoint(center)&&hasSafeSeaCorridor(this.mapId,ship,center,transportMargin)
+      const waypoint=safeDetour?detour:safeCenter?center:null
+      // A clear destination is useless if the straight leg to an invented
+      // fleet waypoint crosses an island. In that case let move() plan the
+      // complete sea route to the actual landing approach.
+      return !waypoint||D(ship,waypoint)<=110?destination:waypoint
     }
     const nearestIsland=(point:Point)=>MAPS.isles.islands.map((island,index)=>({index,distance:Math.abs(Math.hypot((point.x-island.x)/island.rx,(point.y-island.y)/island.ry)-1)})).sort((a,b)=>a.distance-b.distance)[0]?.index
     const islandRouteDistance=(point:Point)=>{const island=MAPS.isles.islands[nearestIsland(point)??0];return Math.abs(Math.hypot((point.x-island.x)/island.rx,(point.y-island.y)/island.ry)-1)}

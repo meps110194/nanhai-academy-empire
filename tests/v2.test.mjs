@@ -2509,6 +2509,31 @@ test('群島運輸船近岸脫困點必須在海上且有安全直航',()=>{
   assert.ok(coastDistance('isles',detour.x,detour.y)>=60,'脫困點需離開運輸船的最低岸距')
 })
 
+test('群島軍運船中途航點失敗後會改走真正登陸航點',()=>{
+  const g=new RTSGame('jianguo','guoyu',true,4,[1],[0,1,2,3],'isles','standard')
+  g.era[1]=3
+  g.time=1000
+  g.tick=20_000
+  const ship=g.spawnUnit(1,'transport',WORLD.width/2+180,WORLD.height/2-180)
+  ship.aiArmyTransport=true
+  const passenger=g.spawnUnit(1,'infantry',ship.x,ship.y)
+  passenger.embarkedOn=ship.id
+  const failedWaypoint={x:ship.x+190,y:ship.y-190}
+  ship.target=failedWaypoint
+  g.movementRetryAt.set(ship.id,{goal:{...failedWaypoint},tick:g.tick-20})
+  const target=g.buildings.find(building=>building.team===0&&building.type==='hq')
+  assert.ok(target)
+
+  g.aiTransportAssault(1,target,ship.id)
+
+  assert.ok(ship.target,'過期失敗航點應被替換成新的登陸航點')
+  assert.notDeepEqual(ship.target,failedWaypoint,'不能無限重試已失敗的船隊中途點')
+  assert.equal(isLandAt('isles',ship.target.x,ship.target.y),false,'重新指定的航點必須在海上')
+  const nearestIsland=MAPS.isles.islands.map((island,index)=>({index,distance:Math.abs(Math.hypot((ship.target.x-island.x)/island.rx,(ship.target.y-island.y)/island.ry)-1)})).sort((a,b)=>a.distance-b.distance)[0]
+  assert.equal(nearestIsland?.index,0,'失敗中途航點應改成敵方主城所在島的外海航點')
+  assert.equal(g.movementRetryAt.has(ship.id),false,'重新規劃前需清除舊航點的重試鎖')
+})
+
 test('群島四方 AI 僅剩一艘閒置運輸船時會接手軍用登陸任務',()=>{
   const g=new RTSGame('jianguo','guoyu',true,4,[2],[0,1,2,3],'isles','standard')
   g.era[2]=1

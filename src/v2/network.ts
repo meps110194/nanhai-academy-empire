@@ -103,6 +103,7 @@ export class V2Multiplayer {
   seatNickname = ''
   private admittedPeerIds = new Set<string>()
   private lastSignalError = ''
+  private turnRelayAvailable = false
   private signalHeartbeat: ReturnType<typeof setInterval> | null = null
   private authorityChannel: RTCDataChannel | null = null
   private authoritySocketTransport = false
@@ -437,6 +438,7 @@ export class V2Multiplayer {
   private async preparePeerIceServers() {
     const base = rtcConfiguration()
     this.p2pIceServers = base.iceServers || []
+    this.turnRelayAvailable = false
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), 3500)
     let hasTurnRelay = false
@@ -453,6 +455,7 @@ export class V2Multiplayer {
       }
       const iceServers = resolveRtcConfiguration(JSON.stringify(data.iceServers)).iceServers || []
       hasTurnRelay = iceServers.some(server => (typeof server.urls === 'string' ? [server.urls] : server.urls || []).some(url => /^turns?:/i.test(url)))
+      this.turnRelayAvailable = hasTurnRelay
       if (hasTurnRelay) this.p2pIceServers = [...iceServers, ...(base.iceServers || [])]
       else if (base.iceTransportPolicy === 'relay') throw new Error('目前網路需要 TURN 中繼，但服務回傳的設定不含 TURN 伺服器。')
     } catch (error) {
@@ -892,7 +895,7 @@ export class V2Multiplayer {
     if(peer.closing||peer.restartTimer||this.peers.get(peerId)!==peer)return
     if(peer.restartAttempts>=2){
       this.closePeer(peerId)
-      if(!this.intentionalClose){this.onPeerLeft(peerId);this.onDisconnect(peerId);this.onStatus(`玩家 ${peerId} 無法建立 WebRTC 直連：重試後仍失敗，網路可能限制 UDP/NAT 穿透；此版本未設定 TURN 中繼。空席交由 AI 接手。`);this.emitConnectionState('timed-out', `玩家 ${peerId} 重連逾時，空席已由 AI 接手。`, peerId)}
+      if(!this.intentionalClose){this.onPeerLeft(peerId);this.onDisconnect(peerId);const relayHint=this.turnRelayAvailable?'TURN 中繼憑證已載入；請檢查網路是否封鎖 TURN 連接埠。':'目前未設定 TURN 中繼；此網路可能需要 TURN 才能連線。';this.onStatus(`玩家 ${peerId} 無法建立 WebRTC 直連：重試後仍失敗。${relayHint}空席交由 AI 接手。`);this.emitConnectionState('timed-out', `玩家 ${peerId} 重連逾時，空席已由 AI 接手。`, peerId)}
       return
     }
     peer.restartAttempts++

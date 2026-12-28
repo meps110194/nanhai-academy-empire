@@ -5468,3 +5468,12 @@
 
 - Pages run `52284628190` 成功部署 SHA `e561fd7972a85a4b30707a6dfa276908acad32cc`；exact-SHA run `52284752332` 失敗：547 通過、1 失敗（#457 四方 AI 混戰）。植樹場、轟炸機改派、音效上限及「近岸脫困點不得落陸」新回歸均通過；E2E、Worker、平衡矩陣及公開資產後續步驟因唯一測試失敗被略過。
 - 航點落陸缺陷已消失，但新快照顯示 team 0 與 team 3 仍有約 40–43 名陸軍／載兵運輸船未形成主城攻擊。team 0 船 id 1188 載 4 名兵，x887/y454，目標 x1101/y473、重試 tick 12008；team 3 船 id 1012 載 4 名兵，x1888/y924、目的區 0，舊深水重試 goal x2123/y1240。群島長局仍未解，需繼續追蹤船隊目前航向、未卸載與目標切換；不可把本輪四個使用者需求測例通過等同全流程完成。
+
+## 2026-12-28 後續修正（未發布、未驗證）
+
+- 遊戲影格防護擴大到整個 frame：目前 render 有 catch，但 `game.update()`、戰況事件處理或 HUD 例外仍可能讓 RAF 永久停止。新 wrapper 發生單次例外後保留 RAF 並讓後續影格嘗試復原；連續三幀失敗才暫停模擬，保留畫面／HUD／控制面板並提示重新整理；新局、載入存檔或重播會解除保護。尚未執行測試或實機重現。
+- 群島 AI 船隊的中心／分流中途點現在必須是開水、達運輸船淨距，且船到點的整段海域走廊可航；過期失敗的中途航點會清除，改走真正登陸航點。新增相應回歸候選，尚未執行。這針對 #457 快照中船隻停在中途航點的狀態；四方長局仍未重跑，不能宣稱已解。
+- 多人重連失敗訊息不再無條件聲稱「此版本未設定 TURN」；依加入前短效憑證是否載入，分別指出 TURN 未設定或可能被網路／連接埠封鎖。直接 ICE 仍保留，避免把所有網路都強制依賴 relay。
+- Cloudflare 實際狀態：Worker `/turn-credentials` HTTP 503，沒有 TURN secrets；目前 Wrangler OAuth scopes 不含 Realtime Admin，且環境沒有 Cloudflare API token。建立 TURN key 需要 Realtime Admin；Cloudflare 公開價格說明指出獨立 TURN 流量按出站 GB 計費。程式可修和 UI 可診斷，但 relay-only／跨 NAT 實際連線仍需有權限的帳號 owner 建立 key 並安全寫入 Worker secret。
+- `npm run build` 通過，產生 Vite Pages artifact（主要 JS 約 741 KB，保留既有 500 KB chunk 提醒）；單元測試、Playwright、Worker、跨網 relay 與四方群島長局尚未執行。這是本機建置證據，不代表功能驗收。
+- 本批修正已整合至待發布候選；下一步依授權發布，再對精確部署 SHA 做統一驗收。#457 群島長局與 TURN relay 必須列入驗收。
