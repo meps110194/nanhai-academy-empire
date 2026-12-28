@@ -2639,6 +2639,8 @@ test('四方 AI 混戰能在三張地圖完成主城殲滅勝利',()=>{
       forces:[0,1,2,3].map(team=>({
         team,
         wallet:g.wallets[team],
+        population:{current:g.population(team),cap:g.populationCap(team)},
+        buildings:Object.fromEntries([...new Set(g.buildings.filter(building=>building.team===team).map(building=>building.type))].map(type=>[type,g.buildings.filter(building=>building.team===team&&building.type===type&&building.hp>0).length])),
         docks:g.buildings.filter(building=>building.team===team&&building.type==='dock').map(building=>({id:building.id,hp:building.hp,progress:building.progress,queue:building.queue.map(item=>({type:item.type,remaining:item.remaining}))})),
         workers:g.units.filter(unit=>unit.team===team&&unit.type==='worker'&&unit.hp>0).map(unit=>({region:landRegionAt(map,unit.x,unit.y),harvestId:unit.harvestId,buildingId:unit.buildingId,embarkedOn:unit.embarkedOn})),
         landByRegion:MAPS[map].islands.map((_,region)=>{const units=g.units.filter(unit=>unit.team===team&&UNIT[unit.type].domain==='land'&&unit.type!=='worker'&&unit.hp>0&&landRegionAt(map,unit.x,unit.y)===region);return{region,count:units.length,types:Object.fromEntries([...new Set(units.map(unit=>unit.type))].map(type=>[type,units.filter(unit=>unit.type===type).length])),targets:Object.fromEntries([...new Set(units.map(unit=>unit.targetId===null?'none':`id-${unit.targetId}`))].map(target=>[target,units.filter(unit=>(unit.targetId===null?'none':`id-${unit.targetId}`)===target).length]))}}).filter(group=>group.count),
@@ -2695,6 +2697,24 @@ test('群島 AI 的第二艘軍用運輸船優先於新能源空軍預算',()=>{
   g.train=function(type,team=0){if(type==='transport'&&team===1)requested=true;return false}
   g.aiTurn(1)
   assert.equal(requested,true,'購買第二艘運輸船時不應被後期空軍的未來預算阻擋')
+})
+
+test('群島 AI 為軍用運輸船預留人口名額',()=>{
+  const g=new RTSGame('jianguo','guoyu',true,2,[1],undefined,'isles','standard')
+  g.era[1]=3
+  g.time=1000
+  g.aiTeams=[1]
+  for(const ship of g.units.filter(unit=>unit.team===1&&unit.type==='transport'))ship.hp=0
+  const hq=g.buildings.find(building=>building.team===1&&building.type==='hq')
+  assert.ok(hq)
+  const dock=g.spawnBuilding(1,'dock',hq.x+230,hq.y,true)
+  while(g.units.filter(unit=>unit.team===1&&unit.type==='worker').length<6)g.spawnUnit(1,'worker',hq.x,hq.y)
+  while(g.population(1)<g.populationCap(1)-UNIT.transport.pop)g.spawnUnit(1,'infantry',hq.x+70,hq.y+70)
+  g.wallets[1]={food:3000,wood:3000,stone:3000,metal:3000,fuel:3000}
+
+  g.aiTurn(1)
+
+  assert.ok(dock.queue.some(item=>item.type==='transport'),'非運輸兵種不能吃掉重建群島登陸船所需的人口名額')
 })
 
 test('群島 AI 失去運輸船且木材不足時會先補回採集工人',()=>{

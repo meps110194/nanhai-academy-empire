@@ -3592,10 +3592,11 @@ export class RTSGame {
       const queuedB2s=this.buildings.filter(building=>building.team===team).reduce((sum,building)=>sum+building.queue.filter(item=>item.type==='b2').length,0)
       const b2Count=this.units.filter(unit=>unit.team===team&&unit.type==='b2').length+queuedB2s
       const nuclearB2Reserve=purchasingUnit!=='b2'&&this.nuclearEraEnabled&&this.era[team]>=4&&this.hasTech(team,'strategic-nuclear-weapons')&&b2Count<AI_NUCLEAR_B2_FLEET_TARGET?UNIT.b2.pop:0
+      const armyTransportPopulationReserve=purchasingUnit!=='transport'&&!emergencyWorkerRecovery&&this.aiNeedsArmyTransport(team)?UNIT.transport.pop:0
       // Keep one B-2 slot open even when urgent nuclear defense spends pop.
       // A B-2 purchase itself consumes that slot. Nuclear-priority purchases
       // may still use the giant-mech reserve, but cannot crowd out the fleet.
-      if(populationCost>0&&this.population(team)+queuedPopulation+populationCost+(priorityNuclear?0:nuclearMechReserve)+nuclearB2Reserve>this.populationCap(team))return false
+      if(populationCost>0&&this.population(team)+queuedPopulation+populationCost+(priorityNuclear?0:nuclearMechReserve)+nuclearB2Reserve+armyTransportPopulationReserve>this.populationCap(team))return false
       const nextEra=this.era[team]+1
       const reserve=nextEra<=this.maxEra&&!emergencyNuclearDefense?{...ERA_COST[nextEra]}:empty()
       if(priorityFuelProduction&&this.nuclearEraEnabled&&this.era[team]===3)reserve.fuel=0
