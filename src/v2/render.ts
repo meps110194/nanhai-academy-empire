@@ -151,7 +151,7 @@ export class Renderer {
   private fogMemoryCtx!:CanvasRenderingContext2D
   private rememberedResources=new Map<Team,Map<number,number>>()
   private rememberedBuildings=new Map<Team,Map<number,{building:BuildingState;era:number}>>()
-  constructor(canvas:HTMLCanvasElement,deferArt=false){this.canvas=canvas;this.ctx=canvas.getContext('2d')!;if(!deferArt){this.loadArt();this.loadDeferredArt()}this.fogCanvas=document.createElement('canvas');this.fogCanvas.width=WORLD.width;this.fogCanvas.height=WORLD.height;this.fogCtx=this.fogCanvas.getContext('2d')!;this.fogVisibleCanvas=document.createElement('canvas');this.fogVisibleCanvas.width=WORLD.width;this.fogVisibleCanvas.height=WORLD.height;this.fogVisibleCtx=this.fogVisibleCanvas.getContext('2d')!;this.fogSeenCanvas=document.createElement('canvas');this.fogSeenCanvas.width=WORLD.width;this.fogSeenCanvas.height=WORLD.height;this.fogSeenCtx=this.fogSeenCanvas.getContext('2d')!;this.fogMemoryCanvas=document.createElement('canvas');this.fogMemoryCanvas.width=WORLD.width;this.fogMemoryCanvas.height=WORLD.height;this.fogMemoryCtx=this.fogMemoryCanvas.getContext('2d')!;this.resize();this.center(610,700)
+  constructor(canvas:HTMLCanvasElement,deferArt=false){this.canvas=canvas;this.ctx=canvas.getContext('2d')!;if(!deferArt){this.loadArt();this.loadDeferredArt()}this.fogCanvas=document.createElement('canvas');this.fogCanvas.width=Math.ceil(WORLD.width/2);this.fogCanvas.height=Math.ceil(WORLD.height/2);this.fogCtx=this.fogCanvas.getContext('2d')!;this.fogVisibleCanvas=document.createElement('canvas');this.fogVisibleCanvas.width=Math.ceil(WORLD.width/2);this.fogVisibleCanvas.height=Math.ceil(WORLD.height/2);this.fogVisibleCtx=this.fogVisibleCanvas.getContext('2d')!;this.fogSeenCanvas=document.createElement('canvas');this.fogSeenCanvas.width=Math.ceil(WORLD.width/2);this.fogSeenCanvas.height=Math.ceil(WORLD.height/2);this.fogSeenCtx=this.fogSeenCanvas.getContext('2d')!;this.fogMemoryCanvas=document.createElement('canvas');this.fogMemoryCanvas.width=Math.ceil(WORLD.width/2);this.fogMemoryCanvas.height=Math.ceil(WORLD.height/2);this.fogMemoryCtx=this.fogMemoryCanvas.getContext('2d')!;this.fogCtx.setTransform(.5,0,0,.5,0,0);this.fogVisibleCtx.setTransform(.5,0,0,.5,0,0);this.fogSeenCtx.setTransform(.5,0,0,.5,0,0);this.fogMemoryCtx.setTransform(.5,0,0,.5,0,0);this.resize();this.center(610,700)
     let seed=934752
     const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
     for(let i=0;i<260;i++){const x=rand()*WORLD.width,y=rand()*(WORLD.height-25),roll=rand(),kind=roll<.43?0:roll<.55?1:roll<.68?2:roll<.79?3:roll<.86?4:roll<.93?5:roll<.98?6:7;this.decorations.push({x,y,kind,size:8+rand()*5})}
@@ -754,6 +754,9 @@ export class Renderer {
     }else if(b.type==='farm'){
       c.fillStyle='#766343';c.fillRect(b.x-r,b.y-r*.42,r*2,r*1.1)
       for(let row=0;row<4;row++){c.strokeStyle=row%2?'#93a85e':'#b2a261';c.lineWidth=3;c.beginPath();c.moveTo(b.x-r*.8,b.y-r*.29+row*r*.23);c.lineTo(b.x+r*.8,b.y-r*.29+row*r*.23);c.stroke();for(let x=-.65;x<=.66;x+=.32){c.fillStyle='#8db36e';c.beginPath();c.arc(b.x+x*r,b.y-r*.33+row*r*.23,3,0,Math.PI*2);c.fill()}}
+    }else if(b.type==='plantation'){
+      c.fillStyle='#725b3e';c.beginPath();c.ellipse(b.x,b.y+r*.24,r*1.02,r*.58,0,0,Math.PI*2);c.fill()
+      for(let row=0;row<3;row++)for(let column=0;column<4;column++){const xx=b.x+(column-1.5)*r*.42+(row%2)*r*.12,yy=b.y+(row-1)*r*.38;c.fillStyle='#554531';c.fillRect(xx-2,yy+r*.1,4,r*.32);c.fillStyle=['#416447','#52784b','#63834d'][(row+column)%3];c.beginPath();c.arc(xx,yy,r*.22,0,Math.PI*2);c.fill();c.fillStyle='#90a866';c.beginPath();c.arc(xx-r*.06,yy-r*.06,r*.09,0,Math.PI*2);c.fill()}
     }else if(b.type==='outpost'){
       R(c,b.x-r*.76,b.y-r*.15,r*1.52,r*.7,3,'#725f42');R(c,b.x-r*.58,b.y-r*.48,r*.22,r*.42,2,'#987b4c');R(c,b.x+r*.36,b.y-r*.48,r*.22,r*.42,2,'#987b4c')
       polygon([[b.x-r*.73,b.y-r*.48],[b.x-r*.47,b.y-r*.8],[b.x-r*.21,b.y-r*.48]],col);polygon([[b.x+r*.21,b.y-r*.48],[b.x+r*.47,b.y-r*.8],[b.x+r*.73,b.y-r*.48]],col)
@@ -793,6 +796,8 @@ export class Renderer {
       c.fillStyle='#e7ddba';c.beginPath();c.moveTo(b.x,b.y-r*.48);c.lineTo(b.x+r*.07,b.y-r*.2);c.lineTo(b.x+r*.34,b.y-r*.12);c.lineTo(b.x+r*.34,b.y-r*.05);c.lineTo(b.x+r*.07,b.y-r*.1);c.lineTo(b.x,b.y+r*.06);c.lineTo(b.x-r*.07,b.y-r*.1);c.lineTo(b.x-r*.34,b.y-r*.05);c.lineTo(b.x-r*.34,b.y-r*.12);c.lineTo(b.x-r*.07,b.y-r*.2);c.closePath();c.fill()
     }else if(b.type==='farm'){
       for(let row=0;row<4;row++)for(let x=-.65;x<=.66;x+=.32){const xx=b.x+x*r,yy=b.y-r*.33+row*r*.23;beam(xx,yy+2,xx-2,yy-3,'#d9d08a',1.5);beam(xx,yy+2,xx+2,yy-4,'#e2d99b',1.5)}
+    }else if(b.type==='plantation'){
+      for(let row=0;row<3;row++)for(let column=0;column<4;column++){const xx=b.x+(column-1.5)*r*.42+(row%2)*r*.12,yy=b.y+(row-1)*r*.38;beam(xx,yy+r*.12,xx,yy+r*.38,'#d1b37a',1.5)}
     }else if(b.type==='outpost'){
       for(let i=-2;i<=2;i++)beam(b.x+i*r*.25,b.y-r*.33,b.x+i*r*.25,b.y+r*.36,'#c7a36a',1.5)
       beam(b.x-r*.75,b.y-r*.32,b.x+r*.75,b.y-r*.32,'#dec58e',2)
@@ -1371,14 +1376,14 @@ export class Renderer {
       c.restore()
     }
   }
-  private fog(game:RTSGame,team:Team){if(this.fogGame===game&&this.fogTick===game.tick&&this.fogTeam===team){this.ctx.drawImage(this.fogCanvas,0,0);this.ctx.drawImage(this.fogMemoryCanvas,0,0);return}if(this.fogGame!==game||this.fogTeam!==team){this.fogSeenCtx.clearRect(0,0,WORLD.width,WORLD.height);this.rememberedResources.delete(team);this.rememberedBuildings.delete(team)}const visible=this.fogVisibleCtx;visible.setTransform(1,0,0,1,0,0);visible.globalAlpha=1;visible.globalCompositeOperation='source-over';visible.clearRect(0,0,WORLD.width,WORLD.height)
+  private fog(game:RTSGame,team:Team){if(this.fogGame===game&&this.fogTick===game.tick&&this.fogTeam===team){this.ctx.drawImage(this.fogCanvas,0,0,WORLD.width,WORLD.height);this.ctx.drawImage(this.fogMemoryCanvas,0,0,WORLD.width,WORLD.height);return}if(this.fogGame!==game||this.fogTeam!==team){this.fogSeenCtx.clearRect(0,0,WORLD.width,WORLD.height);this.rememberedResources.delete(team);this.rememberedBuildings.delete(team)}const visible=this.fogVisibleCtx;visible.setTransform(.5,0,0,.5,0,0);visible.globalAlpha=1;visible.globalCompositeOperation='source-over';visible.clearRect(0,0,WORLD.width,WORLD.height)
     const reveal=(x:number,y:number,r:number)=>{const g=visible.createRadialGradient(x,y,r*.55,x,y,r);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.72,'rgba(255,255,255,.96)');g.addColorStop(1,'rgba(255,255,255,0)');visible.fillStyle=g;visible.beginPath();visible.arc(x,y,r,0,Math.PI*2);visible.fill()}
     for(const u of game.units)if(game.isAlly(u.team,team)&&u.embarkedOn===null)reveal(u.x,u.y,u.type==='aircraft'?480:UNIT[u.type].domain==='air'?360:u.type==='archer'?260:UNIT[u.type].domain==='sea'&&u.type!=='transport'?280:u.type==='worker'?190:220)
     for(const b of game.buildings)if(game.isAlly(b.team,team)&&b.progress>=1)reveal(b.x,b.y,b.type==='hq'?380:b.type==='outpost'?300:b.type==='tower'?260:160)
-    this.fogSeenCtx.globalCompositeOperation='source-over';this.fogSeenCtx.drawImage(this.fogVisibleCanvas,0,0)
-    const c=this.fogCtx;c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.clearRect(0,0,WORLD.width,WORLD.height);c.fillStyle='rgba(3,9,15,.78)';c.fillRect(0,0,WORLD.width,WORLD.height);c.globalCompositeOperation='destination-out';c.drawImage(this.fogVisibleCanvas,0,0);c.globalCompositeOperation='source-over'
-    const memory=this.fogMemoryCtx;memory.setTransform(1,0,0,1,0,0);memory.globalAlpha=1;memory.globalCompositeOperation='source-over';memory.clearRect(0,0,WORLD.width,WORLD.height);memory.fillStyle='rgba(139,148,140,.42)';memory.fillRect(0,0,WORLD.width,WORLD.height);memory.globalCompositeOperation='destination-in';memory.drawImage(this.fogSeenCanvas,0,0);memory.globalCompositeOperation='destination-out';memory.drawImage(this.fogVisibleCanvas,0,0);memory.globalCompositeOperation='source-over'
-    this.fogGame=game;this.fogTick=game.tick;this.fogTeam=team;this.ctx.drawImage(this.fogCanvas,0,0);this.ctx.drawImage(this.fogMemoryCanvas,0,0)
+    this.fogSeenCtx.globalCompositeOperation='source-over';this.fogSeenCtx.drawImage(this.fogVisibleCanvas,0,0,WORLD.width,WORLD.height)
+    const c=this.fogCtx;c.setTransform(.5,0,0,.5,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.clearRect(0,0,WORLD.width,WORLD.height);c.fillStyle='rgba(3,9,15,.78)';c.fillRect(0,0,WORLD.width,WORLD.height);c.globalCompositeOperation='destination-out';c.drawImage(this.fogVisibleCanvas,0,0,WORLD.width,WORLD.height);c.globalCompositeOperation='source-over'
+    const memory=this.fogMemoryCtx;memory.setTransform(.5,0,0,.5,0,0);memory.globalAlpha=1;memory.globalCompositeOperation='source-over';memory.clearRect(0,0,WORLD.width,WORLD.height);memory.fillStyle='rgba(139,148,140,.42)';memory.fillRect(0,0,WORLD.width,WORLD.height);memory.globalCompositeOperation='destination-in';memory.drawImage(this.fogSeenCanvas,0,0,WORLD.width,WORLD.height);memory.globalCompositeOperation='destination-out';memory.drawImage(this.fogVisibleCanvas,0,0,WORLD.width,WORLD.height);memory.globalCompositeOperation='source-over'
+    this.fogGame=game;this.fogTick=game.tick;this.fogTeam=team;this.ctx.drawImage(this.fogCanvas,0,0,WORLD.width,WORLD.height);this.ctx.drawImage(this.fogMemoryCanvas,0,0,WORLD.width,WORLD.height)
   }
   // v1.764（A-12）：牆／門 WebP 尚未解碼時的 Canvas 備援，與落成渲染同一
   // 幾何。舊預覽備援是每段一條細方塊（牆 36×14、門 46×14），低載入速度

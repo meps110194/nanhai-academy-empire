@@ -151,3 +151,9 @@ That recorded run verifies two physical devices using server-authoritative DataC
 - The signaling Worker now binds each first-join guest nickname and optional location to its issued room seat token. Reconnects retain the original nickname and location; a host cannot rename a registered guest, hide that registered seat as AI, or substitute a different host display name for the public invite name.
 - The host and every consented human seat must submit the same normalized result fingerprint over their own Worker-authenticated room connection. A host-only result is stored as a pending attestation and is not visible in `/matches`; the Worker writes history only when all required human seats agree. Guests submit after restoring their own final checkpoint. A disconnected participant can rejoin with its seat token and attest later; if a required seat never returns, the record remains unpublished.
 - Worker E2E candidate covers single-seat pending, unanimous result persistence, duplicate-round idempotence, conflicting overwrite, nickname impersonation, reconnect rename, and hiding a registered human as AI. This candidate has not been executed. It reduces host-only result forgery but is not cryptographic proof that every client ran an uncompromised simulation; public match history remains unverified until exact-SHA validation.
+
+## 2026-12-28 最新連線診斷
+
+- 公開 signaling Worker `/health` 回 HTTP 200，`{"ok":true,"sockets":0}`；服務有回應。
+- Cloudflare Worker `secret list` 為空；`/turn-credentials` 對 Pages Origin 回 HTTP 503 `TURN relay is not configured`。因此 STUN 直連成功的網路仍可使用 P2P，UDP 受限或嚴格 NAT 用戶目前無 TURN relay，不能建立可靠連線。
+- 要完成 TURN 修復，需 Cloudflare Realtime 帳號 owner 建立 API key id／API token，將兩者安全設為 signaling Worker secrets，再部署；驗收要包括異地 relay-only 雙端建房、加入與下指令。沒有憑證前，不能把多人連線列為已修復。

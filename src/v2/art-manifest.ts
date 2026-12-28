@@ -145,6 +145,7 @@ export const BUILDING_ATLAS_CELLS = {
   airfield: [2, 1],
   house: [3, 1],
   farm: [0, 2],
+  plantation: [0, 2],
   outpost: [1, 2],
   tower: [2, 2],
   windfarm: [3, 2],

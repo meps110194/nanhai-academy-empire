@@ -43,6 +43,7 @@ export class GameAudio {
   private musicNext = 0
   private combatMix = 0
   private soundVariation = 0
+  private activeVoices = 0
   private battleSamples = new Map<string,AudioBuffer>()
   private battleSamplesPromise:Promise<void>|null=null
   private movingEngineDomains=new Set<EngineDomain>()
@@ -142,7 +143,7 @@ export class GameAudio {
     }
   }
   private playSample(name:string,rate=1,level=.34,duration?:number){
-    if(!this.ctx||!this.output||this.muted)return false
+    if(!this.ctx||!this.output||this.muted||this.activeVoices>=32)return false
     const buffer=this.battleSamples.get(name)
     if(!buffer)return false
     const source=this.ctx.createBufferSource(),gain=this.ctx.createGain()
@@ -151,6 +152,7 @@ export class GameAudio {
     gain.gain.setValueAtTime(level,at)
     if(duration!==undefined){gain.gain.setValueAtTime(level,at+Math.max(0,duration-.18));gain.gain.exponentialRampToValueAtTime(.001,at+duration)}
     source.connect(gain);gain.connect(this.output)
+    this.activeVoices++;source.addEventListener('ended',()=>{this.activeVoices=Math.max(0,this.activeVoices-1)},{once:true})
     if(duration===undefined)source.start(at);else source.start(at,0,duration)
     return true
   }
@@ -260,21 +262,21 @@ export class GameAudio {
   get enabled() { return { music: this.musicEnabled, sfx: this.sfxEnabled } }
   toggleMute() { this.muted = !this.muted; if (this.output) this.output.gain.value = this.muted || !this.sfxEnabled ? 0 : 1.5 * this.sfxVolume; if (this.musicOutput) this.musicOutput.gain.value = this.muted || !this.musicEnabled ? 0 : this.musicVolume; if (this.musicElement) this.musicElement.volume = this.muted || !this.musicEnabled ? 0 : this.musicVolume; return this.muted }
   private tone(freq: number, duration: number, kind: OscillatorType, volume: number, delay = 0, fall = .05) {
-    if (!this.ctx || !this.output || this.muted) return
+    if (!this.ctx || !this.output || this.muted || this.activeVoices>=32) return
     const at = this.ctx.currentTime + delay
     const osc = this.ctx.createOscillator(), gain = this.ctx.createGain()
     osc.type = kind; osc.frequency.setValueAtTime(freq, at); osc.frequency.exponentialRampToValueAtTime(Math.max(45,freq * fall), at + duration)
     gain.gain.setValueAtTime(.001, at); gain.gain.exponentialRampToValueAtTime(volume, at + .012)
     gain.gain.exponentialRampToValueAtTime(.001, at + duration)
-    osc.connect(gain); gain.connect(this.output); osc.start(at); osc.stop(at + duration + .02)
+    osc.connect(gain); gain.connect(this.output); this.activeVoices++;osc.addEventListener('ended',()=>{this.activeVoices=Math.max(0,this.activeVoices-1)},{once:true});osc.start(at); osc.stop(at + duration + .02)
   }
   private impactNoise(duration:number,volume:number,center:number,delay=0){
-    if(!this.ctx||!this.output||this.muted)return
+    if(!this.ctx||!this.output||this.muted||this.activeVoices>=32)return
     const frames=Math.max(1,Math.ceil(this.ctx.sampleRate*duration)),buffer=this.ctx.createBuffer(1,frames,this.ctx.sampleRate),data=buffer.getChannelData(0)
     for(let i=0;i<frames;i++)data[i]=(Math.random()*2-1)*(1-i/frames)**2
     const source=this.ctx.createBufferSource(),filter=this.ctx.createBiquadFilter(),gain=this.ctx.createGain(),at=this.ctx.currentTime+delay
     source.buffer=buffer;filter.type='bandpass';filter.frequency.setValueAtTime(center,at);filter.Q.setValueAtTime(.8,at);gain.gain.setValueAtTime(volume,at);gain.gain.exponentialRampToValueAtTime(.001,at+duration)
-    source.connect(filter);filter.connect(gain);gain.connect(this.output);source.start(at);source.stop(at+duration+.01)
+    source.connect(filter);filter.connect(gain);gain.connect(this.output);this.activeVoices++;source.addEventListener('ended',()=>{this.activeVoices=Math.max(0,this.activeVoices-1)},{once:true});source.start(at);source.stop(at+duration+.01)
   }
   commandFeedback(mode:'move'|'attack-move'|'patrol'|'rally'='move'){
     if(!this.ctx||!this.output||this.muted)return

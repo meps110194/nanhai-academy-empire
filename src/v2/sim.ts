@@ -4,7 +4,7 @@ export type Resource = 'food' | 'wood' | 'stone' | 'metal' | 'fuel'
 export type Wallet = Record<Resource, number>
 export type Domain = 'land' | 'sea' | 'air'
 export type UnitType = 'worker' | 'priest' | 'infantry' | 'archer' | 'cavalry' | 'cannon' | 'transport' | 'gunboat' | 'fastboat' | 'warship' | 'destroyer' | 'armoredship' | 'carrier' | 'carrier-plane' | 'aircraft' | 'interceptor' | 'bomber' | 'b2' | 'aa-vehicle' | 'giant-mech'
-export type BuildingType = 'hq' | 'barracks' | 'range' | 'stable' | 'forge' | 'dock' | 'airfield' | 'house' | 'farm' | 'mine' | 'quarry' | 'church' | 'outpost' | 'tower' | 'windfarm' | 'shelter' | 'nuclear-plant' | 'mech-yard' | 'wall' | 'gate'
+export type BuildingType = 'hq' | 'barracks' | 'range' | 'stable' | 'forge' | 'dock' | 'airfield' | 'house' | 'farm' | 'plantation' | 'mine' | 'quarry' | 'church' | 'outpost' | 'tower' | 'windfarm' | 'shelter' | 'nuclear-plant' | 'mech-yard' | 'wall' | 'gate'
 export type Point = { x: number; y: number }
 export type AIDifficulty = 'easy' | 'standard' | 'hard'
 export type MapId = 'strait' | 'lowland' | 'isles'
@@ -215,7 +215,7 @@ export const FACTIONS: Record<Faction, { name: string; color: string; slogan: st
 }
 export const RESOURCE_NAMES: Record<Resource, string> = { food: '食物', wood: '木材', stone: '石材', metal: '金屬', fuel: '能源' }
 export const UNIT_NAMES: Record<UnitType, string> = { worker: '拓荒者', priest: '神父', infantry: '步兵', archer: '弓箭兵', cavalry: '騎兵', cannon: '野戰炮', transport: '運輸船', gunboat: '武裝帆船', fastboat: '魚雷艇', warship: '戰艦', destroyer: '防空驅逐艦', armoredship: '鐵甲戰艦', carrier: '航空母艦', 'carrier-plane': '艦載機', aircraft: '偵察機', interceptor: '截擊機', bomber: '轟炸機', b2: 'B-2 核轟炸機', 'aa-vehicle': '防空砲車', 'giant-mech': '巨神兵' }
-export const BUILDING_NAMES: Record<BuildingType, string> = { hq: '主城', barracks: '兵營', range: '靶場', stable: '馬廄', forge: '鑄造所', dock: '港口', airfield: '機場', house: '民居', farm: '農田', mine: '礦坑', quarry: '石礦', church: '教堂', outpost: '前哨', tower: '防禦塔', windfarm: '風力發電站', shelter: '防空洞', 'nuclear-plant': '核電廠', 'mech-yard': '機甲工坊', wall: '城牆', gate: '城門' }
+export const BUILDING_NAMES: Record<BuildingType, string> = { hq: '主城', barracks: '兵營', range: '靶場', stable: '馬廄', forge: '鑄造所', dock: '港口', airfield: '機場', house: '民居', farm: '農田', plantation: '植樹場', mine: '礦坑', quarry: '石礦', church: '教堂', outpost: '前哨', tower: '防禦塔', windfarm: '風力發電站', shelter: '防空洞', 'nuclear-plant': '核電廠', 'mech-yard': '機甲工坊', wall: '城牆', gate: '城門' }
 const empty = (): Wallet => ({ food: 0, wood: 0, stone: 0, metal: 0, fuel: 0 })
 const cost = (data: Partial<Wallet>): Wallet => ({ ...empty(), ...data })
 const NUCLEAR_BOMB_COST = cost({ metal: 320, fuel: 360 })
@@ -279,6 +279,7 @@ export const BUILDING: Record<BuildingType, { era: number; cost: Wallet; hp: num
   airfield: { era: 3, cost: cost({ wood: 220, stone: 120, metal: 180 }), hp: 430, radius: 45, buildTime: 15 },
   house: { era: 0, cost: cost({ wood: 75 }), hp: 200, radius: 29, buildTime: 5 },
   farm: { era: 0, cost: cost({ wood: 95 }), hp: 250, radius: 32, buildTime: 7 },
+  plantation: { era: 1, cost: cost({ wood: 120, stone: 35 }), hp: 280, radius: 34, buildTime: 9 },
   mine: { era: 0, cost: cost({ wood: 150, stone: 80, metal: 35 }), hp: 340, radius: 35, buildTime: 12 },
   quarry: { era: 0, cost: cost({ wood: 110, stone: 65 }), hp: 330, radius: 35, buildTime: 10 },
   church: { era: 0, cost: cost({ wood: 190, stone: 140 }), hp: 420, radius: 39, buildTime: 13 },
@@ -1424,6 +1425,7 @@ export class RTSGame {
     const building: BuildingState = { id: this.id++, type, team, x, y, hp, maxHp: hp, progress: ready ? 1 : 0, queue: [] }
     this.buildings.push(building)
     if(type==='farm')this.nodes.push({id:this.id++,type:'food',x,y,amount:500,maxAmount:900,regrowthRate:20,sourceBuildingId:building.id})
+    if(type==='plantation')this.nodes.push({id:this.id++,type:'wood',x,y,amount:650,maxAmount:1600,regrowthRate:26,sourceBuildingId:building.id})
     if(type==='mine')this.nodes.push({id:this.id++,type:'metal',x,y,amount:280,maxAmount:900,regrowthRate:3.4,sourceBuildingId:building.id})
     if(type==='quarry')this.nodes.push({id:this.id++,type:'stone',x,y,amount:260,maxAmount:900,regrowthRate:2.2,sourceBuildingId:building.id})
     return building
@@ -1708,6 +1710,9 @@ export class RTSGame {
       // v1.788（20 項）：玩家直接對返艦中的艦載機下令時，取消返艦，
       // 改以出擊狀態執行新命令；續航照常走，到時仍會返艦。
       if(u.type==='carrier-plane'&&u.carrierState==='returning'){u.carrierState='sortie';delete u.airHoldPoint}
+      // 固定翼返航／整補途中仍可接受玩家改派。重設一段短續航緩衝，
+      // 讓新命令確實執行；緩衝耗盡後仍會照常返航，不會永久免除續航。
+      if(u.type==='bomber'&&u.airReturning){u.airReturning=false;delete u.airServiceRemaining;u.airFlightRemaining=Math.max(u.airFlightRemaining??0,D(u,{x,y})/Math.max(1,this.movementSpeed(u))+12)}
       u.boardTargetId=null
       if(u.type!=='worker'&&u.type!=='transport')u.behavior=mode==='patrol'?'patrol':mode==='guard'?'defense':'attack'
       const attackTarget=target&&('queue'in target||this.canAttackUnit(u.type,target.type))?target:undefined

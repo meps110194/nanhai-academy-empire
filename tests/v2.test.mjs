@@ -273,6 +273,17 @@ test('剛生產的轟炸機待命後仍可接受移動命令並抵達目的地',
   assert.ok(reached,'轟炸機應依命令飛抵目的地，而不是一直繞圈')
 })
 
+test('轟炸機返航整補途中接受新命令並短暫恢復出擊',()=>{
+  const game=new RTSGame('jianguo','guoyu',false,2,[],undefined,'lowland','easy',true)
+  const bomber=game.spawnUnit(0,'bomber',900,800)
+  bomber.airReturning=true;bomber.airServiceRemaining=4;bomber.airFlightRemaining=-3
+  assert.equal(game.command(1450,620,0,[bomber.id]),true)
+  assert.equal(bomber.airReturning,false,'玩家新命令應取消轟炸機返航狀態')
+  assert.equal(bomber.airServiceRemaining,undefined,'玩家新命令應停止機場整補')
+  assert.deepEqual(bomber.target,{x:1450,y:620},'轟炸機應執行新航點')
+  assert.ok(bomber.airFlightRemaining>0,'新命令應給足短暫出擊續航，之後仍會再次返航')
+})
+
 test('固定翼飛機進入射程後仍持續飛行並攻擊',()=>{
   const game=new RTSGame('jianguo','guoyu',false,2,[],undefined,'lowland','easy',true)
   const target=game.spawnBuilding(1,'barracks',1450,1000,true),plane=game.spawnUnit(0,'aircraft',1300,1000)
@@ -441,6 +452,23 @@ test('群島自然資源與農田／礦坑／石礦輸出使用各自的再生�
   for(const node of sourceNodes)node.amount=100
   for(let tick=0;tick<10;tick++)game.update(.1)
   assert.deepEqual(sourceNodes.map(node=>Number(node.amount.toFixed(6))),[120,103.4,102.2],'building output nodes must use only their building-specific regrowth rate')
+})
+
+test('植樹場會建立可採集且持續再生的木材林',()=>{
+  const game=new RTSGame('jianguo','guoyu',false)
+  const hq=game.buildings.find(building=>building.type==='hq'&&building.team===0)
+  const plantation=game.spawnBuilding(0,'plantation',hq.x+150,hq.y+60,true)
+  const trees=game.nodes.find(node=>node.sourceBuildingId===plantation.id)
+  assert.equal(trees.type,'wood')
+  assert.equal(trees.maxAmount,1600)
+  trees.amount=100
+  game.update(.1)
+  assert.ok(trees.amount>100,'植樹場應補回木材')
+  const worker=selectWorker(game);worker.x=trees.x;worker.y=trees.y
+  const before=game.wallets[0].wood
+  assert.equal(game.command(trees.x,trees.y,0,[worker.id]),true,'拓荒者應可採集植樹場木材')
+  for(let tick=0;tick<240;tick++)game.update(.05)
+  assert.ok(game.wallets[0].wood>before,'採集植樹場應增加木材庫存')
 })
 
 test('石堆可採集，石礦必須靠近石堆且會再生石材', () => {
