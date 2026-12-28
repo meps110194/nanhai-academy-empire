@@ -3873,13 +3873,15 @@ export class RTSGame {
       const transports=ai.filter(unit=>unit.type==='transport'&&unit.hp>0).sort((a,b)=>a.id-b.id)
       if(transports.length>=2){
         const armyTransports=transports.filter(unit=>unit.aiArmyTransport)
-        const keptArmyTransports=armyTransports.length?armyTransports.slice(0,2):[transports.at(-1)!]
+        const parallelAssaultReady=this.aiShouldAssault(team)&&!this.aiNeedsIslandFoothold(team)
+        const activeArmyTransports=armyTransports.filter(transport=>Boolean(transport.target)||transport.aiTransportDestinationRegion!==undefined||this.units.some(unit=>unit.embarkedOn===transport.id||(unit.boardTargetId===transport.id&&unit.embarkedOn===null)))
+        const keptArmyTransports=parallelAssaultReady?armyTransports.slice(0,2):activeArmyTransports.length?activeArmyTransports.slice(0,2):armyTransports.length?[armyTransports[0]]:[transports.at(-1)!]
         for(const transport of transports)if(keptArmyTransports.includes(transport))transport.aiArmyTransport=true;else delete transport.aiArmyTransport
         // Once an outpost secures the island foothold and the full assault
         // window opens, let a genuinely idle second hull ferry troops too.
         // Never re-role a ship that still has cargo, boarders, a saved
         // resource destination, a live order, or a navigation route.
-        if(keptArmyTransports.length<2&&this.aiShouldAssault(team)&&!this.aiNeedsIslandFoothold(team)){
+        if(keptArmyTransports.length<2&&parallelAssaultReady){
           const spare=transports.find(transport=>!transport.aiArmyTransport&&!transport.target&&transport.aiTransportDestinationRegion===undefined&&!this.movementRoutes.has(transport.id)&&!this.units.some(unit=>unit.embarkedOn===transport.id||(unit.boardTargetId===transport.id&&unit.embarkedOn===null)))
           if(spare)spare.aiArmyTransport=true
         }
@@ -4167,7 +4169,17 @@ export class RTSGame {
     // Keep the central waypoint only when the straight water corridor is
     // blocked; otherwise it needlessly sends same-side island assaults away
     // from their destination before the A* navigator can do its work.
-    const routePoint=(destination:Point)=>hasSafeSeaCorridor(this.mapId,ship,destination,transportMargin)||D(ship,center)<=220?destination:center
+    const armyFleet=transports.filter(unit=>unit.aiArmyTransport).sort((a,b)=>a.id-b.id)
+    const fleetLane=armyFleet.findIndex(unit=>unit.id===ship.id)
+    const routePoint=(destination:Point)=>{
+      if(hasSafeSeaCorridor(this.mapId,ship,destination,transportMargin))return destination
+      if(armyFleet.length<2)return D(ship,center)<=220?destination:center
+      const dx=center.x-ship.x,dy=center.y-ship.y,length=Math.hypot(dx,dy)||1,side=fleetLane===0?-1:1
+      const detour={x:center.x-dy/length*side*190,y:center.y+dx/length*side*190}
+      const safeDetour=!isLandAt(this.mapId,detour.x,detour.y)&&coastDistance(this.mapId,detour.x,detour.y)>=170
+      const waypoint=safeDetour?detour:center
+      return D(ship,waypoint)<=110?destination:waypoint
+    }
     const nearestIsland=(point:Point)=>MAPS.isles.islands.map((island,index)=>({index,distance:Math.abs(Math.hypot((point.x-island.x)/island.rx,(point.y-island.y)/island.ry)-1)})).sort((a,b)=>a.distance-b.distance)[0]?.index
     const islandRouteDistance=(point:Point)=>{const island=MAPS.isles.islands[nearestIsland(point)??0];return Math.abs(Math.hypot((point.x-island.x)/island.rx,(point.y-island.y)/island.ry)-1)}
     const cargo=this.units.filter(unit=>unit.embarkedOn===ship.id)

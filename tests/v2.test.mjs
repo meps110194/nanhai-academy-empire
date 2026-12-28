@@ -2444,6 +2444,27 @@ test('群島 AI 不會把仍在運送工人的第二艘船改派軍運',()=>{
   assert.equal(worker.embarkedOn,resourceShip.id,'工人貨艙不能被軍運派遣改動')
 })
 
+test('群島 AI 兩艘軍用運輸船遇阻時會採用分開的海上中繼點',()=>{
+  const g=new RTSGame('jianguo','guoyu',true,4,[1],[0,1,2,3],'isles','standard')
+  g.aiTeams=[1]
+  g.era[1]=1
+  g.time=900
+  const home=MAPS.isles.islands[1],otherIsland=MAPS.isles.islands[3]
+  const sea=coastalPoint('isles',otherIsland,'sea',180)
+  const first=g.spawnUnit(1,'transport',sea.x,sea.y),second=g.spawnUnit(1,'transport',sea.x+12,sea.y+10)
+  first.aiArmyTransport=true
+  second.aiArmyTransport=true
+  for(let i=0;i<8;i++)g.spawnUnit(1,'infantry',home.x+(i%4)*14,home.y+Math.floor(i/4)*14)
+  const target=g.buildings.find(building=>building.team===0&&building.type==='hq')
+  assert.ok(target)
+
+  g.aiTransportAssault(1,target,first.id)
+  g.aiTransportAssault(1,target,second.id)
+
+  assert.ok(first.target&&second.target,'兩艘船都應開始向來源島集結')
+  assert.notDeepEqual(first.target,second.target,'被島岸阻擋時兩艘船不應擠到同一個中央海上航點')
+})
+
 test('群島四方 AI 僅剩一艘閒置運輸船時會接手軍用登陸任務',()=>{
   const g=new RTSGame('jianguo','guoyu',true,4,[2],[0,1,2,3],'isles','standard')
   g.era[2]=1
