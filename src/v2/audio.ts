@@ -152,7 +152,7 @@ export class GameAudio {
     gain.gain.setValueAtTime(level,at)
     if(duration!==undefined){gain.gain.setValueAtTime(level,at+Math.max(0,duration-.18));gain.gain.exponentialRampToValueAtTime(.001,at+duration)}
     source.connect(gain);gain.connect(this.output)
-    this.activeVoices++;source.addEventListener('ended',()=>{this.activeVoices=Math.max(0,this.activeVoices-1)},{once:true})
+    this.activeVoices++;source.onended=()=>{this.activeVoices=Math.max(0,this.activeVoices-1)}
     if(duration===undefined)source.start(at);else source.start(at,0,duration)
     return true
   }
@@ -268,7 +268,7 @@ export class GameAudio {
     osc.type = kind; osc.frequency.setValueAtTime(freq, at); osc.frequency.exponentialRampToValueAtTime(Math.max(45,freq * fall), at + duration)
     gain.gain.setValueAtTime(.001, at); gain.gain.exponentialRampToValueAtTime(volume, at + .012)
     gain.gain.exponentialRampToValueAtTime(.001, at + duration)
-    osc.connect(gain); gain.connect(this.output); this.activeVoices++;osc.addEventListener('ended',()=>{this.activeVoices=Math.max(0,this.activeVoices-1)},{once:true});osc.start(at); osc.stop(at + duration + .02)
+    osc.connect(gain); gain.connect(this.output); this.activeVoices++;osc.onended=()=>{this.activeVoices=Math.max(0,this.activeVoices-1)};osc.start(at); osc.stop(at + duration + .02)
   }
   private impactNoise(duration:number,volume:number,center:number,delay=0){
     if(!this.ctx||!this.output||this.muted||this.activeVoices>=32)return
@@ -276,7 +276,7 @@ export class GameAudio {
     for(let i=0;i<frames;i++)data[i]=(Math.random()*2-1)*(1-i/frames)**2
     const source=this.ctx.createBufferSource(),filter=this.ctx.createBiquadFilter(),gain=this.ctx.createGain(),at=this.ctx.currentTime+delay
     source.buffer=buffer;filter.type='bandpass';filter.frequency.setValueAtTime(center,at);filter.Q.setValueAtTime(.8,at);gain.gain.setValueAtTime(volume,at);gain.gain.exponentialRampToValueAtTime(.001,at+duration)
-    source.connect(filter);filter.connect(gain);gain.connect(this.output);this.activeVoices++;source.addEventListener('ended',()=>{this.activeVoices=Math.max(0,this.activeVoices-1)},{once:true});source.start(at);source.stop(at+duration+.01)
+    source.connect(filter);filter.connect(gain);gain.connect(this.output);this.activeVoices++;source.onended=()=>{this.activeVoices=Math.max(0,this.activeVoices-1)};source.start(at);source.stop(at+duration+.01)
   }
   commandFeedback(mode:'move'|'attack-move'|'patrol'|'rally'='move'){
     if(!this.ctx||!this.output||this.muted)return

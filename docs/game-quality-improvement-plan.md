@@ -5451,3 +5451,9 @@
 - 時代面板現在列出每一時代可用的武器方向（弓步兵、騎兵／鍛刃、火砲、轟炸機／截擊機、巨神兵／B-2），並保留既有時代解鎖及科技效果；沒有新增單位或修改戰力數值。
 - 多人診斷：公開 signaling Worker `/health` 回 HTTP 200；`/turn-credentials` 仍回 HTTP 503 `TURN relay is not configured`，Cloudflare Worker `secret list` 為空。這代表 signaling 有回應，但 UDP 受限／嚴格 NAT 路徑仍無 TURN 可用，relay-only 無法完成。正式修復需帳號 owner 於 Cloudflare Realtime 產生 TURN key id／API token，安全設為 Worker secrets，再部署與雙端 relay-only 驗收；目前沒有可用憑證，不能宣稱多人已修好。
 - 新增植樹場木材再生／採集與轟炸機返航中改派的回歸測試。`npm run build` 已通過（Vite chunk size 提醒沿用現況）；自動化測試與 Pages exact-SHA 驗收尚未執行；上一 SHA `242d57f` exact-SHA 驗證 544/545 通過，唯一舊失敗仍為群島四方 AI 長局船隻登陸停滯。
+
+## 2026-12-28 c016e00 exact-SHA 失敗與修正版（待重發）
+
+- exact-SHA run `52274298140` 對 `c016e00dc21b5f618205cd8a7384de21a2526595` 失敗：541 通過、6 失敗。四個音效測例因 mock source 不支援 `addEventListener`；改用 AudioNode 原生 `onended` 後，四項針對測例通過。
+- 植樹場測例發現真實缺陷：世界清理只保留農田／礦坑／石礦的來源節點，植樹場木材節點每次 `update()` 都被刪除。現把植樹場加入資源建築保留清單；針對性測例確認木材可再生並採收入庫。
+- 轟炸機返航中改派回歸通過。#456 群島四方長局仍是唯一遊戲邏輯失敗，快照與 `242d57f` 的雙船受阻狀態一致；未改勝利時間門檻。修正版針對植樹場與四個音效案例的本機定向測試通過，`npm run build` 通過；尚未部署／exact-SHA 驗收。
