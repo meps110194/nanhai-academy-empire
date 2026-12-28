@@ -29,33 +29,8 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      - name: Run unit and service tests
-        run: npm test
-      - name: Set up Chrome for browser E2E
-        id: chrome
-        uses: browser-actions/setup-chrome@v1
-      - name: Verify P2P delta snapshots and resync
-        run: npm run test:v2-p2p-sync-e2e
-        env:
-          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
-      - name: Verify V2 room lifecycle and game controls
-        run: npm run test:v2-network-e2e && npm run test:v2-e2e
-        env:
-          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
-      - name: Verify public invitation while playing AI
-        run: npm run test:v2-matchmaking-e2e
-        env:
-          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
-      - name: Evaluate faction balance matrix
-        run: npm run evaluate:balance
-      - name: Evaluate nuclear-era progression matrix
-        run: npm run evaluate:nuclear-progression
-      - name: Test Cloudflare signaling Worker
-        run: npm run test:signal-worker-e2e
-      - name: Test Cloudflare authority Worker
-        run: npm run test:authority-worker-e2e
       - name: Rebuild and verify published metadata inputs
-        run: npm run build && test -f dist/sitemap.xml && test -f dist/robots.txt && test -f dist/favicon.png && test -f dist/og-cover.jpg && grep -q 'og-cover.jpg' dist/index.html && grep -q 'image/jpeg' dist/index.html && grep -q '免費即時戰略遊戲' dist/index.html && grep -R -q 'nanhai-conquest-signal.vote-platform-api.workers.dev' dist/assets && ! grep -R -q '/authority' dist/assets
+        run: npm run build && test -f dist/sitemap.xml && test -f dist/robots.txt && test -f dist/favicon.png && test -f dist/og-cover.jpg && test ! -f dist/legacy.html && grep -q 'og-cover.jpg' dist/index.html && grep -q 'image/jpeg' dist/index.html && grep -q '免費即時戰略遊戲' dist/index.html && grep -R -q 'nanhai-conquest-signal.vote-platform-api.workers.dev' dist/assets && ! grep -R -q '/authority' dist/assets
         env:
           VITE_SIGNAL_URL: wss://nanhai-conquest-signal.vote-platform-api.workers.dev
       - name: Verify the public page matches this published build
@@ -90,3 +65,39 @@ jobs:
           done
           rm -f "$published_html"
           [[ "$verified" == true ]]
+      - name: Smoke test the exact published Pages build
+        id: published-page-smoke
+        run: npm run test:pages-smoke
+        env:
+          PAGES_SMOKE_URL: https://polik18.github.io/nanhai-academy-empire/?test-christmas=off
+      - name: Upload published-page smoke diagnostics
+        if: failure() && steps.published-page-smoke.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: published-pages-smoke-diagnostics
+          path: test-results/
+          if-no-files-found: ignore
+      - name: Run unit and service tests
+        run: npm test
+      - name: Install Playwright Chromium for browser E2E
+        run: node_modules/.bin/playwright-core install --with-deps chromium
+      - name: Verify P2P delta snapshots and resync
+        run: npm run test:v2-p2p-sync-e2e
+      - name: Verify P2P snapshot continuity during local soak
+        run: npm run test:v2-p2p-soak-e2e
+        env:
+          P2P_LOCAL_SOAK_MINUTES: 3
+      - name: Verify V2 room lifecycle and game controls
+        run: npm run test:v2-network-e2e && npm run test:v2-e2e
+      - name: Verify public invitation while playing AI
+        run: npm run test:v2-matchmaking-e2e
+      - name: Evaluate faction balance matrix
+        run: npm run evaluate:balance
+      - name: Evaluate nuclear-era progression matrix
+        run: npm run evaluate:nuclear-progression
+      - name: Verify eight-seat authority browser flow
+        run: npm run test:authority-e2e
+      - name: Test Cloudflare signaling Worker
+        run: npm run test:signal-worker-e2e
+      - name: Test Cloudflare authority Worker
+        run: npm run test:authority-worker-e2e

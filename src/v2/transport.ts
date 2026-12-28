@@ -1,12 +1,12 @@
-const PEER_PACKET_CHUNK_CHARS = 16_000
+const TRANSPORT_PACKET_CHUNK_CHARS = 16_000
 // Bound the worst-case UTF-8 payload (three bytes per UTF-16 code unit for
 // BMP text) below the 5 MB per-channel send budget, including fragment headers.
-const PEER_PACKET_MAX_CHARS = 1_300_000
-const PEER_PACKET_MAX_PARTS = Math.ceil(PEER_PACKET_MAX_CHARS / PEER_PACKET_CHUNK_CHARS)
-const PEER_PACKET_MAX_PENDING = 2
-const PEER_PACKET_TTL_MS = 15_000
+const TRANSPORT_PACKET_MAX_CHARS = 1_300_000
+const TRANSPORT_PACKET_MAX_PARTS = Math.ceil(TRANSPORT_PACKET_MAX_CHARS / TRANSPORT_PACKET_CHUNK_CHARS)
+const TRANSPORT_PACKET_MAX_PENDING = 2
+const TRANSPORT_PACKET_TTL_MS = 15_000
 
-type PeerPacketFragment = {
+type TransportPacketFragment = {
   type: 'transport-fragment'
   id: string
   index: number
@@ -14,7 +14,7 @@ type PeerPacketFragment = {
   payload: string
 }
 
-type PendingPeerPacket = {
+type PendingTransportPacket = {
   total: number
   parts: Array<string | undefined>
   received: number
@@ -22,42 +22,49 @@ type PendingPeerPacket = {
   createdAt: number
 }
 
-/** Split oversized P2P JSON messages into strings small enough for RTCDataChannel. */
-export function encodePeerPacket(packet: unknown, id?: string): string[] | null {
-  const encoded = JSON.stringify(packet)
-  if (typeof encoded !== 'string' || encoded.length > PEER_PACKET_MAX_CHARS) return null
-  if (encoded.length <= PEER_PACKET_CHUNK_CHARS) return [encoded]
+/** Split oversized JSON packets into bounded strings for P2P and authority transports. */
+export function encodeTransportPacket(packet: unknown, id?: string): string[] | null {
+  let encoded: string | undefined
+  try { encoded = JSON.stringify(packet) } catch { return null }
+  return typeof encoded === 'string' ? encodeSerializedTransportPacket(encoded, id) : null
+}
+
+/** Split an already serialized packet without repeating JSON.stringify. */
+export function encodeSerializedTransportPacket(encoded: string, id?: string): string[] | null {
+  if (typeof encoded !== 'string' || encoded.length > TRANSPORT_PACKET_MAX_CHARS) return null
+  if (encoded.length <= TRANSPORT_PACKET_CHUNK_CHARS) return [encoded]
   const packetId = id || crypto.randomUUID()
-  const total = Math.ceil(encoded.length / PEER_PACKET_CHUNK_CHARS)
-  if (total > PEER_PACKET_MAX_PARTS) return null
+  if (!/^[a-zA-Z0-9-]{16,64}$/.test(packetId)) return null
+  const total = Math.ceil(encoded.length / TRANSPORT_PACKET_CHUNK_CHARS)
+  if (total > TRANSPORT_PACKET_MAX_PARTS) return null
   const messages: string[] = []
   for (let index = 0; index < total; index++) {
-    const fragment: PeerPacketFragment = {
+    const fragment: TransportPacketFragment = {
       type: 'transport-fragment',
       id: packetId,
       index,
       total,
-      payload: encoded.slice(index * PEER_PACKET_CHUNK_CHARS, (index + 1) * PEER_PACKET_CHUNK_CHARS),
+      payload: encoded.slice(index * TRANSPORT_PACKET_CHUNK_CHARS, (index + 1) * TRANSPORT_PACKET_CHUNK_CHARS),
     }
     messages.push(JSON.stringify(fragment))
   }
   return messages
 }
 
-/** Reassemble P2P packets with bounded memory, duplicate handling and expiry. */
-export class PeerPacketAssembler {
-  private pending = new Map<string, PendingPeerPacket>()
+/** Reassemble transport packets with bounded memory, duplicate handling and expiry. */
+export class TransportPacketAssembler {
+  private pending = new Map<string, PendingTransportPacket>()
 
   accept(value: unknown, now = Date.now()): string | null {
     this.expire(now)
     if (!value || typeof value !== 'object') return null
-    const fragment = value as Partial<PeerPacketFragment>
+    const fragment = value as Partial<TransportPacketFragment>
     if (fragment.type !== 'transport-fragment' || typeof fragment.id !== 'string' || !/^[a-zA-Z0-9-]{16,64}$/.test(fragment.id)) return null
     if (!Number.isInteger(fragment.index) || !Number.isInteger(fragment.total) || typeof fragment.payload !== 'string') return null
     const index = fragment.index as number
     const total = fragment.total as number
     const payload = fragment.payload
-    if (total < 2 || total > PEER_PACKET_MAX_PARTS || index < 0 || index >= total || payload.length > PEER_PACKET_CHUNK_CHARS) return null
+    if (total < 2 || total > TRANSPORT_PACKET_MAX_PARTS || index < 0 || index >= total || payload.length > TRANSPORT_PACKET_CHUNK_CHARS) return null
 
     let pending = this.pending.get(fragment.id)
     if (pending && pending.total !== total) {
@@ -65,7 +72,7 @@ export class PeerPacketAssembler {
       return null
     }
     if (!pending) {
-      if (this.pending.size >= PEER_PACKET_MAX_PENDING) {
+      if (this.pending.size >= TRANSPORT_PACKET_MAX_PENDING) {
         const oldest = [...this.pending.entries()].sort((a, b) => a[1].createdAt - b[1].createdAt)[0]
         if (oldest) this.pending.delete(oldest[0])
       }
@@ -81,7 +88,7 @@ export class PeerPacketAssembler {
     pending.parts[index] = payload
     pending.received++
     pending.chars += payload.length
-    if (pending.chars > PEER_PACKET_MAX_CHARS) {
+    if (pending.chars > TRANSPORT_PACKET_MAX_CHARS) {
       this.pending.delete(fragment.id)
       return null
     }
@@ -93,6 +100,6 @@ export class PeerPacketAssembler {
   clear() { this.pending.clear() }
 
   private expire(now: number) {
-    for (const [id, pending] of this.pending) if (now - pending.createdAt > PEER_PACKET_TTL_MS) this.pending.delete(id)
+    for (const [id, pending] of this.pending) if (now - pending.createdAt > TRANSPORT_PACKET_TTL_MS) this.pending.delete(id)
   }
 }

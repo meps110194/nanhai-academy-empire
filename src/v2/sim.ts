@@ -1,13 +1,24 @@
+import { MAP_SCALE, MAPS, WORLD, NAVAL_HULL_HALF_LENGTH, coastlineAt, isLandAt, landRegionAt, coastDistance, coastalPoint, coastalPointForIsland, islandBoundaryRadius, hasSafeSeaCorridor, seaMovementPoint, navalApproachMargin, coastNormalAt, navalHullClearance, navalHullTurnClearance, groundPoint } from './movement'
+import type { MapId, Point, UnitType } from './movement'
+import { AI_NUCLEAR_B2_FLEET_TARGET, NUCLEAR_DEFENSE_RESERVATION_SECONDS, aiShouldAssault, aiShouldNavalSortie, aiShouldAirSortie, aiShouldLandOnIsles } from './ai'
+import { calculateFortificationAxes, calculateWallLineSegments, findFortificationDirectNeighbors } from './fortification'
+export { MAPS, WORLD, coastlineAt, isLandAt, landRegionAt, coastDistance, coastalPoint, coastalPointForIsland, islandBoundaryRadius } from './movement'
+export type { MapId, Point, UnitType, Landmass } from './movement'
+
+export const NUCLEAR_SHOCK_RADIUS = 1200
+export const NUCLEAR_SHOCK_DURATION = 30
+export const NUCLEAR_SHOCK_EFFICIENCY = .5
+export const NUCLEAR_LETHAL_RADIUS = 260
+export const NUCLEAR_FALLOUT_RADIUS = 200
+const NUCLEAR_FALLOUT_ESCAPE_REFERENCE_RADIUS = 150
+export const NUCLEAR_BLAST_DURATION_SECONDS = 7.2
 export type Faction = 'jianguo' | 'guoyu' | 'shiyou'
 export type Team = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7
 export type Resource = 'food' | 'wood' | 'stone' | 'metal' | 'fuel'
 export type Wallet = Record<Resource, number>
 export type Domain = 'land' | 'sea' | 'air'
-export type UnitType = 'worker' | 'priest' | 'infantry' | 'archer' | 'cavalry' | 'cannon' | 'transport' | 'gunboat' | 'fastboat' | 'warship' | 'destroyer' | 'armoredship' | 'carrier' | 'carrier-plane' | 'aircraft' | 'interceptor' | 'bomber' | 'b2' | 'aa-vehicle' | 'giant-mech'
 export type BuildingType = 'hq' | 'barracks' | 'range' | 'stable' | 'forge' | 'dock' | 'airfield' | 'house' | 'farm' | 'plantation' | 'mine' | 'quarry' | 'church' | 'outpost' | 'tower' | 'windfarm' | 'shelter' | 'nuclear-plant' | 'mech-yard' | 'wall' | 'gate'
-export type Point = { x: number; y: number }
 export type AIDifficulty = 'easy' | 'standard' | 'hard'
-export type MapId = 'strait' | 'lowland' | 'isles'
 export const NATURAL_RESOURCE_REGROWTH:Record<MapId,Partial<Record<Resource,number>>>= {
   strait:{wood:2.5,fuel:1.5},
   lowland:{wood:2.5,fuel:1.5},
@@ -19,190 +30,7 @@ export function naturalResourceRegrowthRate(mapId:MapId,resource:Resource,player
 }
 export type TechId = 'logistics' | 'weapons' | 'fortress' | 'naval' | 'aviation' | 'ironwall' | 'swiftcavalry' | 'tidewing' | 'deepmining' | 'recycling' | 'renewables' | 'trade' | 'nuclear-engineering' | 'giant-mech-engineering' | 'strategic-nuclear-weapons'
 export type TradeDeal = 'food-metal' | 'wood-energy' | 'metal-food' | 'metal-wood' | 'food-wood'
-export type Landmass = { x: number; y: number; rx: number; ry: number }
 const REPLAY_ACTION_LOG_LIMIT=512*1024
-const MAP_SCALE = 1.4
-export const WORLD = { width: 2200 * MAP_SCALE, height: 1400 * MAP_SCALE, seaY: 1010 * MAP_SCALE }
-export const NUCLEAR_SHOCK_RADIUS = 1200
-export const NUCLEAR_SHOCK_DURATION = 30
-export const NUCLEAR_SHOCK_EFFICIENCY = .5
-export const NUCLEAR_LETHAL_RADIUS = 260
-export const NUCLEAR_FALLOUT_RADIUS = 200
-const NUCLEAR_FALLOUT_ESCAPE_REFERENCE_RADIUS = 150
-export const NUCLEAR_BLAST_DURATION_SECONDS = 7.2
-const MapDefinition = {} as { name: string; seaY: number; coastWave: [number, number, number, number]; starts2: Point[]; starts4: Point[]; starts8: Point[]; islands: Landmass[] }
-const BASE_MAPS: Record<MapId, typeof MapDefinition> = {
-  strait: { name: '海峽', seaY: 1010, coastWave: [80, .003, 24, .013], starts2: [{x:265,y:730},{x:1935,y:730}], starts4: [{x:265,y:245},{x:1935,y:245},{x:265,y:785},{x:1935,y:785}], starts8: [{x:230,y:190},{x:1970,y:190},{x:230,y:410},{x:1970,y:410},{x:230,y:630},{x:1970,y:630},{x:230,y:850},{x:1970,y:850}], islands: [] },
-  lowland: { name: '大陸', seaY: 1245, coastWave: [42, .002, 18, .009], starts2: [{x:265,y:730},{x:1935,y:730}], starts4: [{x:265,y:245},{x:1935,y:245},{x:265,y:785},{x:1935,y:785}], starts8: [{x:230,y:190},{x:1970,y:190},{x:230,y:410},{x:1970,y:410},{x:230,y:630},{x:1970,y:630},{x:230,y:850},{x:1970,y:850}], islands: [] },
-  isles: { name: '群島', seaY: 690, coastWave: [72, .004, 30, .013], starts2: [{x:320,y:315},{x:1880,y:315}], starts4: [{x:320,y:315},{x:1880,y:315},{x:320,y:1030},{x:1880,y:1030}], starts8: [{x:250,y:250},{x:450,y:430},{x:1750,y:250},{x:1950,y:430},{x:250,y:970},{x:450,y:1130},{x:1750,y:970},{x:1950,y:1130}], islands: [{x:350,y:330,rx:290,ry:255},{x:1850,y:330,rx:290,ry:255},{x:350,y:1050,rx:290,ry:255},{x:1850,y:1050,rx:290,ry:255}] }
-}
-const scalePoint = (point: Point): Point => ({ x: point.x * MAP_SCALE, y: point.y * MAP_SCALE })
-export const MAPS: Record<MapId, typeof MapDefinition> = Object.fromEntries(Object.entries(BASE_MAPS).map(([id, map]) => [id, {
-  ...map,
-  seaY: map.seaY * MAP_SCALE,
-  coastWave: [map.coastWave[0] * MAP_SCALE, map.coastWave[1] / MAP_SCALE, map.coastWave[2] * MAP_SCALE, map.coastWave[3] / MAP_SCALE],
-  starts2: map.starts2.map(scalePoint), starts4: map.starts4.map(scalePoint), starts8: map.starts8.map(scalePoint),
-  islands: map.islands.map(island => ({ ...scalePoint(island), rx: island.rx * MAP_SCALE, ry: island.ry * MAP_SCALE }))
-}])) as Record<MapId, typeof MapDefinition>
-const SHORE_STEPS=720,TAU=Math.PI*2,shoreProfiles=new WeakMap<Landmass,Float32Array>()
-function shoreProfile(island:Landmass){
-  let profile=shoreProfiles.get(island)
-  if(profile)return profile
-  const seed=island.x*.019+island.y*.017
-  profile=Float32Array.from({length:SHORE_STEPS},(_,i)=>{
-    const angle=i/SHORE_STEPS*TAU
-    return 1+Math.sin(angle*3+seed)*.055+
-      Math.sin(angle*5-seed*.73)*.04+
-      Math.sin(angle*9+seed*1.31)*.028+
-      Math.sin(angle*15-seed*1.87)*.02+
-      Math.sin(angle*25+seed*2.23)*.014+
-      Math.sin(angle*39-seed*2.71)*.009
-  })
-  shoreProfiles.set(island,profile)
-  return profile
-}
-export function islandBoundaryRadius(island:Landmass,angle:number){
-  const profile=shoreProfile(island),position=((angle%TAU)+TAU)%TAU/TAU*SHORE_STEPS,index=Math.floor(position),fraction=position-index
-  return profile[index]+(profile[(index+1)%SHORE_STEPS]-profile[index])*fraction
-}
-function islandCoordinates(island:Landmass,x:number,y:number){
-  const nx=(x-island.x)/island.rx,ny=(y-island.y)/island.ry
-  return{nx,ny,radius:Math.hypot(nx,ny),angle:Math.atan2(ny,nx)}
-}
-function islandSignedCoastDistance(island:Landmass,x:number,y:number){
-  const p=islandCoordinates(island,x,y)
-  return (p.radius-islandBoundaryRadius(island,p.angle))*Math.min(island.rx,island.ry)
-}
-export function coastlineAt(mapId: MapId, x: number) {
-  const [a, f, b, g] = MAPS[mapId].coastWave,centerOffset=x-WORLD.width/2
-  const broad=MAPS[mapId].seaY+Math.cos(centerOffset*f)*a+Math.cos(centerOffset*g)*b
-  const details=mapId==='strait'?[9,.019,5,.043,2.5,.091]:mapId==='lowland'?[7,.017,4,.051,2,.083]:[10,.022,6,.047,2,.107]
-  // Small, overlapping coastal inlets break up the old smooth wave silhouette.
-  const detail=MAP_SCALE*(details[0]*Math.cos(centerOffset*details[1]/MAP_SCALE)+
-    details[2]*Math.cos(centerOffset*details[3]/MAP_SCALE)+
-    details[4]*Math.cos(centerOffset*details[5]/MAP_SCALE))
-  return broad+detail
-}
-export function isLandAt(mapId: MapId, x: number, y: number) {
-  const islands = MAPS[mapId].islands
-  return islands.length ? islands.some(island => {const p=islandCoordinates(island,x,y);return p.radius<=islandBoundaryRadius(island,p.angle)}) : y < coastlineAt(mapId,x)
-}
-export function landRegionAt(mapId: MapId, x: number, y: number) {
-  const islands=MAPS[mapId].islands
-  if(!islands.length)return isLandAt(mapId,x,y)?0:-1
-  return islands.findIndex(island=>{const p=islandCoordinates(island,x,y);return p.radius<=islandBoundaryRadius(island,p.angle)})
-}
-export function coastDistance(mapId: MapId, x: number, y: number) {
-  const islands = MAPS[mapId].islands
-  if (!islands.length) {
-    const x0=clamp(x,25,WORLD.width-25),left=coastlineAt(mapId,Math.max(25,x0-1)),right=coastlineAt(mapId,Math.min(WORLD.width-25,x0+1)),slope=(right-left)/Math.max(1,Math.min(WORLD.width-25,x0+1)-Math.max(25,x0-1))
-    return Math.abs(y-coastlineAt(mapId,x0))/Math.hypot(1,slope)
-  }
-  return Math.min(...islands.map(island=>Math.abs(islandSignedCoastDistance(island,x,y))))
-}
-function hasSafeSeaCorridor(mapId:MapId,from:Point,to:Point,clearance:number){
-  if(coastDistance(mapId,from.x,from.y)<clearance||coastDistance(mapId,to.x,to.y)<clearance)return false
-  const distance=D(from,to),steps=Math.max(1,Math.ceil(distance/32))
-  for(let step=1;step<steps;step++){
-    const point={x:from.x+(to.x-from.x)*step/steps,y:from.y+(to.y-from.y)*step/steps}
-    if(isLandAt(mapId,point.x,point.y)||coastDistance(mapId,point.x,point.y)<clearance)return false
-  }
-  return true
-}
-function coastNormalAt(mapId:MapId,x:number,y:number):Point {
-  const islands=MAPS[mapId].islands
-  if(!islands.length){
-    const x0=clamp(x,25,WORLD.width-25),leftX=Math.max(25,x0-1),rightX=Math.min(WORLD.width-25,x0+1),slope=(coastlineAt(mapId,rightX)-coastlineAt(mapId,leftX))/Math.max(1,rightX-leftX),length=Math.hypot(slope,1)
-    return{x:-slope/length,y:1/length}
-  }
-  const island=islands.reduce((best,candidate)=>{
-    return Math.abs(islandSignedCoastDistance(candidate,x,y))<Math.abs(islandSignedCoastDistance(best,x,y))?candidate:best
-  })
-  // Island shores include sampled coves and headlands, so the smooth ellipse
-  // gradient can point along the wrong normal where the actual shore bends.
-  // Differentiate the same signed shore metric used by coastDistance instead.
-  const sample=2,gx=islandSignedCoastDistance(island,x+sample,y)-islandSignedCoastDistance(island,x-sample,y),gy=islandSignedCoastDistance(island,x,y+sample)-islandSignedCoastDistance(island,x,y-sample),length=Math.hypot(gx,gy)
-  if(length<1e-6){const {nx,ny}=islandCoordinates(island,x,y),fallbackX=nx/(island.rx*island.rx),fallbackY=ny/(island.ry*island.ry),fallbackLength=Math.hypot(fallbackX,fallbackY)||1;return{x:fallbackX/fallbackLength,y:fallbackY/fallbackLength}}
-  return{x:gx/length,y:gy/length}
-}
-const NAVAL_HULL_HALF_LENGTH:Partial<Record<UnitType,number>>={transport:33,gunboat:28,fastboat:24,warship:38,destroyer:43,armoredship:48,carrier:156}
-function navalHullClearance(type:UnitType,beam:number,heading:number|undefined,normal:Point){
-  if(heading===undefined)return beam
-  const halfLength=NAVAL_HULL_HALF_LENGTH[type]??28,along=Math.abs(Math.cos(heading)*normal.x+Math.sin(heading)*normal.y)
-  return halfLength*along+beam*Math.sqrt(Math.max(0,1-along*along))
-}
-function navalHullTurnClearance(type:UnitType,beam:number,fromHeading:number,toHeading:number,normal:Point){
-  const delta=Math.atan2(Math.sin(toHeading-fromHeading),Math.cos(toHeading-fromHeading))
-  const halfLength=NAVAL_HULL_HALF_LENGTH[type]??28,normalHeading=Math.atan2(normal.y,normal.x),endHeading=fromHeading+delta,low=Math.min(fromHeading,endHeading),high=Math.max(fromHeading,endHeading),criticalOffset=Math.atan2(beam,halfLength)
-  let clearance=Math.max(navalHullClearance(type,beam,fromHeading,normal),navalHullClearance(type,beam,endHeading,normal))
-  for(const offset of [-criticalOffset,criticalOffset]){
-    const base=normalHeading+offset,first=Math.ceil((low-base)/Math.PI),last=Math.floor((high-base)/Math.PI)
-    for(let turn=first;turn<=last;turn++)clearance=Math.max(clearance,navalHullClearance(type,beam,base+turn*Math.PI,normal))
-  }
-  return clearance
-}
-export function coastalPoint(mapId: MapId, point: Point, domain: 'land'|'sea', margin = 40): Point {
-  const islands = MAPS[mapId].islands
-  if (!islands.length) {
-    const x=clamp(point.x,25,WORLD.width-25),left=coastlineAt(mapId,Math.max(25,x-1)),right=coastlineAt(mapId,Math.min(WORLD.width-25,x+1)),slope=(right-left)/Math.max(1,Math.min(WORLD.width-25,x+1)-Math.max(25,x-1)),normalOffset=margin*Math.hypot(1,slope)
-    return{x,y:clamp(coastlineAt(mapId,x)+(domain==='land'?-normalOffset:normalOffset),25,WORLD.height-25)}
-  }
-  let nearest: Point|null=null, best=Infinity
-  for (const island of islands) {
-    let {nx,ny,angle}=islandCoordinates(island,point.x,point.y)
-    let length=Math.hypot(nx,ny)
-    if(length===0){nx=0;ny=1;length=1;angle=Math.PI/2}
-    const boundary=islandBoundaryRadius(island,angle)
-    const radius=domain==='land'?Math.max(.1,boundary-margin/Math.min(island.rx,island.ry)):boundary+margin/Math.min(island.rx,island.ry)
-    const x=island.x+nx/length*island.rx*radius, y=island.y+ny/length*island.ry*radius
-    const distance=Math.hypot(x-point.x,y-point.y)
-    if(distance<best){best=distance;nearest={x,y}}
-  }
-  return nearest??point
-}
-export function coastalPointForIsland(mapId:MapId,region:number,toward:Point,domain:'land'|'sea',margin=40):Point|null{
-  const island=MAPS[mapId].islands[region]
-  if(!island)return null
-  const dx=(toward.x-island.x)/island.rx,dy=(toward.y-island.y)/island.ry,baseAngle=Math.atan2(dy,dx),minimumRadius=Math.min(island.rx,island.ry)
-  let best:Point|null=null,bestScore=Infinity
-  // Search only this island's coast. coastalPoint() deliberately chooses the
-  // globally nearest shore, which can snap a cross-island landing back home.
-  for(let angleStep=-10;angleStep<=10;angleStep++){
-    const angle=baseAngle+angleStep*.035,boundary=islandBoundaryRadius(island,angle)
-    for(let depth=0;depth<=24;depth++){
-      const clearance=margin+depth*8,radius=domain==='land'?boundary-clearance/minimumRadius:boundary+clearance/minimumRadius
-      const point={x:clamp(island.x+Math.cos(angle)*island.rx*radius,25,WORLD.width-25),y:clamp(island.y+Math.sin(angle)*island.ry*radius,25,WORLD.height-25)}
-      const actualRegion=landRegionAt(mapId,point.x,point.y),valid=domain==='land'?actualRegion===region&&coastDistance(mapId,point.x,point.y)>=margin:actualRegion<0&&coastDistance(mapId,point.x,point.y)>=margin
-      if(!valid)continue
-      const score=Math.abs(angleStep)*minimumRadius+depth*8
-      if(score<bestScore){best=point;bestScore=score}
-      break
-    }
-  }
-  return best
-}
-function seaMovementPoint(mapId:MapId,point:Point,margin=45):Point {
-  const islands=MAPS[mapId].islands
-  const safelyNavigable=!isLandAt(mapId,point.x,point.y)&&coastDistance(mapId,point.x,point.y)>=margin
-  return safelyNavigable?point:coastalPoint(mapId,point,'sea',margin)
-}
-function navalApproachMargin(type:UnitType){
-  // Commands have no final ship heading, so leave enough shore clearance for
-  // the hull's worst-case projection (bow-first toward the coast). Otherwise
-  // a carrier can be given a destination that center-point routing accepts
-  // but the heading-aware movement guard can never enter.
-  const beam=type==='carrier'?38:15
-  return Math.max(type==='carrier'?83:60,(NAVAL_HULL_HALF_LENGTH[type]??28)+beam+7)
-}
-function groundPoint(mapId:MapId,point:Point,margin=40):Point {
-  const x=clamp(point.x,25,WORLD.width-25)
-  if(MAPS[mapId].islands.length){
-    if(isLandAt(mapId,x,point.y)&&coastDistance(mapId,x,point.y)>=margin)return{x,y:clamp(point.y,25,WORLD.height-25)}
-    return coastalPoint(mapId,{x,y:clamp(point.y,25,WORLD.height-25)},'land',margin)
-  }
-  return{x,y:clamp(point.y,25,coastlineAt(mapId,x)-margin)}
-}
-
 export const TRANSPORT_CAPACITY = 4
 export const GIANT_MECH_WADING_DEPTH = 120
 export const GIANT_MECH_COLLISION_RADIUS = 40
@@ -219,9 +47,7 @@ export const BUILDING_NAMES: Record<BuildingType, string> = { hq: '主城', barr
 const empty = (): Wallet => ({ food: 0, wood: 0, stone: 0, metal: 0, fuel: 0 })
 const cost = (data: Partial<Wallet>): Wallet => ({ ...empty(), ...data })
 const NUCLEAR_BOMB_COST = cost({ metal: 320, fuel: 360 })
-const AI_NUCLEAR_B2_FLEET_TARGET = 2
 const NUCLEAR_INTERCEPT_SPEED_MULTIPLIER = 1.4
-const NUCLEAR_DEFENSE_RESERVATION_SECONDS = 10
 export const UNIT: Record<UnitType, { era: number; domain: Domain; home: BuildingType; cost: Wallet; hp: number; damage: number; range: number; speed: number; cooldown: number; pop: number }> = {
   worker: { era: 0, domain: 'land', home: 'hq', cost: cost({ food: 45 }), hp: 65, damage: 4, range: 22, speed: 72, cooldown: 1.2, pop: 1 },
   priest: { era: 0, domain: 'land', home: 'church', cost: cost({}), hp: 72, damage: 0, range: 0, speed: 72, cooldown: 1, pop: 0 },
@@ -292,15 +118,17 @@ export const BUILDING: Record<BuildingType, { era: number; cost: Wallet; hp: num
   wall: { era: 0, cost: cost({ wood: 18, stone: 34 }), hp: 560, radius: 18, buildTime: 4 },
   gate: { era: 0, cost: cost({ wood: 42, stone: 58, metal: 12 }), hp: 680, radius: 23, buildTime: 6 }
 }
+export function minimumBuildingSpacing(type:BuildingType,existingType:BuildingType){
+  const fortification=type==='wall'||type==='gate'||existingType==='wall'||existingType==='gate'
+  return fortification?BUILDING[type].radius+BUILDING[existingType].radius+8:existingType==='hq'?105:75
+}
 // v1.781（A-11）：牆線段數的唯一算法。預覽（render.ts ghost）與實際
 // 落點（main.ts runBuildAt）共用同一函數，預覽不再保留 64 段硬上限——
 // 地圖最長斜線約 3651 單位、牆段間距 46，需 81 段，舊預覽只畫 65 段且
 // 以全長均分，落點與實際最多差 730 單位。段數只由起終點距離與牆／門
 // 半徑決定，地圖邊界限制線長，不需任意截斷。
 export function wallLineSegments(type:'wall'|'gate',length:number){
-  const spacing=BUILDING[type].radius*2+10
-  const steps=length<1?0:Math.ceil(length/spacing)
-  return{spacing,steps,segments:steps===0?1:steps+1}
+  return calculateWallLineSegments(length,BUILDING[type].radius)
 }
 function buildingCommandPickRadius(type:BuildingType){
   const radius=BUILDING[type].radius
@@ -389,8 +217,18 @@ export const COUNTERS: Record<UnitType | 'tower', Partial<Record<UnitType | Buil
 const COUNTER_TARGET_PRIORITY=1.15
 export type PatrolOrder = { origin: Point; destination: Point; towardDestination: boolean }
 export type CombatBehavior = 'attack' | 'defense' | 'patrol'
-export type UnitState = Point & { id: number; type: UnitType; team: Team; hp: number; maxHp: number; heading?: number; target: Point | null; targetId: number | null; harvestId: number | null; attackTimer: number; carrying: number; carryResource: Resource | null; embarkedOn: number | null; boardTargetId: number | null; buildingId?: number; shelteredIn?: number; healer?: boolean; aiResourceTarget?: Resource; healingTargetId?: number; aiRecoveryBuildingId?: number; repairBuildingId?: number; behavior?: CombatBehavior; demolishTarget?: boolean; aiArmyTransport?: boolean; aiTransportDestinationRegion?: number; attackMove?: boolean; patrol?: PatrolOrder; guardPoint?: Point; airFlightRemaining?: number; airReturning?: boolean; airServiceRemaining?: number; airReturnTarget?: Point | null; airReturnTargetId?: number | null; airHoldPoint?: Point; nuclearBombLoaded?: boolean; nuclearReloadRemaining?: number; nuclearReloadTotal?: number; nuclearCountdown?: number; nuclearTargetTeam?: Team; nuclearAim?: Point; nuclearDefenseGroupCommitted?: boolean; nuclearDefenseTargetId?: number; nuclearDefenseTargetUntil?: number; carrierId?: number; carrierSlot?: number; carrierState?: 'sortie' | 'returning'; carrierWingReady?: number; carrierWingServicing?: Array<{ slot: number; remaining: number }> }
-export type BuildingState = Point & { id: number; type: BuildingType; team: Team; hp: number; maxHp: number; progress: number; queue: Array<{ type: UnitType; remaining: number; nuclearBombLoaded?: boolean }>; rallyPoint?: Point; demolishStartHp?: number; demolishWork?: number }
+export type BuildingQueueItem = { type: UnitType; remaining: number; nuclearBombLoaded?: boolean }
+export type ResearchQueueItem = { tech: TechId; remaining: number; total: number }
+export type EraQueueItem = { target: number; remaining: number; total: number }
+export type NuclearBombQueueItem = { remaining: number; total: number }
+export type MovementRouteSnapshot = { id: number; goal: Point; waypoints: Point[]; index: number; bypassObstacleId?: number; bypassDirection?: 1 | -1; openWaterDetour?: boolean }
+export type MovementProgressSnapshot = { id: number; goal: Point; bestDistance: number; lastProgressTick: number; bypassObstacleId?: number; bypassBearing?: number; bypassArcProgress?: number }
+export type MovementRetrySnapshot = { id: number; goal: Point; tick: number }
+export type MovementCoastEscapeSnapshot = { id: number; heading: number; tick: number }
+export type CarrierWingService = { slot: number; remaining: number }
+export type FalloutZone = Point & { radius: number }
+export type UnitState = Point & { id: number; type: UnitType; team: Team; hp: number; maxHp: number; heading?: number; target: Point | null; targetId: number | null; harvestId: number | null; attackTimer: number; carrying: number; carryResource: Resource | null; embarkedOn: number | null; boardTargetId: number | null; buildingId?: number; shelteredIn?: number; healer?: boolean; aiResourceTarget?: Resource; healingTargetId?: number; aiRecoveryBuildingId?: number; repairBuildingId?: number; behavior?: CombatBehavior; demolishTarget?: boolean; aiArmyTransport?: boolean; aiTransportDestinationRegion?: number; attackMove?: boolean; patrol?: PatrolOrder; guardPoint?: Point; airFlightRemaining?: number; airReturning?: boolean; airServiceRemaining?: number; airReturnTarget?: Point | null; airReturnTargetId?: number | null; airHoldPoint?: Point; nuclearBombLoaded?: boolean; nuclearReloadRemaining?: number; nuclearReloadTotal?: number; nuclearCountdown?: number; nuclearTargetTeam?: Team; nuclearAim?: Point; nuclearDefenseGroupCommitted?: boolean; nuclearDefenseTargetId?: number; nuclearDefenseTargetUntil?: number; carrierId?: number; carrierSlot?: number; carrierState?: 'sortie' | 'returning'; carrierWingReady?: number; carrierWingServicing?: CarrierWingService[] }
+export type BuildingState = Point & { id: number; type: BuildingType; team: Team; hp: number; maxHp: number; progress: number; queue: BuildingQueueItem[]; rallyPoint?: Point; demolishStartHp?: number; demolishWork?: number }
 export type ResourceNode = Point & { id: number; type: Resource; amount: number; maxAmount: number; regrowthRate?: number; sourceBuildingId?: number; starterFor?: Team; ruinId?: number; ruinBuildingType?: BuildingType }
 export type NuclearShockZone = Point & { radius: number; remaining: number; duration: number }
 export type Effect = Point & { type: 'hit' | 'blast' | 'dust' | 'splash' | 'build' | 'damage' | 'heal' | 'muzzle' | 'swing'; time: number; maxTime: number; color: string; size: number; label?: string; heading?: number }
@@ -402,13 +240,13 @@ export type GameSnapshot = {
   alliances: number[]
   mapId: MapId
   technologies: TechId[][]
-  researchQueue?: Array<{ tech: TechId; remaining: number; total: number } | null>
-  eraQueue?: Array<{ target: number; remaining: number; total: number } | null>
+  researchQueue?: Array<ResearchQueueItem | null>
+  eraQueue?: Array<EraQueueItem | null>
   era: number[]
   nuclearEraEnabled?: boolean
   nuclearWarheads?: number[]
-  nuclearBombQueue?: Array<{ remaining: number; total: number } | null>
-  falloutZones?: Array<Point & { radius: number }>
+  nuclearBombQueue?: Array<NuclearBombQueueItem | null>
+  falloutZones?: FalloutZone[]
   nuclearShockZones?: NuclearShockZone[]
   // v1.816（A-25）：移動路徑表。move() 的 A* 航線、停滯追蹤、重試
   // 視窗與沿岸脫困方向只存在這四張表裡，快照漏掉它們時，中途還原
@@ -418,10 +256,10 @@ export type GameSnapshot = {
   // 寫入快照（與 nuclearWarheads 等選填欄位同一做法），無航線的局
   // 雜湊不變；陣列以單位 id 排序，往返雜湊穩定。還原時原樣帶回，
   // 舊版無此欄位的快照視為空表，仍可還原。
-  movementRoutes?: Array<{ id: number; goal: Point; waypoints: Point[]; index: number; bypassObstacleId?: number; bypassDirection?: 1 | -1; openWaterDetour?: boolean }>
-  movementProgress?: Array<{ id: number; goal: Point; bestDistance: number; lastProgressTick: number; bypassObstacleId?: number; bypassBearing?: number; bypassArcProgress?: number }>
-  movementRetryAt?: Array<{ id: number; goal: Point; tick: number }>
-  movementCoastEscape?: Array<{ id: number; heading: number; tick: number }>
+  movementRoutes?: MovementRouteSnapshot[]
+  movementProgress?: MovementProgressSnapshot[]
+  movementRetryAt?: MovementRetrySnapshot[]
+  movementCoastEscape?: MovementCoastEscapeSnapshot[]
   wallets: Wallet[]
   units: UnitState[]
   buildings: BuildingState[]
@@ -463,6 +301,15 @@ export const SNAPSHOT_FIELD_REGISTRY={
   optional:{playerNames:true,researchQueue:true,eraQueue:true,nuclearEraEnabled:true,nuclearWarheads:true,nuclearBombQueue:true,falloutZones:true,nuclearShockZones:true,movementRoutes:true,movementProgress:true,movementRetryAt:true,movementCoastEscape:true,draw:true,aiDifficulty:true,alarmClock:true,alarmClearClock:true,airRaidActive:true,airRaidTeams:true,ceasefire:true,aiLostBuildings:true},
   unit:{x:true,y:true,id:true,type:true,team:true,hp:true,maxHp:true,heading:true,target:true,targetId:true,harvestId:true,attackTimer:true,carrying:true,carryResource:true,embarkedOn:true,boardTargetId:true,buildingId:true,shelteredIn:true,healer:true,aiResourceTarget:true,healingTargetId:true,aiRecoveryBuildingId:true,repairBuildingId:true,behavior:true,demolishTarget:true,aiArmyTransport:true,aiTransportDestinationRegion:true,attackMove:true,patrol:true,guardPoint:true,airFlightRemaining:true,airReturning:true,airServiceRemaining:true,airReturnTarget:true,airReturnTargetId:true,airHoldPoint:true,nuclearBombLoaded:true,nuclearReloadRemaining:true,nuclearReloadTotal:true,nuclearCountdown:true,nuclearTargetTeam:true,nuclearAim:true,nuclearDefenseGroupCommitted:true,nuclearDefenseTargetId:true,nuclearDefenseTargetUntil:true,carrierId:true,carrierSlot:true,carrierState:true,carrierWingReady:true,carrierWingServicing:true},
   building:{x:true,y:true,id:true,type:true,team:true,hp:true,maxHp:true,progress:true,queue:true,rallyPoint:true,demolishStartHp:true,demolishWork:true},
+  buildingQueueItem:{type:true,remaining:true,nuclearBombLoaded:true},
+  researchQueueItem:{tech:true,remaining:true,total:true},
+  eraQueueItem:{target:true,remaining:true,total:true},
+  nuclearBombQueueItem:{remaining:true,total:true},
+  movementRoute:{id:true,goal:true,waypoints:true,index:true,bypassObstacleId:true,bypassDirection:true,openWaterDetour:true},
+  movementProgress:{id:true,goal:true,bestDistance:true,lastProgressTick:true,bypassObstacleId:true,bypassBearing:true,bypassArcProgress:true},
+  movementRetry:{id:true,goal:true,tick:true},
+  movementCoastEscape:{id:true,heading:true,tick:true},
+  carrierWingService:{slot:true,remaining:true},
   node:{x:true,y:true,id:true,type:true,amount:true,maxAmount:true,regrowthRate:true,sourceBuildingId:true,starterFor:true,ruinId:true,ruinBuildingType:true},
   wallet:{food:true,wood:true,stone:true,metal:true,fuel:true},
   effect:{x:true,y:true,type:true,time:true,maxTime:true,color:true,size:true,label:true,heading:true},
@@ -476,12 +323,21 @@ export const SNAPSHOT_FIELD_REGISTRY={
   optional:Record<OptionalSnapshotKeys,true>
   unit:Record<keyof UnitState,true>
   building:Record<keyof BuildingState,true>
+  buildingQueueItem:Record<keyof BuildingQueueItem,true>
   node:Record<keyof ResourceNode,true>
   wallet:Record<keyof Wallet,true>
   effect:Record<keyof Effect,true>
   projectile:Record<keyof Projectile,true>
   event:Record<keyof BattleEvent,true>
-  falloutZone:Record<keyof (NonNullable<GameSnapshot['falloutZones']>[number]),true>
+  researchQueueItem:Record<keyof ResearchQueueItem,true>
+  eraQueueItem:Record<keyof EraQueueItem,true>
+  nuclearBombQueueItem:Record<keyof NuclearBombQueueItem,true>
+  movementRoute:Record<keyof MovementRouteSnapshot,true>
+  movementProgress:Record<keyof MovementProgressSnapshot,true>
+  movementRetry:Record<keyof MovementRetrySnapshot,true>
+  movementCoastEscape:Record<keyof MovementCoastEscapeSnapshot,true>
+  carrierWingService:Record<keyof CarrierWingService,true>
+  falloutZone:Record<keyof FalloutZone,true>
   nuclearShockZone:Record<keyof NuclearShockZone,true>
   ceasefire:Record<keyof NonNullable<GameSnapshot['ceasefire']>,true>
 }
@@ -627,18 +483,9 @@ const D = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 // 79.2 在外；間距 82 的斜線段（浮點進位致步數多一格、接點跳段）兩側
 // 皆視為無鄰段、軸向一致回落 0°，不另修落點邏輯。
 export function fortificationDirectNeighbors(buildings: BuildingState[], building: BuildingState): BuildingState[] {
-  if (building.type !== 'wall' && building.type !== 'gate') return []
-  return buildings.filter(other => other.id !== building.id && other.team === building.team && (other.type === 'wall' || other.type === 'gate') && D(other, building) <= Math.max(BUILDING[building.type].radius, BUILDING[other.type].radius) * 2 + 18).sort((a, b) => a.id - b.id)
+  return findFortificationDirectNeighbors(buildings, building, type => BUILDING[type as BuildingType].radius)
 }
-export function fortificationAxes(building: { x: number; y: number }, neighbors: Array<{ id: number; x: number; y: number }>): { dominant: number; connections: number[] } {
-  const axis = neighbors.reduce((sum, other) => { const angle = Math.atan2(other.y - building.y, other.x - building.x); return { x: sum.x + Math.cos(2 * angle), y: sum.y + Math.sin(2 * angle) } }, { x: 0, y: 0 })
-  const nearest = [...neighbors].sort((a, b) => a.id - b.id)[0]
-  const fallback = nearest ? Math.atan2(nearest.y - building.y, nearest.x - building.x) : 0
-  const dominant = Math.hypot(axis.x, axis.y) > .01 ? Math.atan2(axis.y, axis.x) / 2 : fallback
-  const connections: number[] = []
-  for (const neighbor of neighbors) { const direction = Math.atan2(neighbor.y - building.y, neighbor.x - building.x), candidate = ((direction % Math.PI) + Math.PI) % Math.PI; if (!connections.some(existing => Math.abs(Math.sin(candidate - existing)) < .22)) connections.push(candidate) }
-  return { dominant, connections }
-}
+export const fortificationAxes = calculateFortificationAxes
 // v1.787（26 項）：停戰秒數與 tick 換算（每秒 20 tick）。數值與
 // src/v2/ceasefire.ts 的 CEASEFIRE_DURATIONS 相同；sim.ts 不直接 import
 // ceasefire.ts，因為專案的 extensionless import 在 Node 類型剝離跑測試時
@@ -676,6 +523,23 @@ function stableStringify(value: unknown): string {
 }
 // Checkpoint v8 was the four-seat snapshot schema before optional fields were added.
 const CHECKPOINT_V8_FIELDS=new Set(['factions','alliances','mapId','technologies','era','wallets','units','buildings','nodes','effects','projectiles','events','selected','tick','time','winner','id','aiClock','aiEnabled','aiTeams','warnings'])
+const CHECKPOINT_V9_FIELDS=new Set([...Object.keys(SNAPSHOT_FIELD_REGISTRY.required),...Object.keys(SNAPSHOT_FIELD_REGISTRY.optional)])
+const CHECKPOINT_RECORD_FIELDS={
+  unit:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.unit)),building:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.building)),
+  node:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.node)),wallet:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.wallet)),
+  effect:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.effect)),projectile:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.projectile)),
+  event:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.event)),buildingQueueItem:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.buildingQueueItem)),
+  carrierWingService:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.carrierWingService)),researchQueueItem:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.researchQueueItem)),
+  eraQueueItem:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.eraQueueItem)),nuclearBombQueueItem:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.nuclearBombQueueItem)),
+  movementRoute:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.movementRoute)),movementProgress:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.movementProgress)),
+  movementRetry:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.movementRetry)),movementCoastEscape:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.movementCoastEscape)),
+  falloutZone:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.falloutZone)),nuclearShockZone:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.nuclearShockZone)),
+  ceasefire:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.ceasefire)),
+}
+function hasOnlyRegisteredFields(value:unknown,kind:keyof typeof CHECKPOINT_RECORD_FIELDS){
+  return !!value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(key=>CHECKPOINT_RECORD_FIELDS[kind].has(key))
+}
+const recordArray=(value:unknown):unknown[]=>Array.isArray(value)?value:[]
 
 function hashText(value: string): string {
   let hash = 0x811c9dc5
@@ -692,13 +556,13 @@ export class RTSGame {
   alliances: number[]
   mapId: MapId
   technologies: TechId[][]
-  researchQueue: Array<{ tech: TechId; remaining: number; total: number } | null>
-  eraQueue: Array<{ target: number; remaining: number; total: number } | null>
+  researchQueue: Array<ResearchQueueItem | null>
+  eraQueue: Array<EraQueueItem | null>
   era: number[]
   nuclearEraEnabled = false
   nuclearWarheads: number[] = []
-  nuclearBombQueue: Array<{ remaining: number; total: number } | null> = []
-  falloutZones: Array<Point & { radius: number }> = []
+  nuclearBombQueue: Array<NuclearBombQueueItem | null> = []
+  falloutZones: FalloutZone[] = []
   nuclearShockZones: NuclearShockZone[] = []
   wallets: Wallet[]
   units: UnitState[] = []
@@ -781,24 +645,24 @@ export class RTSGame {
       this.spawnUnit(team as Team, 'infantry', start.x + direction * 215, start.y - 40)
       this.spawnUnit(team as Team, 'archer', start.x + direction * 205, start.y + 5)
     }
-    const islesResources: Array<[Resource,number,number,number]> = BASE_MAPS.isles.islands.flatMap((island,index)=>(['food','wood','stone','metal','fuel'] as Resource[]).map((type,resourceIndex):[Resource,number,number,number]=>{
+    const islesResources: Array<[Resource,number,number,number]> = MAPS.isles.islands.flatMap((island,index)=>(['food','wood','stone','metal','fuel'] as Resource[]).map((type,resourceIndex):[Resource,number,number,number]=>{
       const baseAngle=[-2.5,-1.1,.25,1.55,2.75][resourceIndex]
       const angle=index===0?baseAngle:index===1?Math.PI-baseAngle:index===2?-baseAngle:Math.PI+baseAngle,radius=.48
       const amount=type==='food'?2100:type==='wood'?1600:type==='stone'?1100:type==='metal'?1300:800
       return [type,island.x+Math.cos(angle)*island.rx*radius,island.y+Math.sin(angle)*island.ry*radius,amount]
     }))
-    const islesWoodReserves:Array<[Resource,number,number,number]>=BASE_MAPS.isles.islands.map((island,index)=>{
+    const islesWoodReserves:Array<[Resource,number,number,number]>=MAPS.isles.islands.map((island,index)=>{
       const baseAngle=-.38,angle=index===0?baseAngle:index===1?Math.PI-baseAngle:index===2?-baseAngle:Math.PI+baseAngle,radius=.72
       return ['wood',island.x+Math.cos(angle)*island.rx*radius,island.y+Math.sin(angle)*island.ry*radius,1100] as [Resource,number,number,number]
     })
-    const islesWoodSupplies:Array<[Resource,number,number,number]>=BASE_MAPS.isles.islands.map((island,index)=>{
+    const islesWoodSupplies:Array<[Resource,number,number,number]>=MAPS.isles.islands.map((island,index)=>{
       const baseAngle=-.38,angle=index===0?baseAngle:index===1?Math.PI-baseAngle:index===2?-baseAngle:Math.PI+baseAngle,radius=.42
       return ['wood',island.x+Math.cos(angle)*island.rx*radius,island.y+Math.sin(angle)*island.ry*radius,1200] as [Resource,number,number,number]
     })
     const mapResources=this.mapId==='isles'?[...islesResources,...islesWoodReserves,...islesWoodSupplies]:[]
     for (let i=0;i<mapResources.length;i++) {
       const [type,baseX,baseY,amount] = mapResources[i]
-      const x = baseX * MAP_SCALE, y = (this.mapId === 'lowland' ? 105 + baseY * .82 : baseY) * MAP_SCALE
+      const x = baseX, y = baseY
       const regrowthRate=naturalResourceRegrowthRate(this.mapId,type,count)
       this.nodes.push({ id: this.id++, type, x, y, amount, maxAmount: amount, ...(regrowthRate===undefined?{}:{regrowthRate}) })
     }
@@ -1003,6 +867,7 @@ export class RTSGame {
     if ((checkpoint.version !== 8&&checkpoint.version !== 9) || typeof checkpoint.hash !== 'string' || !checkpoint.state || typeof checkpoint.state !== 'object') return false
     const state = checkpoint.state as GameSnapshot
     if(checkpoint.version===8&&Object.keys(state).some(key=>!CHECKPOINT_V8_FIELDS.has(key)))return false
+    if(checkpoint.version===9&&Object.keys(state).some(key=>!CHECKPOINT_V9_FIELDS.has(key)))return false
     if(checkpoint.version===8&&Array.isArray(state.factions)&&state.factions.length>4)return false
     const owns = (table: object, key: unknown) => typeof key === 'string' && Object.hasOwn(table, key)
     if (!Array.isArray(state.factions) || state.factions.length < 2 || state.factions.length > 8 || state.factions.some(f => !owns(FACTIONS, f))) return false
@@ -1021,6 +886,20 @@ export class RTSGame {
     if (!Array.isArray(state.era) || state.era.length !== state.factions.length || state.era.some(v => !Number.isInteger(v) || v < 0 || v > maxEra)) return false
     if(state.airRaidTeams!==undefined&&(!Array.isArray(state.airRaidTeams)||state.airRaidTeams.some(team=>!Number.isInteger(team)||team<0||team>=state.factions.length)||new Set(state.airRaidTeams).size!==state.airRaidTeams.length))return false
     if (!Array.isArray(state.wallets) || state.wallets.length !== state.factions.length || !Array.isArray(state.units) || !Array.isArray(state.buildings) || !Array.isArray(state.nodes) || !Array.isArray(state.effects) || !Array.isArray(state.projectiles) || !Array.isArray(state.events) || !Array.isArray(state.selected) || !Array.isArray(state.aiTeams) || !Array.isArray(state.warnings)) return false
+    const registeredRecords:Array<{entries:unknown[];kind:keyof typeof CHECKPOINT_RECORD_FIELDS}>=[
+      {entries:state.units,kind:'unit'},{entries:state.buildings,kind:'building'},{entries:state.nodes,kind:'node'},
+      {entries:state.wallets,kind:'wallet'},{entries:state.effects,kind:'effect'},{entries:state.projectiles,kind:'projectile'},{entries:state.events,kind:'event'},
+      {entries:state.buildings.flatMap(building=>recordArray(building?.queue)),kind:'buildingQueueItem'},
+      {entries:state.units.flatMap(unit=>recordArray(unit?.carrierWingServicing)),kind:'carrierWingService'},
+      {entries:recordArray(state.researchQueue).filter(queue=>queue!==null),kind:'researchQueueItem'},
+      {entries:recordArray(state.eraQueue).filter(queue=>queue!==null),kind:'eraQueueItem'},
+      {entries:recordArray(state.nuclearBombQueue).filter(queue=>queue!==null),kind:'nuclearBombQueueItem'},
+      {entries:recordArray(state.movementRoutes),kind:'movementRoute'},{entries:recordArray(state.movementProgress),kind:'movementProgress'},
+      {entries:recordArray(state.movementRetryAt),kind:'movementRetry'},{entries:recordArray(state.movementCoastEscape),kind:'movementCoastEscape'},
+      {entries:recordArray(state.falloutZones),kind:'falloutZone'},{entries:recordArray(state.nuclearShockZones),kind:'nuclearShockZone'},
+      ...(state.ceasefire?[{entries:[state.ceasefire],kind:'ceasefire' as const}]:[]),
+    ]
+    if(registeredRecords.some(({entries,kind})=>entries.some(entry=>!hasOnlyRegisteredFields(entry,kind))))return false
     if (state.units.some(unit => !unit || !Number.isInteger(unit.id) || unit.id < 1 || !owns(UNIT, unit.type) || (unit.healer !== undefined && (typeof unit.healer !== 'boolean' || unit.type !== 'worker')) || (unit.healingTargetId !== undefined && (!Number.isInteger(unit.healingTargetId) || unit.healer !== true && unit.type !== 'priest')) || !Number.isInteger(unit.team) || unit.team < 0 || unit.team >= state.factions.length || !Number.isFinite(unit.x) || !Number.isFinite(unit.y) || !Number.isFinite(unit.hp) || !Number.isFinite(unit.maxHp) || unit.maxHp <= 0 || unit.hp > unit.maxHp || (unit.heading !== undefined && (!Number.isFinite(unit.heading) || Math.abs(unit.heading) > Math.PI * 1000)) || (unit.aiResourceTarget !== undefined && !owns(RESOURCE_NAMES, unit.aiResourceTarget)) || (unit.aiRecoveryBuildingId !== undefined && !Number.isInteger(unit.aiRecoveryBuildingId)) || !Number.isFinite(unit.carrying) || unit.carrying < 0 || (unit.embarkedOn !== null && !Number.isInteger(unit.embarkedOn)) || (unit.boardTargetId !== null && !Number.isInteger(unit.boardTargetId)) || (unit.buildingId !== undefined && !Number.isInteger(unit.buildingId)))) return false
     if (state.buildings.some(building => !building || !Number.isInteger(building.id) || building.id < 1 || !owns(BUILDING, building.type) || !Number.isInteger(building.team) || building.team < 0 || building.team >= state.factions.length || !Number.isFinite(building.x) || !Number.isFinite(building.y) || !Number.isFinite(building.hp) || !Number.isFinite(building.maxHp) || building.maxHp <= 0 || building.hp > building.maxHp || (building.demolishStartHp !== undefined && (!Number.isFinite(building.demolishStartHp) || building.demolishStartHp <= 0 || building.demolishStartHp > building.maxHp || !Number.isFinite(building.demolishWork) || building.demolishWork! < 0 || building.demolishWork! > building.demolishStartHp)) || (building.demolishWork !== undefined && building.demolishStartHp === undefined) || !Number.isFinite(building.progress) || building.progress < 0 || building.progress > 1 || !Array.isArray(building.queue) || building.queue.some(item => !item || !owns(UNIT, item.type) || !Number.isFinite(item.remaining) || item.remaining < 0 || (item.nuclearBombLoaded !== undefined && typeof item.nuclearBombLoaded !== 'boolean')))) return false
     if (state.units.some(unit => (unit.nuclearBombLoaded !== undefined && typeof unit.nuclearBombLoaded !== 'boolean') || (unit.nuclearDefenseGroupCommitted!==undefined&&(typeof unit.nuclearDefenseGroupCommitted!=='boolean'||unit.type!=='b2')) || (unit.nuclearDefenseTargetId!==undefined&&(!Number.isInteger(unit.nuclearDefenseTargetId)||unit.nuclearDefenseTargetId<1||unit.type!=='interceptor')) || (unit.nuclearDefenseTargetUntil!==undefined&&(!Number.isFinite(unit.nuclearDefenseTargetUntil)||unit.nuclearDefenseTargetUntil<0||unit.nuclearDefenseTargetId===undefined||unit.type!=='interceptor')) || ((unit.nuclearReloadRemaining !== undefined || unit.nuclearReloadTotal !== undefined) && (!Number.isFinite(unit.nuclearReloadRemaining) || !Number.isFinite(unit.nuclearReloadTotal) || unit.nuclearReloadTotal! <= 0 || unit.nuclearReloadRemaining! < 0 || unit.nuclearReloadRemaining! > unit.nuclearReloadTotal! || unit.type !== 'b2' || unit.nuclearBombLoaded === true)) || (unit.nuclearCountdown !== undefined && (!Number.isFinite(unit.nuclearCountdown) || unit.nuclearCountdown < 0 || unit.nuclearCountdown > 10)) || (unit.nuclearTargetTeam!==undefined&&(!Number.isInteger(unit.nuclearTargetTeam)||unit.nuclearTargetTeam<0||unit.nuclearTargetTeam>=state.factions.length)) || (unit.nuclearAim!==undefined&&(!unit.nuclearAim||!Number.isFinite(unit.nuclearAim.x)||!Number.isFinite(unit.nuclearAim.y))))) return false
@@ -1443,7 +1322,6 @@ export class RTSGame {
     if(this.winner!==null||this.draw)return '戰局已結束，不能升級時代。'
     if(this.era[team]>=this.maxEra)return this.nuclearEraEnabled?'已達最高時代。':'已達目前規則開放的最高時代。'
     if(this.eraQueue[team])return `正在升級至${ERAS[this.eraQueue[team]!.target]}，請等待完成。`
-    if(this.researchQueue[team])return `請等待「${TECHNOLOGIES[this.researchQueue[team]!.tech].name}」研究完成後再升級時代。`
     return this.resourceShortfall(team,ERA_COST[this.era[team]+1])
   }
   advance(team: Team = 0) {
@@ -1548,9 +1426,7 @@ export class RTSGame {
     if (!Number.isFinite(x) || !Number.isFinite(y) || x < 45 || x > WORLD.width-45 || y < 45 || y > WORLD.height-45) return '建造位置超出地圖範圍。'
     if (type === 'dock' ? coastDistance(this.mapId,x,y)>60 : !isLandAt(this.mapId,x,y)||coastDistance(this.mapId,x,y)<45) return type==='dock'?'港口必須建在海岸邊。':'建築必須建在離海岸至少 45 單位的陸地上。'
     if (this.buildings.some(building => {
-      const fortification=type==='wall'||type==='gate'||building.type==='wall'||building.type==='gate'
-      const minimum=fortification?BUILDING[type].radius+BUILDING[building.type].radius+8:building.type==='hq'?105:75
-      return D(building,{x,y})<minimum
+      return D(building,{x,y})<minimumBuildingSpacing(type,building.type)
     })) return '這個位置被其他建築擋住，請換一個位置。'
     const fortification=type==='wall'||type==='gate'
     const workers=this.units.filter(unit=>{if(unit.team!==team||unit.type!=='worker'||unit.healer||!workerIds.includes(unit.id)||unit.embarkedOn!==null)return false;if(unit.buildingId===undefined)return true;if(!fortification)return false;const current=this.buildings.find(building=>building.id===unit.buildingId&&building.team===team);return current?.type==='wall'||current?.type==='gate'})
@@ -2528,12 +2404,12 @@ export class RTSGame {
       const recovered=(Object.keys(materials) as Resource[]).filter(resource=>resource!=='food').reduce((sum,resource)=>{const amount=Math.floor(materials[resource]*.2);this.wallets[target.team][resource]+=amount;return sum+amount},0)
       if(recovered>0)this.events.push({type:'recycle',x:target.x,y:target.y,team:target.team,message:`戰場回收：${recovered} 單位材料已返還`})
     }
-    const heavyImpact=type==='cannon'||type==='giant-mech'||(type!=='tower'&&NAVAL_COMBAT_TYPES.includes(type)),targetDomain='queue'in target?'land':UNIT[target.type].domain
-    const impactSize=type==='giant-mech'?74:type==='carrier'?66:type==='cannon'||type==='armoredship'?46:type==='destroyer'||type==='warship'?36:type==='gunboat'?30:type==='fastboat'?27:19,impactDuration=type==='giant-mech'?.52:heavyImpact?.46:.32
-    this.effects.push({x:target.x,y:target.y,type:heavyImpact?'blast':'hit',time:impactDuration,maxTime:impactDuration,color:team===0?'#ffd88b':'#ff9983',size:impactSize})
-    if(type==='giant-mech')this.effects.push({x:target.x,y:target.y+8,type:'dust',time:.78,maxTime:.78,color:'#766b59',size:88})
+    const buildingImpact='queue'in target,heavyImpact=type==='cannon'||type==='giant-mech'||(type!=='tower'&&NAVAL_COMBAT_TYPES.includes(type)),targetDomain=buildingImpact?'land':UNIT[target.type].domain
+    const impactSize=buildingImpact?(type==='giant-mech'?40:type==='cannon'||type==='armoredship'?27:19):type==='giant-mech'?74:type==='carrier'?66:type==='cannon'||type==='armoredship'?46:type==='destroyer'||type==='warship'?36:type==='gunboat'?30:type==='fastboat'?27:19,impactDuration=buildingImpact ? .24 : type==='giant-mech' ? .52 : heavyImpact ? .46 : .32
+    this.effects.push({x:target.x,y:target.y,type:heavyImpact&&!buildingImpact?'blast':'hit',time:impactDuration,maxTime:impactDuration,color:team===0?'#ffd88b':'#ff9983',size:impactSize})
+    if(type==='giant-mech'&&!buildingImpact)this.effects.push({x:target.x,y:target.y+8,type:'dust',time:.78,maxTime:.78,color:'#766b59',size:88})
     if(heavyImpact&&targetDomain==='sea')this.effects.push({x:target.x,y:target.y,type:'splash',time:.66,maxTime:.66,color:team===0?'#a8e7df':'#f2a08c',size:impactSize*1.35})
-    else if(heavyImpact&&targetDomain==='land'&&type!=='giant-mech')this.effects.push({x:target.x,y:target.y+5,type:'dust',time:.56,maxTime:.56,color:'#817563',size:impactSize*1.35})
+    else if(heavyImpact&&targetDomain==='land'&&type!=='giant-mech'&&!buildingImpact)this.effects.push({x:target.x,y:target.y+5,type:'dust',time:.56,maxTime:.56,color:'#817563',size:impactSize*1.35})
     this.effects.push({x:target.x,y:target.y,type:'damage',time:.85,maxTime:.85,color:'#fff0c6',size:17,label:`-${dealt}`})
     if(!('queue' in target)&&target.hp<=0)this.effects.push({x:target.x,y:target.y,type:'blast',time:.48,maxTime:.48,color:'#c8c0a6',size:28})
     this.events.push({type:heavyImpact?'blast':'hit',x:target.x,y:target.y,team,unitType:type,targetDomain})
@@ -2834,7 +2710,15 @@ export class RTSGame {
         if(this.move(u,shore,dt,18)&&D(u,ship)<=230){u.embarkedOn=ship.id;u.boardTargetId=null;u.x=ship.x;u.y=ship.y;u.target=null;u.harvestId=null;this.selected.delete(u.id)}
         continue
       }
-      const node=this.nodes.find(n=>n.id===u.harvestId&&(n.amount>0||this.isNaturalRegrowthNode(n))&&!this.inFallout(n)&&(n.type!=='fuel'||this.era[u.team]>=2))
+      let node=this.nodes.find(n=>n.id===u.harvestId&&(n.amount>0||this.isNaturalRegrowthNode(n))&&!this.inFallout(n)&&(n.type!=='fuel'||this.era[u.team]>=2))
+      // A worker can share a depleted ruin node with other workers. The worker
+      // that removed the last material retargets itself below, but its partners
+      // used to keep the now-deleted harvestId and stop. Keep the clear order
+      // moving by assigning the nearest remaining ruin node in the same area.
+      if(!node&&u.type==='worker'&&u.harvestId!==null){
+        node=this.nodes.filter(candidate=>candidate.ruinId!==undefined&&candidate.amount>0&&!this.inFallout(candidate)&&D(u,candidate)<=360).sort((a,b)=>D(u,a)-D(u,b)||a.id-b.id)[0]
+        u.harvestId=node?.id??null
+      }
       const workerDemolishing=u.type==='worker'&&u.demolishTarget===true&&u.targetId!==null
       if(u.type==='worker'&&!workerDemolishing&&(u.carrying>=50||u.carrying>0&&(!node||u.carryResource!==node.type))){
         const depot=this.nearestResourceDepot(u)
@@ -3261,17 +3145,7 @@ export class RTSGame {
     if(this.aiEnabled){const cadence=this.aiDifficulty==='easy'?10:this.aiDifficulty==='hard'?1:3;this.aiClock+=dt;if(this.aiClock>=cadence){this.aiClock=0;const aiTurnIndex=Math.round(this.time/cadence);const teams=aiTurnIndex%2===0?[...this.aiTeams].reverse():this.aiTeams;for(const team of teams)this.aiTurn(team)}}
     if (this.replayPlayback && this.tick >= this.replayPlayback.endTick) this.finishReplay()
   }
-  private aiShouldAssault(team:Team){
-    // Isles use longer gates for transport staging and the first landing.
-    // Preserve the established island schedule while nuclear research continues
-    // in parallel; the mainland schedule stays unchanged.
-    const assaultTimes:Record<AIDifficulty,number>=this.mapId==='isles'?{easy:1200,standard:840,hard:780}:{easy:1200,standard:720,hard:480}
-    const difficultyTime=assaultTimes[this.aiDifficulty]
-    // Nuclear research and conventional assaults proceed in parallel. Requiring
-    // a loaded B-2 before the first attack delayed every conventional assault
-    // and left the mainland AI passive without improving its finished army.
-    return this.era[team]>=1&&this.time>difficultyTime
-  }
+  private aiShouldAssault(team:Team){return aiShouldAssault(this.era[team],this.time,this.aiDifficulty,this.mapId)}
   private aiNuclearThreatensTeam(team:Team,bomber:UnitState){
     if(bomber.nuclearTargetTeam!==undefined)return this.isAlly(team,bomber.nuclearTargetTeam)
     if(bomber.targetId!==null){
@@ -3292,14 +3166,14 @@ export class RTSGame {
       return assigned(a)-assigned(b)||D(bomber,a)-D(bomber,b)||a.id-b.id
     })[0]
   }
-  private aiShouldNavalSortie(team:Team){return this.era[team]>=1&&this.time>(this.aiDifficulty==='easy'?660:this.aiDifficulty==='hard'?240:360)}
-  private aiShouldAirSortie(team:Team){return this.era[team]>=3&&this.time>(this.aiDifficulty==='easy'?900:this.aiDifficulty==='hard'?360:540)}
+  private aiShouldNavalSortie(team:Team){return aiShouldNavalSortie(this.era[team],this.time,this.aiDifficulty)}
+  private aiShouldAirSortie(team:Team){return aiShouldAirSortie(this.era[team],this.time,this.aiDifficulty)}
   private aiReconPatrol(team:Team,scout:UnitState):PatrolOrder{
     const hq=this.buildings.find(building=>building.team===team&&building.type==='hq'),direction=(hq?.x??WORLD.width/2)<WORLD.width/2?1:-1
     const destination={x:clamp((hq?.x??WORLD.width/2)+direction*Math.min(WORLD.width*.52,1550),45,WORLD.width-45),y:WORLD.height*(scout.id%2 ? .34 : .66)}
     return{origin:{x:scout.x,y:scout.y},destination,towardDestination:true}
   }
-  private aiShouldLandOnIsles(team:Team){return this.mapId==='isles'&&this.era[team]>=1&&this.time>(this.aiDifficulty==='easy'?720:this.aiDifficulty==='hard'?180:this.nuclearEraEnabled?300:200)}
+  private aiShouldLandOnIsles(team:Team){return aiShouldLandOnIsles(this.mapId,this.era[team],this.time,this.aiDifficulty,this.nuclearEraEnabled)}
   private aiNeedsIslandFoothold(team:Team){
     if(this.mapId!=='isles')return false
     const hq=this.buildings.find(building=>building.team===team&&building.type==='hq')
@@ -3406,19 +3280,22 @@ export class RTSGame {
     // metal cost and leave the AI unable to unlock the market when natural
     // metal nodes have run dry.
     const nuclearForgePrerequisite=type==='forge'&&this.nuclearEraEnabled&&this.era[team]>=4&&!this.hasTech(team,'nuclear-engineering')
-    const nuclearGoalBuilding=(type==='nuclear-plant'&&this.hasTech(team,'nuclear-engineering')&&!this.buildings.some(building=>building.team===team&&building.type==='nuclear-plant'&&building.progress>=1))||(type==='mech-yard'&&this.hasTech(team,'giant-mech-engineering')&&!this.buildings.some(building=>building.team===team&&building.type==='mech-yard'&&building.progress>=1))
+    const nuclearGoalBuilding=(type==='nuclear-plant'&&this.hasTech(team,'nuclear-engineering')&&!this.buildings.some(building=>building.team===team&&building.type==='nuclear-plant'&&building.hp>0&&building.progress>=1))||(type==='mech-yard'&&this.hasTech(team,'giant-mech-engineering')&&!this.buildings.some(building=>building.team===team&&building.type==='mech-yard'&&building.hp>0&&building.progress>=1))
     const nuclearResourceBuilding=!!nuclearGoal&&((type==='quarry'&&this.wallets[team].stone<nuclearGoal.stone)||(type==='mine'&&this.wallets[team].metal<nuclearGoal.metal)||(type==='windfarm'&&this.wallets[team].fuel<nuclearGoal.fuel))
     const nuclearProgressionBuilding=nuclearGoalBuilding||nuclearResourceBuilding||nuclearForgePrerequisite
     const populationHousing=type==='house'
-    reserve.wood+=type==='outpost'?0:this.aiNavalWoodReserve(team,type==='dock'||populationHousing)
+    // Researched nuclear facilities are the current progression goal. Do not
+    // let lower-priority dock, transport, or island-expansion reservations
+    // prevent the AI from spending the resources needed to complete them.
+    reserve.wood+=type==='outpost'||nuclearGoalBuilding?0:this.aiNavalWoodReserve(team,type==='dock'||populationHousing)
     const islandFootholdPriority=type==='outpost'&&this.aiNeedsIslandFoothold(team)
     const nuclearPriorityBuilding=nuclearGoalBuilding||nuclearResourceBuilding||nuclearForgePrerequisite||populationHousing||islandFootholdPriority
     if(this.nuclearEraEnabled&&nextEra<=this.maxEra&&!nuclearPriorityBuilding)for(const resource of Object.keys(ERA_COST[nextEra]) as Resource[])reserve[resource]+=ERA_COST[nextEra][resource]
     const airfieldReserved=this.era[team]>=3&&!this.buildings.some(building=>building.team===team&&building.type==='airfield')
     if(type!=='airfield'&&type!=='outpost'&&airfieldReserved&&!nuclearProgressionBuilding)for(const resource of Object.keys(BUILDING.airfield.cost) as Resource[])reserve[resource]+=BUILDING.airfield.cost[resource]
-    const armyTransportReserve=type!=='outpost'&&!populationHousing&&this.aiNeedsArmyTransport(team)
+    const armyTransportReserve=type!=='outpost'&&!populationHousing&&!nuclearGoalBuilding&&this.aiNeedsArmyTransport(team)
     if(type!=='dock'&&armyTransportReserve)for(const resource of Object.keys(UNIT.transport.cost) as Resource[])reserve[resource]+=UNIT.transport.cost[resource]
-    if(type!=='outpost'&&!populationHousing&&this.aiNeedsIslandFoothold(team))for(const resource of Object.keys(BUILDING.outpost.cost) as Resource[])reserve[resource]+=BUILDING.outpost.cost[resource]
+    if(type!=='outpost'&&!populationHousing&&!nuclearGoalBuilding&&this.aiNeedsIslandFoothold(team))for(const resource of Object.keys(BUILDING.outpost.cost) as Resource[])reserve[resource]+=BUILDING.outpost.cost[resource]
     if(nuclearGoal&&!nuclearGoalBuilding&&!nuclearForgePrerequisite&&!populationHousing)for(const resource of Object.keys(nuclearGoal) as Resource[]){
       const resourceProduced=type==='mine'&&resource==='metal'||type==='quarry'&&resource==='stone'||type==='windfarm'&&resource==='fuel'
       if(nuclearResourceBuilding&&resourceProduced)continue
@@ -3441,7 +3318,7 @@ export class RTSGame {
     const unfinished=this.buildings.find(building=>building.team===team&&building.type===type&&building.progress<1&&building.hp>0)
     if(unfinished){
       const region=landRegionAt(this.mapId,unfinished.x,unfinished.y),assigned=this.units.filter(unit=>unit.buildingId===unfinished.id&&unit.hp>0&&unit.embarkedOn===null).length,slots=Math.max(0,(strategicBuilding?3:1)-assigned)
-      const builders=constructionWorkers.filter(worker=>!MAPS[this.mapId].islands.length||landRegionAt(this.mapId,worker.x,worker.y)===region).slice(0,slots)
+      const builders=constructionWorkers.filter(worker=>!MAPS[this.mapId].islands.length||landRegionAt(this.mapId,worker.x,worker.y)===region).sort((a,b)=>Number(a.harvestId!==null)-Number(b.harvestId!==null)||D(a,unfinished)-D(b,unfinished)||a.id-b.id).slice(0,slots)
       for(const worker of builders){worker.buildingId=unfinished.id;worker.target=null;worker.targetId=null;worker.harvestId=null;worker.boardTargetId=null;worker.attackMove=false;delete worker.patrol;delete worker.guardPoint}
       return builders.length>0
     }
@@ -3465,9 +3342,12 @@ export class RTSGame {
       }
       for(const site of sites){
         if(type==='house'&&this.mapId==='isles'&&landRegionAt(this.mapId,site.x,site.y)!==landRegionAt(this.mapId,anchor.x,anchor.y))continue
-        if(type!=='dock'&&this.buildings.some(building=>D(building,site)<BUILDING[type].radius+BUILDING[building.type].radius+42))continue
+        // Keep this cheap candidate filter identical to the authoritative
+        // build rule. A decorative extra 42-unit gap can exhaust crowded
+        // island sites even when buildFailureReason would accept the location.
+        if(type!=='dock'&&this.buildings.some(building=>D(building,site)<minimumBuildingSpacing(type,building.type)))continue
         if(!this.constructionWorkPoint({type,team,x:site.x,y:site.y},0,1))continue
-        const siteWorkers=constructionWorkers.filter(worker=>this.mapId!=='isles'||landRegionAt(this.mapId,worker.x,worker.y)===landRegionAt(this.mapId,site.x,site.y))
+        const siteWorkers=constructionWorkers.filter(worker=>this.mapId!=='isles'||landRegionAt(this.mapId,worker.x,worker.y)===landRegionAt(this.mapId,site.x,site.y)).sort((a,b)=>Number(a.harvestId!==null)-Number(b.harvestId!==null)||D(a,site)-D(b,site)||a.id-b.id)
         const builders=strategicBuilding?siteWorkers.slice(0,3):siteWorkers.slice(0,1)
         if(builders.length&&!this.buildFailureReason(type,site.x,site.y,team,builders.map(worker=>worker.id)))return this.build(type,site.x,site.y,team,builders.map(worker=>worker.id))
       }
@@ -3551,13 +3431,14 @@ export class RTSGame {
     const metalGoalDeficit=developmentGoal?Math.max(0,developmentGoal.metal-this.wallets[team].metal)/Math.max(1,developmentGoal.metal):0
     const fuelGoalDeficit=developmentGoal?Math.max(0,developmentGoal.fuel-this.wallets[team].fuel)/Math.max(1,developmentGoal.fuel):0
     const prioritizeWoodGoal=needsGoalWood&&woodGoalDeficit>=Math.max(stoneGoalDeficit,metalGoalDeficit,fuelGoalDeficit)
+    const urgentMechYardWood=this.nuclearEraEnabled&&this.era[team]>=4&&this.hasTech(team,'giant-mech-engineering')&&!this.buildings.some(building=>building.team===team&&building.type==='mech-yard'&&building.hp>0)
     const navalWoodReserve=this.aiNavalWoodReserve(team)
     const armyTransportWoodReserve=this.aiNeedsArmyTransport(team)?UNIT.transport.cost.wood:0
     const prepareNuclearFuel=this.nuclearEraEnabled&&this.era[team]===3&&this.time>360
     const woodReserveDeficit=Math.max(0,navalWoodReserve+armyTransportWoodReserve+targetWood-this.wallets[team].wood)
     const baseResourceForRole=(role:number):Resource=>this.era[team]>=3?(role===0?'food':role===1||role===2&&prioritizeWoodGoal?'wood':role===2?'stone':role===3&&(needsGoalFuel||prepareNuclearFuel)?'fuel':role===workers.length-1?'fuel':role===workers.length-2&&needsFoodIncome?'food':role===workers.length-3&&this.wallets[team].food<240&&workers.length>=8?'food':'metal'):this.era[team]>=2&&role===workers.length-1?'fuel':role<2?'food':role===2?'wood':role===3?'stone':'metal'
-    const extraWoodLimit=developmentGoal&&(needsGoalStone||needsGoalMetal||needsGoalFuel)&&!prioritizeWoodGoal?1:2
-    const extraWoodCount=Math.min(extraWoodLimit,Math.ceil(woodReserveDeficit/360))
+    const extraWoodLimit=developmentGoal&&(needsGoalStone||needsGoalMetal||needsGoalFuel)&&!prioritizeWoodGoal?1:urgentMechYardWood?4:2
+    const extraWoodCount=Math.min(extraWoodLimit,Math.ceil(woodReserveDeficit/(urgentMechYardWood?180:360)))
     const extraWoodCandidates=workers.map((worker,role)=>({worker,role,base:baseResourceForRole(role)})).filter(({base})=>base==='metal'||base==='stone'&&!needsGoalStone&&this.wallets[team].stone>=300)
     const retainedWoodRoles=extraWoodCandidates.filter(({worker})=>worker.aiResourceTarget==='wood').map(({role})=>role)
     const extraWoodRoles=new Set([...retainedWoodRoles,...extraWoodCandidates.filter(({role})=>!retainedWoodRoles.includes(role)).map(({role})=>role)].slice(0,extraWoodCount))
@@ -3663,10 +3544,9 @@ export class RTSGame {
     const difficultyDelay=this.aiDifficulty==='easy'?90:0
     const eraPace=this.aiDifficulty==='hard'?.78:1
     const keepsIslandFoothold=(cost:Wallet)=>!this.aiNeedsIslandFoothold(team)||(Object.keys(BUILDING.outpost.cost) as Resource[]).every(resource=>this.wallets[team][resource]-cost[resource]>=BUILDING.outpost.cost[resource])
-    // Start an eligible era upgrade before discretionary research. advance()
-    // refuses while a research queue is active; scheduling the next technology
-    // first on every AI turn could otherwise keep a ready AI in the same era.
-    if(!this.researchQueue[team]&&!this.eraQueue[team]){
+    // Start an eligible era upgrade before discretionary research. Age
+    // progression and the separate research queue can now advance together.
+    if(!this.eraQueue[team]){
       if(this.time>65*eraPace+difficultyDelay&&this.era[team]<1&&keepsIslandFoothold(ERA_COST[1]))this.advance(team)
       else if(this.time>150*eraPace+difficultyDelay&&this.era[team]<2&&keepsIslandFoothold(ERA_COST[2]))this.advance(team)
       else if(this.time>270*eraPace+difficultyDelay&&this.era[team]<3&&keepsIslandFoothold(ERA_COST[3]))this.advance(team)
@@ -3767,8 +3647,8 @@ export class RTSGame {
     if(this.era[team]>=1&&committedUnitCount(['cavalry'])<30&&canSpendWithoutBlockingEra(UNIT.cavalry.cost))this.train('cavalry',team)
     if(this.era[team]>=2&&!this.buildings.some(b=>b.team===team&&b.type==='forge'))this.aiMaintainBuilding(team,'forge',{x:hq.x+direction*270,y:hq.y-205})
     if(this.hasTech(team,'renewables')&&this.buildings.filter(b=>b.team===team&&b.type==='windfarm').length<2){const count=this.buildings.filter(b=>b.team===team&&b.type==='windfarm').length;this.aiMaintainBuilding(team,'windfarm',{x:hq.x-direction*(300+count*85),y:hq.y-255-count*50})}
-    if(this.nuclearEraEnabled&&this.era[team]>=4&&this.hasTech(team,'nuclear-engineering')&&!this.buildings.some(b=>b.team===team&&b.type==='nuclear-plant'))this.aiMaintainBuilding(team,'nuclear-plant',{x:hq.x-direction*130,y:hq.y+130})
-    if(this.nuclearEraEnabled&&this.era[team]>=4&&this.hasTech(team,'giant-mech-engineering')&&!this.buildings.some(b=>b.team===team&&b.type==='mech-yard'))this.aiMaintainBuilding(team,'mech-yard',{x:hq.x+direction*130,y:hq.y+130})
+    if(this.nuclearEraEnabled&&this.era[team]>=4&&this.hasTech(team,'nuclear-engineering')&&!this.buildings.some(b=>b.team===team&&b.type==='nuclear-plant'&&b.hp>0))this.aiMaintainBuilding(team,'nuclear-plant',{x:hq.x-direction*130,y:hq.y+130})
+    if(this.nuclearEraEnabled&&this.era[team]>=4&&this.hasTech(team,'giant-mech-engineering')&&!this.buildings.some(b=>b.team===team&&b.type==='mech-yard'&&b.hp>0))this.aiMaintainBuilding(team,'mech-yard',{x:hq.x+direction*130,y:hq.y+130})
     if(this.nuclearEraEnabled&&this.era[team]>=4&&this.hasTech(team,'giant-mech-engineering')){const mechCount=ai.filter(unit=>unit.type==='giant-mech').length+this.buildings.filter(building=>building.team===team).reduce((count,building)=>count+building.queue.filter(item=>item.type==='giant-mech').length,0);if(mechCount<1)this.train('giant-mech',team)}
     if(this.nuclearEraEnabled&&this.era[team]>=4&&this.hasTech(team,'strategic-nuclear-weapons')){
       const airfields=this.buildings.filter(building=>building.team===team&&building.type==='airfield'&&building.progress>=1)
@@ -3797,7 +3677,11 @@ export class RTSGame {
           unit.behavior='defense';unit.attackMove=false;delete unit.patrol;unit.guardPoint={...post}
           if(activeBomber(this.units.find(enemy=>enemy.id===unit.targetId)))return
           unit.targetId=null
-          if(D(unit,post)>80)unit.target={...post};else unit.target=null
+          if(D(unit,post)>80)unit.target={...post}
+          else{
+            const range=this.attackRange(unit),orbitRadius=Math.min(this.airOrbitRadius(unit,Math.max(92,Math.min(170,range*.54))),range),direction=unit.id%2===0?1:-1,angle=this.airOrbitAngle(unit,post,direction,0)
+            unit.target={x:reflectWithinBounds(post.x+Math.cos(angle)*orbitRadius,24,WORLD.width-24),y:reflectWithinBounds(post.y+Math.sin(angle)*orbitRadius,24,WORLD.height-24)}
+          }
         })
       }
     }
@@ -3997,7 +3881,7 @@ export class RTSGame {
     // window without assigning the full army or unlocking HQ assault early.
     // Isles use the existing four-seat transport path instead.
     const earlyHarassOrders=new Map<number,{origin:Point;destination:Point}>()
-    if(this.aiDifficulty==='standard'&&!this.nuclearEraEnabled&&this.mapId!=='isles'&&this.time>=200&&!assaultReady&&target){
+    if(this.aiDifficulty==='standard'&&this.mapId!=='isles'&&this.time>=200&&!assaultReady&&target){
       const forward=groundPoint(this.mapId,{x:hq.x+(target.x-hq.x)*.62,y:hq.y+(target.y-hq.y)*.62},50)
       const angle=Math.atan2(target.y-hq.y,target.x-hq.x),offset={x:Math.cos(angle)*42,y:Math.sin(angle)*42}
       const origin=groundPoint(this.mapId,{x:forward.x-offset.x,y:forward.y-offset.y},30)
@@ -4169,16 +4053,28 @@ export class RTSGame {
       return center
     }
     const transportMargin=navalApproachMargin('transport')
-    const sourceSea=facingCoast(sourceRegion,targetRegion,'sea',transportMargin),landing=this.safeTransportLanding(targetRegion,MAPS.isles.islands[sourceRegion],80),targetSea=landing?coastalPointForIsland(this.mapId,targetRegion,landing,'sea',transportMargin):null
-    if(!sourceSea||!landing||!targetSea)return
+    const sourceSea=facingCoast(sourceRegion,targetRegion,'sea',transportMargin)
+    if(!sourceSea)return
     // Keep the central waypoint only when the straight water corridor is
     // blocked; otherwise it needlessly sends same-side island assaults away
     // from their destination before the A* navigator can do its work.
     const armyFleet=transports.filter(unit=>unit.aiArmyTransport).sort((a,b)=>a.id-b.id)
     const fleetLane=armyFleet.findIndex(unit=>unit.id===ship.id)
     const stalledRoute=this.movementRetryAt.get(ship.id)
-    const retryStalledWaypoint=Boolean(ship.target&&stalledRoute&&this.tick>=stalledRoute.tick)
+    const retryStalledWaypoint=Boolean(ship.target&&stalledRoute&&D(stalledRoute.goal,ship.target)<=48&&this.tick>=stalledRoute.tick)
     if(retryStalledWaypoint){ship.target=null;this.movementRetryAt.delete(ship.id)}
+    const primaryLanding=this.safeTransportLanding(targetRegion,MAPS.isles.islands[sourceRegion],80)
+    const retryLanding=retryStalledWaypoint&&stalledRoute?(()=>{
+      const island=MAPS.isles.islands[targetRegion],lanePhase=Math.floor(Math.max(0,fleetLane)*8/Math.max(1,armyFleet.length)),phase=(Math.floor(stalledRoute.tick/10)+lanePhase)%8
+      for(let offset=0;offset<8;offset++){
+        const angle=((phase+offset)%8)*Math.PI/4,toward={x:island.x+Math.cos(angle)*island.rx*2,y:island.y+Math.sin(angle)*island.ry*2},candidate=this.safeTransportLanding(targetRegion,toward,80)
+        const approach=candidate?coastalPointForIsland(this.mapId,targetRegion,candidate,'sea',transportMargin):null
+        if(candidate&&approach&&(!primaryLanding||D(candidate,primaryLanding)>96))return candidate
+      }
+      return null
+    })():null
+    const landing=retryLanding??primaryLanding,targetSea=landing?coastalPointForIsland(this.mapId,targetRegion,landing,'sea',transportMargin):null
+    if(!landing||!targetSea)return
     const routePoint=(destination:Point)=>{
       if(retryStalledWaypoint||hasSafeSeaCorridor(this.mapId,ship,destination,transportMargin))return destination
       const safePoint=(point:Point)=>!isLandAt(this.mapId,point.x,point.y)&&coastDistance(this.mapId,point.x,point.y)>=Math.max(170,transportMargin)

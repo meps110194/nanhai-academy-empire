@@ -4,9 +4,12 @@ import { WebSocketServer, WebSocket } from 'ws'
 
 const PORT = Number(process.env.PORT || 8787)
 const HOST = process.env.HOST || '127.0.0.1'
+const MAX_ROOM_AGE = 2 * 60 * 60 * 1000
+const ROOM_AGE_EXPIRED_MESSAGE = '房間已結束：已達兩小時上限。請建立新房間，本局不能接續。'
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const rooms = new Map()
 const clients = new WeakMap()
+const preJoinOpenAttempts = new Map()
 const server = createServer((req, res) => {
   if (req.url === '/health') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, rooms: rooms.size })); return }
   res.writeHead(404); res.end()
@@ -22,6 +25,19 @@ function roomCode() {
   }
   throw new Error('房間代碼暫時無法建立')
 }
+function consumePreJoinOpenRate(clientId, code, now) {
+  if (!clientId) return { allowed: true, retryAfterMs: 0 }
+  const key = `${clientId}:${code}`
+  let bucket = preJoinOpenAttempts.get(key)
+  if (!bucket || now < bucket.startedAt || now - bucket.startedAt >= 10 * 60 * 1000) bucket = { startedAt: now, count: 0 }
+  if (bucket.count >= 3) return { allowed: false, retryAfterMs: Math.max(1, bucket.startedAt + 10 * 60 * 1000 - now) }
+  bucket.count++
+  preJoinOpenAttempts.set(key, bucket)
+  if (preJoinOpenAttempts.size > 2000) {
+    for (const [entry, value] of preJoinOpenAttempts) if (now - value.startedAt >= 10 * 60 * 1000) preJoinOpenAttempts.delete(entry)
+  }
+  return { allowed: true, retryAfterMs: 0 }
+}
 function closeRoom(ws) {
   const state = clients.get(ws)
   if (!state) return
@@ -35,6 +51,30 @@ function closeRoom(ws) {
     return
   }
   if (state.role === 'host') {
+    const position = room.handoffPosition
+    const now = Date.now()
+    const ready = [...room.handoffReady.entries()]
+      .filter(([peerId, value]) => room.guests.has(peerId) && now - value.receivedAt <= 2500 &&
+        position && now - position.receivedAt <= 2500 && value.roundId === position.roundId &&
+        peerId === position.successorPeerId && value.leaderEpoch === position.leaderEpoch && value.hash === position.hash && value.tick >= Math.max(0, position.tick - 40) && value.tick <= position.tick + 40)
+      .sort(([a, av], [b, bv]) => bv.tick - av.tick || Number(a.slice(1)) - Number(b.slice(1)))
+    const successorId = room.started ? ready[0]?.[0] : undefined
+    const successor = successorId ? room.guests.get(successorId) : null
+    if (successor && successor.readyState === WebSocket.OPEN) {
+      room.guests.delete(successorId)
+      room.host = successor
+      room.handoffEpoch = Math.max(room.handoffEpoch ?? 0, (position?.leaderEpoch ?? 0) + 1)
+      const successorState = clients.get(successor)
+      if (successorState) successorState.role = 'host'
+      const guests = [...room.guests.keys()].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))
+      const successorReady = room.handoffReady.get(successorId)
+      const handoff = { type: 'host-promoted', peerId: successorId, team: Number(successorId.slice(1)), leaderEpoch: room.handoffEpoch, roundId: successorReady.roundId, tick: successorReady.tick, guests }
+      send(successor, handoff)
+      for (const [peerId, guest] of room.guests) send(guest, { type: 'host-changed', leaderEpoch: room.handoffEpoch, peerId })
+      room.handoffReady.clear()
+      clients.delete(ws)
+      return
+    }
     rooms.delete(state.code)
     for (const [visitorId, visitor] of room.visitors) {
       // v1.813（A-22）：房主離開即房間結束，洽談中的訪客也收到明確通知。
@@ -85,6 +125,12 @@ wss.on('connection', ws => {
           if (clientId && room.banned.has(clientId)) { send(ws, { type: 'error', message: '房主已將你移出此房間，無法重新加入。' }); return }
           if (room.started) { send(ws, { type: 'error', message: '戰局已開始，無法洽談' }); return }
           if (room.visitors.size >= 1) { send(ws, { type: 'error', message: '房主正在與另一位玩家洽談，請稍後再試' }); return }
+          const rate = consumePreJoinOpenRate(clientId, code, now)
+          if (!rate.allowed) {
+            send(ws, { type: 'pre-join-chat-rate-limited', message: '你最近已多次開啟這個邀請洽談，請稍候再試。', retryAfterMs: rate.retryAfterMs })
+            ws.close(1008, '加入前洽談開啟過於頻繁')
+            return
+          }
           const visitorId = `v${++room.visitorSeq}`
           room.visitors.set(visitorId, ws)
           clients.set(ws, { code, role: 'visitor', visitorId, nickname: cleanNickname, clientId })
@@ -122,11 +168,32 @@ wss.on('connection', ws => {
         room.visitors.delete(visitorId)
         clients.delete(visitor)
         visitor.close(1000, '房主已結束洽談')
+      } else if (msg.type === 'pre-join-chat-report') {
+        const state = clients.get(ws)
+        const visitorId = typeof msg.visitorId === 'string' ? msg.visitorId : ''
+        const category = ['harassment', 'spam', 'other'].includes(msg.category) ? msg.category : 'other'
+        if (!state || !visitorId) return
+        const room = rooms.get(state.code)
+        if (!room) return
+        let reporterRole = ''
+        if (state.role === 'visitor' && state.visitorId === visitorId && !state.preJoinReportSubmitted) {
+          state.preJoinReportSubmitted = true
+          reporterRole = 'visitor'
+        } else if (state.role === 'host' && room.visitors.has(visitorId)) {
+          state.preJoinReportedVisitors ||= new Set()
+          if (state.preJoinReportedVisitors.has(visitorId)) return
+          state.preJoinReportedVisitors.add(visitorId)
+          reporterRole = 'host'
+        }
+        if (!reporterRole) return
+        const reportId = randomUUID()
+        console.warn('[prejoin-report]', JSON.stringify({ reportId, code: state.code, visitorId, reporterRole, category, createdAt: now }))
+        send(ws, { type: 'pre-join-chat-report-received', visitorId, message: `檢舉已送達訊號服務（編號 ${reportId.slice(0, 8)}）。` })
       } else if (msg.type === 'create') {
         if (clients.has(ws)) return
         const code = roomCode()
         const capacity = [2, 4, 6, 8].includes(msg.capacity) ? msg.capacity : 2
-        rooms.set(code, { host: ws, guests: new Map(), capacity, created: now, started: false, joinLocked: false, seats: new Map(), bannedTokens: new Set(), banned: new Set(), visitors: new Map(), visitorSeq: 0 })
+        rooms.set(code, { host: ws, guests: new Map(), capacity, created: now, started: false, joinLocked: false, seats: new Map(), bannedTokens: new Set(), banned: new Set(), visitors: new Map(), visitorSeq: 0, handoffEpoch: 0, handoffPosition: null, handoffReady: new Map() })
         clients.set(ws, { code, role: 'host' })
         send(ws, { type: 'created', code, capacity })
       } else if (msg.type === 'join') {
@@ -174,6 +241,37 @@ wss.on('connection', ws => {
         const state = clients.get(ws)
         const room = state?.role === 'host' ? rooms.get(state.code) : null
         if (room) room.started = true
+      } else if (msg.type === 'end-room') {
+        const state = clients.get(ws)
+        const room = state?.role === 'host' ? rooms.get(state.code) : null
+        if (!room) return
+        rooms.delete(state.code)
+        for (const visitor of room.visitors.values()) {
+          send(visitor, { type: 'room-ended', message: '房主已結束房間。' })
+          clients.delete(visitor)
+          visitor.close()
+        }
+        for (const guest of room.guests.values()) {
+          send(guest, { type: 'room-ended', message: '房主已結束房間。' })
+          clients.delete(guest)
+          guest.close()
+        }
+        room.visitors.clear()
+        room.guests.clear()
+        clients.delete(ws)
+        return
+      } else if (msg.type === 'handoff-position') {
+        const state = clients.get(ws)
+        const room = state?.role === 'host' ? rooms.get(state.code) : null
+        if (!room?.started || !room.guests.has(msg.successorPeerId) || !Number.isSafeInteger(msg.roundId) || msg.roundId < 0 || !Number.isSafeInteger(msg.tick) || msg.tick < 0 || !Number.isSafeInteger(msg.leaderEpoch) || msg.leaderEpoch !== room.handoffEpoch || typeof msg.hash !== 'string' || !/^[a-f0-9]{8,128}$/i.test(msg.hash)) return
+        const previous = room.handoffPosition
+        if (previous && (msg.roundId < previous.roundId || msg.roundId === previous.roundId && msg.tick < previous.tick)) return
+        room.handoffPosition = { roundId: msg.roundId, tick: msg.tick, leaderEpoch: msg.leaderEpoch, successorPeerId: msg.successorPeerId, hash: msg.hash, receivedAt: now }
+      } else if (msg.type === 'handoff-ready') {
+        const state = clients.get(ws)
+        const room = state?.role === 'guest' ? rooms.get(state.code) : null
+        if (!room?.started || !Number.isSafeInteger(msg.roundId) || msg.roundId < 0 || !Number.isSafeInteger(msg.tick) || msg.tick < 0 || !Number.isSafeInteger(msg.leaderEpoch) || msg.leaderEpoch !== room.handoffEpoch || typeof msg.hash !== 'string' || !/^[a-f0-9]{8,128}$/i.test(msg.hash)) return
+        room.handoffReady.set(state.peerId, { roundId: msg.roundId, tick: msg.tick, leaderEpoch: msg.leaderEpoch, hash: msg.hash, receivedAt: now })
       } else if (msg.type === 'reject-peer') {
         const state = clients.get(ws)
         const room = state?.role === 'host' ? rooms.get(state.code) : null
@@ -224,9 +322,9 @@ wss.on('connection', ws => {
 
 setInterval(() => {
   const now = Date.now()
-  for (const [code, room] of rooms) if (now - room.created > 2 * 60 * 60 * 1000) {
-    send(room.host, { type: 'error', code: 'room-ended', message: '房間逾時' })
-    for (const guest of room.guests.values()) send(guest, { type: 'error', code: 'room-ended', message: '房間逾時' })
+  for (const [code, room] of rooms) if (now - room.created > MAX_ROOM_AGE) {
+    send(room.host, { type: 'error', code: 'room-ended', message: ROOM_AGE_EXPIRED_MESSAGE })
+    for (const guest of room.guests.values()) send(guest, { type: 'error', code: 'room-ended', message: ROOM_AGE_EXPIRED_MESSAGE })
     room.host.close()
     for (const guest of room.guests.values()) guest.close()
     rooms.delete(code)

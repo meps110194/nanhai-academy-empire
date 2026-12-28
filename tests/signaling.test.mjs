@@ -349,6 +349,12 @@ test('signaling A-22：加入前洽談不佔席位，雙向傳訊、第二位訪
   assert.equal(replied.text, '現在就可以，按接受加入吧。')
   assert.equal(replied.nickname, '房主')
   assert.equal(replied.messageId, 'm-2')
+  const visitorReport = waitFor(visitor, msg => msg.type === 'pre-join-chat-report-received')
+  visitor.send(JSON.stringify({ type: 'pre-join-chat-report', visitorId: opened.visitorId, category: 'spam' }))
+  assert.match((await visitorReport).message, /檢舉已送達/)
+  const hostReport = waitFor(host, msg => msg.type === 'pre-join-chat-report-received')
+  host.send(JSON.stringify({ type: 'pre-join-chat-report', visitorId: opened.visitorId, category: 'harassment' }))
+  assert.match((await hostReport).message, /檢舉已送達/)
 
   // 第二位訪客同時洽談會被拒絕（一間房一次只談一方）。
   const second = new WebSocket('ws://127.0.0.1:' + port)

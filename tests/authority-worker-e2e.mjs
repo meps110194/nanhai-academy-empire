@@ -56,7 +56,7 @@ const authorityPath = externalUrl ? new URL(externalUrl.replace(/^wss:/, 'https:
 let child = null
 function startWorker() {
   if (externalUrl) return null
-  return spawn('wrangler', ['dev', '--config', 'server/signal-worker/wrangler.toml', '--ip', '127.0.0.1', '--port', String(port)], {
+  return spawn('wrangler', ['dev', '--config', 'server/signal-worker/wrangler.toml', '--var', 'REPORT_REVIEW_TOKEN:test-report-review-token', '--ip', '127.0.0.1', '--port', String(port)], {
     cwd: new URL('..', import.meta.url),
     stdio: ['ignore', 'ignore', 'pipe'],
     detached: process.platform !== 'win32'
@@ -92,7 +92,33 @@ try {
   const created = hostPacket('created')
   host.send(JSON.stringify({ type: 'create', capacity: 8, map: 'strait', mode: '4v4', faction: 'jianguo', clientId: crypto.randomUUID() }))
   const room = await created
+  const hostSeatToken = room.reconnectToken
   assert.match(room.code, /^[A-HJ-NP-Z2-9]{6}$/)
+
+  if (child) {
+    const unauthenticatedReports = await fetch(`${origin}${authorityPath}/prejoin-reports`)
+    assert.equal(unauthenticatedReports.status, 401, 'authority report review must reject public reads')
+    const prejoinVisitor = await connect(authorityUrl, browserOrigin); sockets.push(prejoinVisitor)
+    const visitorPacket = listen(prejoinVisitor)
+    const openedPrejoin = visitorPacket('pre-join-chat-opened')
+    const startedPrejoin = hostPacket('pre-join-chat-started')
+    prejoinVisitor.send(JSON.stringify({ type: 'pre-join-chat', code: room.code, nickname: '檢舉測試訪客' }))
+    const prejoinSession = await openedPrejoin
+    await startedPrejoin
+    const visitorReportAck = visitorPacket('pre-join-chat-report-received')
+    prejoinVisitor.send(JSON.stringify({ type: 'pre-join-chat-report', visitorId: prejoinSession.visitorId, category: 'other' }))
+    assert.match((await visitorReportAck).message, /檢舉已送達/)
+    const hostReportAck = hostPacket('pre-join-chat-report-received')
+    host.send(JSON.stringify({ type: 'pre-join-chat-report', visitorId: prejoinSession.visitorId, category: 'spam' }))
+    assert.match((await hostReportAck).message, /檢舉已送達/)
+    const authorityReportsResponse = await fetch(`${origin}${authorityPath}/prejoin-reports?limit=10`, { headers: { authorization: 'Bearer test-report-review-token' } })
+    assert.equal(authorityReportsResponse.status, 200)
+    const authorityReports = (await authorityReportsResponse.json()).reports.filter(report => report.code === room.code)
+    assert.deepEqual(authorityReports.map(report => report.category).sort(), ['other', 'spam'], 'authority visitor and host reports should persist in the protected review endpoint')
+    assert.ok(authorityReports.every(report => !('text' in report) && !('message' in report) && !('ip' in report)), 'authority reports must exclude chat text and IP fields')
+    prejoinVisitor.close()
+    sockets.splice(sockets.indexOf(prejoinVisitor), 1)
+  }
 
   const publicInviteStatus = hostPacket('invite-status')
   host.send(JSON.stringify({ type: 'publish-invite', nickname: '權威房主' }))
@@ -127,11 +153,29 @@ try {
   players[1].socket.send(JSON.stringify({ type: 'chat', messageId, nickname: '送達驗收', text: '確認七席訊息送達' }))
   const deliveredChats = await Promise.all(roomChats)
   assert.ok(deliveredChats.every(chat => chat.team === 1 && chat.recipientCount === 7 && chat.text === '確認七席訊息送達'), 'authority chat should relay the sender seat and recipient count to all eight clients')
+  const rateLimitedChatId = crypto.randomUUID()
+  const rateLimitedChat = players[1].packet('chat-error', error => error.messageId === rateLimitedChatId)
+  players[1].socket.send(JSON.stringify({ type: 'chat', messageId: rateLimitedChatId, text: '過快的連發訊息' }))
+  assert.match((await rateLimitedChat).message, /送得太快/,'authority rooms should throttle chat per seat and give the sender a visible rejection')
   const recipientAcks = players.filter((_, team) => team !== 1)
   const allAckedAtHost = recipientAcks.map(({ packet }, index) => hostPacket('chat-ack', ack => ack.messageId === messageId && ack.team === (index === 0 ? 0 : index + 1)))
   for (const [index, recipient] of recipientAcks.entries()) recipient.socket.send(JSON.stringify({ type: 'chat-ack', messageId }))
   const chatAcks = await Promise.all(allAckedAtHost)
   assert.equal(new Set(chatAcks.map(ack => ack.team)).size, 7, 'every other connected seat should be able to acknowledge delivery once')
+
+  await new Promise(resolve => setTimeout(resolve, 650))
+  const privateMessageId = crypto.randomUUID()
+  const privateSender = players[1].packet('chat', chat => chat.messageId === privateMessageId)
+  const privateRecipient = players[7].packet('chat', chat => chat.messageId === privateMessageId)
+  const privateNonRecipientChecks = players.filter((_, team) => team !== 1 && team !== 7).map(({ packet }) => packet('chat', chat => chat.messageId === privateMessageId, 250).then(() => true, () => false))
+  players[1].socket.send(JSON.stringify({ type: 'chat', messageId: privateMessageId, nickname: '偽造暱稱不採信', toTeam: 7, text: '只送給第八席的私訊' }))
+  const [sentPrivate, receivedPrivate, leakedPrivateMessages] = await Promise.all([privateSender, privateRecipient, Promise.all(privateNonRecipientChecks)])
+  assert.equal(sentPrivate.toTeam, 7)
+  assert.equal(receivedPrivate.toTeam, 7)
+  assert.equal(receivedPrivate.team, 1)
+  assert.equal(receivedPrivate.text, '只送給第八席的私訊')
+  assert.equal(receivedPrivate.nickname, '玩家 2', 'authority relay must use a sanitized seat identity rather than a client-supplied chat label')
+  assert.equal(leakedPrivateMessages.some(Boolean), false, 'private chat must not be sent to non-recipient seats')
 
   const readyStates = players.map(({ packet }) => packet('room-status', status => status.players?.length === 8 && status.players.every(player => player.connected && player.ready)))
   for (const { socket } of players) socket.send(JSON.stringify({ type: 'ready', ready: true }))
@@ -185,6 +229,23 @@ try {
     assert.match(logs, new RegExp(`"seat":0,"roundId":1,"reason":"full-checkpoint-rejected","tick":${ticking.state.state.tick}`), 'authority diagnostic must include seat, round and divergent tick')
   }
   assert.equal(queuedUnits(resyncedHost.state.state, 0), hostQueueCountAfterTrain, 'repeating the same requestId must not add another training queue item')
+
+  const reportedTick = resyncedHost.state.state.tick
+  host.send(JSON.stringify({ type: 'snapshot-hash', roundId: 1, tick: resyncedHost.state.state.tick, hash: resyncedHost.state.hash.toUpperCase() }))
+  if (child) {
+    await new Promise(resolve => setTimeout(resolve, 120))
+    assert.doesNotMatch(logs, new RegExp(`"tick":${resyncedHost.state.state.tick},"reason":"peer-hash-mismatch"`), 'matching uppercase hexadecimal hashes must not trigger a false divergence')
+  }
+  const hashMismatchSnapshot = hostPacket('snapshot', snapshot => snapshot.state?.state?.tick >= reportedTick)
+  host.send(JSON.stringify({ type: 'snapshot-hash', roundId: 1, tick: reportedTick, hash: 'deadbeef' }))
+  const afterHashMismatch = await hashMismatchSnapshot
+  assert.ok(afterHashMismatch.state.state.tick >= reportedTick, 'authority hash mismatch must trigger a full checkpoint resync')
+  if (child) {
+    const hashDiagnosticDeadline = Date.now() + 2_000
+    while (!logs.includes('peer-hash-mismatch') && Date.now() < hashDiagnosticDeadline) await new Promise(resolve => setTimeout(resolve, 20))
+    assert.match(logs, /\[snapshot-integrity\].*peer-hash-mismatch.*"checkpointResyncSent":true/, 'authority Worker must log the mismatch and confirm a full checkpoint was sent')
+    assert.match(logs, new RegExp(`"seat":0,"roundId":1,"tick":${reportedTick},"reason":"peer-hash-mismatch"`), 'authority hash diagnostic must identify the seat, round and divergent tick')
+  }
 
   const concurrentHostSnapshot = hostPacket('snapshot', snapshot => snapshot.state?.state?.wallets?.[0]?.food === 310)
   const guestTrain = players[1].packet('snapshot', snapshot => snapshot.state?.state?.wallets?.[1]?.food === 365)
@@ -245,9 +306,26 @@ try {
     console.log(`AUTHORITY SOAK PASS：${Math.round(soakDuration / 1000)} 秒、${reconnectCycles} 次原席重連、最新 tick ${lastTick}`)
   }
 
+  const stateBeforeHostLeaves = await activePacket('snapshot', snapshot => snapshot.state?.state?.tick > 0)
   const hostDisconnected = activePacket('room-status', status => status.connected === 7)
   host.close()
   await hostDisconnected
+  const guestTrainAfterHostLeaves = players[1].packet('snapshot', snapshot => snapshot.state?.state?.wallets?.[1]?.food === 310 && snapshot.state?.state?.tick > stateBeforeHostLeaves.state.state.tick)
+  const guestActionAcceptedAfterHostLeaves = players[1].packet('action-accepted', message => message.requestId === 'guest-action-after-host-left')
+  players[1].socket.send(JSON.stringify({ type: 'action', roundId: 1, requestId: 'guest-action-after-host-left', action: { kind: 'train', unit: 'infantry' } }))
+  await guestActionAcceptedAfterHostLeaves
+  const guestStateAfterHostLeaves = await guestTrainAfterHostLeaves
+  assert.ok(guestStateAfterHostLeaves.state.state.tick > stateBeforeHostLeaves.state.state.tick, 'authority Worker must keep advancing the match after host seat disconnects while guests remain connected')
+  assert.ok(guestStateAfterHostLeaves.state.state.units.some(unit => unit.team === 1 && unit.type === 'infantry'), 'a connected guest must still issue valid simulation actions after the host seat disconnects')
+  const returnedHost = await connect(authorityUrl, browserOrigin); sockets.push(returnedHost)
+  const returnedHostPacket = listen(returnedHost)
+  const returnedHostSeat = returnedHostPacket('joined')
+  const returnedHostStart = returnedHostPacket('start')
+  returnedHost.send(JSON.stringify({ type: 'join', code: room.code, faction: 'jianguo', clientId: crypto.randomUUID(), reconnectToken: hostSeatToken }))
+  assert.equal((await returnedHostSeat).team, 0, 'the disconnected host must reclaim its original authority seat with the saved reconnect token')
+  const returnedHostCheckpoint = await returnedHostStart
+  assert.equal(returnedHostCheckpoint.roundId, 1, 'host return must stay in the same active round')
+  assert.ok(returnedHostCheckpoint.state.state.tick > guestStateAfterHostLeaves.state.state.tick, 'host return must restore the progressed state instead of its pre-disconnect checkpoint')
 
   const health = await (await fetch(`${origin}${authorityPath}/health`)).json()
   assert.equal(health.ok, true)
@@ -302,6 +380,10 @@ try {
       await new Promise(resolve => setTimeout(resolve, 100))
     }
     assert.ok(recoveredHealth, `Authority Worker did not recover after restart: ${logs}`)
+    const reportsAfterRestartResponse = await fetch(`${origin}${authorityPath}/prejoin-reports?limit=10`, { headers: { authorization: 'Bearer test-report-review-token' } })
+    assert.equal(reportsAfterRestartResponse.status, 200)
+    const reportsAfterRestart = (await reportsAfterRestartResponse.json()).reports.filter(report => report.code === room.code)
+    assert.deepEqual(reportsAfterRestart.map(report => report.category).sort(), ['other', 'spam'], 'Durable Object report records must survive a Worker restart')
 
     const recoveredSeats = []
     for (const savedSeat of [resumeHost, resumeGuest]) {

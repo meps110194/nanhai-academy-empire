@@ -14,7 +14,7 @@ try{
     try{if((await fetch(`http://127.0.0.1:${port}/`)).ok)break}catch{}
     await new Promise(resolve=>setTimeout(resolve,100))
   }
-  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true,args:['--no-sandbox']})
+  browser=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{}),headless:true,args:['--no-sandbox']})
   const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true})
   const client=await page.context().newCDPSession(page)
   await client.send('Network.enable')

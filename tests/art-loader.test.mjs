@@ -44,6 +44,22 @@ test('逾時圖片可以使用明確 retry 重新載入',async()=>{
   assert.equal(image.attempts,2,'重試應發出新的圖片請求')
 })
 
+test('同一張圖片改指向新素材時會取消舊工作並載入新網址',async()=>{
+  class ReassignedImage{
+    onload=null;onerror=null;_src='';fetchPriority='low'
+    set src(value){this._src=value;if(value==='new-era.webp')queueMicrotask(()=>this.onload?.())}
+    get src(){return this._src}
+    async decode(){return Promise.resolve()}
+    removeAttribute(name){if(name==='src')this._src=''}
+  }
+  const image=new ReassignedImage()
+  const oldRequest=queueArtImage(image,'old-era.webp','low',true,1000)
+  const newRequest=queueArtImage(image,'new-era.webp','high',true,1000)
+  assert.equal(await oldRequest,false,'replaced work should settle as cancelled')
+  assert.equal(await newRequest,true,'the new URL should be loaded and decoded')
+  assert.equal(image.src,'new-era.webp','late completion of the old request must not restore the old artwork')
+})
+
 test('素材預載最多同時啟動指定數量的圖片',async()=>{
   let active=0,peak=0
   class DelayedImage{

@@ -20,6 +20,13 @@ export interface QueuedWork {
   remainingSeconds: number
 }
 
+/** Gives a concrete way to solve the common late-era energy shortage. */
+export function nuclearUpgradeBlockerCopy(reason: string): string {
+  return reason.includes('能源')
+    ? `${reason}能源可由工人採集燃料礦；也可研發「再生能源」後建造風力發電站。`
+    : reason
+}
+
 export interface EraRequirementInput {
   next: number
   nextName: string
@@ -66,8 +73,8 @@ export function formatEraRequirements(input: EraRequirementInput): string {
   const duration = `升級耗時：${input.durationSeconds} 秒`
   let otherBlocker = ''
   if (input.gameEnded) otherBlocker = '暫時不能開始：戰局已結束，不能升級時代。'
-  else if (input.researchQueue) otherBlocker = `暫時不能開始：請等待「${input.researchQueue.name}」研究完成（約剩 ${Math.ceil(input.researchQueue.remainingSeconds)} 秒）後再升級時代。`
-  const status = otherBlocker || hasShortfall ? '尚未符合升級條件' : '條件已齊，可以開始升級'
+  else if (input.researchQueue) otherBlocker = `科技「${input.researchQueue.name}」會在時代升級期間繼續研究（約剩 ${Math.ceil(input.researchQueue.remainingSeconds)} 秒）。`
+  const status = input.gameEnded || hasShortfall ? '尚未符合升級條件' : '條件已齊，可以開始升級'
   return [`升至${input.nextName}需要`, ...lines, prerequisite, duration, otherBlocker, status].filter(Boolean).join('\n')
 }
 

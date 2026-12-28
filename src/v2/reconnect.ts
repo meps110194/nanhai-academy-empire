@@ -70,6 +70,27 @@ export function createSnapshotGuard() {
 export type ActionDedupResult={ok:boolean;message:string}
 export type ActionDedupEntry={peerId:string;requestId:string;roundId:number;result:ActionDedupResult}
 export type ActionDedupSnapshot={version:1;entries:ActionDedupEntry[]}
+export type ChatRateDecision={allowed:boolean;retryAfterMs:number}
+export function createChatRateLimit(maxEntries=500,maxMessages=8,windowMs=10_000,minIntervalMs=600){
+  const entryLimit=Number.isInteger(maxEntries)?Math.max(1,Math.min(10_000,maxEntries)):500
+  const messageLimit=Number.isInteger(maxMessages)?Math.max(1,Math.min(100,maxMessages)):8
+  const window=Math.max(1000,Math.min(60_000,Number.isFinite(windowMs)?windowMs:10_000))
+  const interval=Math.max(0,Math.min(window,Number.isFinite(minIntervalMs)?minIntervalMs:600))
+  const recent=new Map<string,{startedAt:number;lastAt:number;count:number}>()
+  return{
+    consume(key:string,now:number):ChatRateDecision{
+      if(typeof key!=='string'||!key||key.length>256||/[^\x20-\x7e]/.test(key)||!Number.isFinite(now))return{allowed:false,retryAfterMs:window}
+      let row=recent.get(key)
+      if(!row||now<row.startedAt||now-row.startedAt>=window)row={startedAt:now,lastAt:-Infinity,count:0}
+      const retryAfterMs=Math.max(0,Math.ceil(Math.max(row.lastAt+interval-now,row.count>=messageLimit?row.startedAt+window-now:0)))
+      if(retryAfterMs>0){recent.set(key,row);return{allowed:false,retryAfterMs}}
+      row.count++;row.lastAt=now;recent.delete(key);recent.set(key,row)
+      while(recent.size>entryLimit)recent.delete(recent.keys().next().value!)
+      return{allowed:true,retryAfterMs:0}
+    },
+    clear(key?:string){if(key===undefined)recent.clear();else recent.delete(key)}
+  }
+}
 export function createActionDedup(maxEntries = 500) {
   const limit=Number.isInteger(maxEntries)?Math.max(1,Math.min(10_000,maxEntries)):500
   const seen = new Map<string, ActionDedupEntry>()

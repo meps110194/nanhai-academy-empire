@@ -2,10 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BUILDING, UNIT } from '../src/v2/sim.ts'
-import { ACTIVE_GAME_ART_ASSETS, ACTIVE_GAME_ART_URLS, CORE_GAME_ART_ASSETS, NUCLEAR_GAME_ART_URLS, BUILDING_ATLAS_CELLS, COMMON_DEDICATED_UNIT_ART, DEDICATED_BUILDING_ART, DEDICATED_UNIT_ART, ERA_HOUSE_ART, FORTIFICATION_BUILDING_ART, selectEraWorldArtFiles, UNIT_ATLAS_CELLS } from '../src/v2/art-manifest.ts'
+import { BATTLE_SAMPLE_URLS } from '../src/v2/audio.ts'
+import { ACTIVE_GAME_ART_ASSETS, ACTIVE_GAME_ART_URL_BY_FILE, ACTIVE_GAME_ART_URLS, CORE_GAME_ART_ASSETS, NUCLEAR_GAME_ART_URLS, BUILDING_ATLAS_CELLS, COMMON_DEDICATED_UNIT_ART, DEDICATED_BUILDING_ART, DEDICATED_UNIT_ART, ERA_HOUSE_ART, FORTIFICATION_BUILDING_ART, selectEraWorldArtFiles, UNIT_ATLAS_CELLS } from '../src/v2/art-manifest.ts'
 
 const assetRoot = fileURLToPath(new URL('../src/assets/', import.meta.url))
 
@@ -51,6 +52,13 @@ test('公開 V2 清冊中的每張遊戲圖片都存在且有有效 PNG/WebP 檔
   }
 })
 
+test('Renderer 只從按檔名登錄的素材清冊取得遊戲圖片網址',()=>{
+  assert.deepEqual(Object.keys(ACTIVE_GAME_ART_URL_BY_FILE).sort(),[...ACTIVE_GAME_ART_ASSETS].sort(),'每張啟用素材都要有唯一的靜態 URL 對應')
+  for(const [file,url] of Object.entries(ACTIVE_GAME_ART_URL_BY_FILE))assert.equal(new URL(url).pathname.split('/').pop(),file,`${file} URL must resolve to its manifest filename`)
+  const renderer=readFileSync(new URL('../src/v2/render.ts',import.meta.url),'utf8')
+  assert.doesNotMatch(renderer,/new URL\(/,'renderer asset paths must be maintained in art-manifest.ts')
+})
+
 test('素材目錄內每張 PNG/WebP 都在遊戲清冊或具明確豁免理由',()=>{
   const exemptions=JSON.parse(readFileSync(`${assetRoot}ART-ASSET-EXEMPTIONS.json`,'utf8'))
   assert.equal(exemptions.schemaVersion,1)
@@ -65,6 +73,17 @@ test('素材目錄內每張 PNG/WebP 都在遊戲清冊或具明確豁免理由'
   const onDisk=readdirSync(assetRoot,{withFileTypes:true}).filter(entry=>entry.isFile()&&/\.(?:png|webp)$/i.test(entry.name)).map(entry=>entry.name).sort()
   const accounted=[...ACTIVE_GAME_ART_ASSETS,...exemptionFiles].sort()
   assert.deepEqual(accounted,onDisk,'every root-level game image must be active or explicitly exempted, with no stale exemption paths')
+})
+
+test('音效目錄內每個 runtime 音訊檔都由 GameAudio 引用並有來源紀錄',()=>{
+  const audioRoot=join(assetRoot,'audio','sfx')
+  const sourceNotes=readFileSync(join(audioRoot,'SOURCES.md'),'utf8')
+  const referenced=Object.values(BATTLE_SAMPLE_URLS).map(url=>relative(assetRoot,fileURLToPath(url))).sort()
+  const onDisk=readdirSync(audioRoot,{withFileTypes:true}).filter(entry=>entry.isFile()&&/\.(?:wav|mp3|ogg|m4a|aac|flac)$/i.test(entry.name)).map(entry=>`audio/sfx/${entry.name}`).sort()
+  assert.ok(referenced.length>0,'GameAudio must register runtime sound files explicitly')
+  assert.equal(new Set(referenced).size,referenced.length,'runtime audio manifest must not include duplicate files')
+  assert.deepEqual(referenced,onDisk,'every runtime audio file must be referenced exactly once; unused audio should be removed or deliberately registered')
+  for(const file of onDisk)assert.ok(sourceNotes.includes(file.split('/').pop()),`${file} must have an audio source and license record`)
 })
 
 test('一般背景清冊不預載核能、非本局時代或節慶世界素材',()=>{

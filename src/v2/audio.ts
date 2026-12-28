@@ -5,7 +5,7 @@ type EngineLoop={source:AudioBufferSourceNode;gain:GainNode;filter?:BiquadFilter
 
 const BASE_URL=import.meta.env?.BASE_URL??'/'
 
-const BATTLE_SAMPLE_URLS:Record<string,string>={
+export const BATTLE_SAMPLE_URLS:Record<string,string>={
   bowRelease:new URL('../assets/audio/sfx/bow-release.wav',import.meta.url).href,
   horseGround:new URL('../assets/audio/sfx/horse-hooves-ground.mp3',import.meta.url).href,
   horseGrass:new URL('../assets/audio/sfx/horse-hooves-grass.mp3',import.meta.url).href,

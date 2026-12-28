@@ -3,7 +3,7 @@ export type ArtImageResult={url:string;loaded:boolean}
 type DecodableImage=Pick<HTMLImageElement,'src'|'currentSrc'|'complete'|'naturalWidth'|'onload'|'onerror'|'decode'|'removeAttribute'|'fetchPriority'>
 type ArtProgress=(completed:number,total:number,url:string,loaded:boolean)=>void
 type ArtPriority='high'|'low'
-type ArtImageJob={image:DecodableImage;url:string;priority:ArtPriority;sequence:number;timeoutMs:number;promise:Promise<boolean>;resolve:(loaded:boolean)=>void;started:boolean}
+type ArtImageJob={image:DecodableImage;url:string;priority:ArtPriority;sequence:number;timeoutMs:number;promise:Promise<boolean>;resolve:(loaded:boolean)=>void;started:boolean;cancel?:()=>void}
 const ART_IMAGE_CONCURRENCY=6
 const jobsByImage=new WeakMap<object,ArtImageJob>()
 const failedImages=new WeakMap<object,string>()
@@ -23,10 +23,14 @@ function pumpArtQueue(){
     const {image,url}=job
     let settled=false
     let timeout:ReturnType<typeof setTimeout>
+    const previousLoad=image.onload,previousError=image.onerror
+    let loadHandler:DecodableImage['onload'],errorHandler:DecodableImage['onerror']
     const finish=(loaded:boolean)=>{
       if(settled)return
       settled=true
       clearTimeout(timeout)
+      if(image.onload===loadHandler)image.onload=previousLoad
+      if(image.onerror===errorHandler)image.onerror=previousError
       if(loaded)failedImages.delete(image as object);else failedImages.set(image as object,url)
       if(jobsByImage.get(image as object)===job)jobsByImage.delete(image as object)
       activeJobs--
@@ -34,10 +38,12 @@ function pumpArtQueue(){
       pumpArtQueue()
     }
     const decode=()=>{void image.decode().then(()=>finish(true),()=>finish(false))}
-    const previousLoad=image.onload,previousError=image.onerror
-    image.onload=event=>{previousLoad?.call(image as HTMLImageElement,event);decode()}
-    image.onerror=event=>{previousError?.call(image as HTMLImageElement,event);finish(false)}
-    timeout=setTimeout(()=>{image.removeAttribute('src');finish(false)},Math.max(1,job.timeoutMs))
+    loadHandler=event=>{previousLoad?.call(image as HTMLImageElement,event);decode()}
+    errorHandler=event=>{previousError?.call(image as HTMLImageElement,event);finish(false)}
+    image.onload=loadHandler
+    image.onerror=errorHandler
+    job.cancel=()=>finish(false)
+    timeout=setTimeout(()=>{finish(false);image.removeAttribute('src')},Math.max(1,job.timeoutMs))
     image.fetchPriority=job.priority
     if(image.src===url||image.currentSrc===url){
       if(image.complete===true){if((image.naturalWidth??1)>0)decode();else{image.removeAttribute('src');image.src=url}}
@@ -49,12 +55,22 @@ function pumpArtQueue(){
 export function queueArtImage(image:DecodableImage,url:string,priority:ArtPriority='high',retry=false,timeoutMs=20_000):Promise<boolean>{
   const key=image as object,existing=jobsByImage.get(key)
   if(existing){
-    if(priority==='high'&&existing.priority==='low'){
-      existing.priority='high'
-      image.fetchPriority='high'
-      if(!existing.started)pumpArtQueue()
+    if(existing.url!==url){
+      if(existing.started){existing.cancel?.();image.removeAttribute('src')}
+      else{
+        const queuedIndex=queuedJobs.indexOf(existing)
+        if(queuedIndex>=0)queuedJobs.splice(queuedIndex,1)
+        if(jobsByImage.get(key)===existing)jobsByImage.delete(key)
+        existing.resolve(false)
+      }
+    }else{
+      if(priority==='high'&&existing.priority==='low'){
+        existing.priority='high'
+        image.fetchPriority='high'
+        if(!existing.started)pumpArtQueue()
+      }
+      return existing.promise
     }
-    return existing.promise
   }
   const failedUrl=failedImages.get(key)
   if(failedUrl===url&&!retry)return Promise.resolve(false)

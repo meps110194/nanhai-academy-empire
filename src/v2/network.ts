@@ -1,11 +1,11 @@
 import { classifyRoomError, RECONNECT_STATE_COPY, type ReconnectState } from './reconnect'
-import { encodePeerPacket, PeerPacketAssembler } from './transport'
+import { encodeSerializedTransportPacket, encodeTransportPacket, TransportPacketAssembler } from './transport'
 export type V2NetworkRole = 'host' | 'guest'
-export type V2SignalType = 'created' | 'joined' | 'peer-joined' | 'peer-left' | 'offer' | 'answer' | 'candidate' | 'restart-request' | 'lock-room' | 'reject-peer' | 'ping' | 'pong' | 'error' | 'invite-status' | 'match-recorded' | 'room-ended' | 'pre-join-chat' | 'pre-join-chat-started' | 'pre-join-chat-left' | 'pre-join-chat-ended' | 'pre-join-chat-opened'
+export type V2SignalType = 'created' | 'joined' | 'peer-joined' | 'peer-left' | 'offer' | 'answer' | 'candidate' | 'restart-request' | 'lock-room' | 'end-room' | 'reject-peer' | 'ping' | 'pong' | 'error' | 'invite-status' | 'match-recorded' | 'room-ended' | 'host-promoted' | 'host-changed' | 'pre-join-chat' | 'pre-join-chat-started' | 'pre-join-chat-left' | 'pre-join-chat-ended' | 'pre-join-chat-opened' | 'pre-join-chat-rate-limited' | 'pre-join-chat-report' | 'pre-join-chat-report-received'
 // 23 項：斷線狀態回呼。transient 為短暫中斷（仍可重連）、timed-out 為重連逾時
 //（空席已由 AI 接手）、room-ended 為房間已結束（不可重連）、duplicate 為重複加入。
 export type V2ConnectionState = { kind: ReconnectState; peerId?: string; message: string; retryable: boolean }
-export type V2SignalMessage = { type: V2SignalType; code?: string; data?: RTCSessionDescriptionInit | RTCIceCandidateInit; message?: string; peerId?: string; team?: number; capacity?: number; nonce?: number; text?: string; nickname?: string; visitorId?: string; messageId?: string; seatToken?: string; publicMatch?: boolean }
+export type V2SignalMessage = { type: V2SignalType; code?: string; data?: RTCSessionDescriptionInit | RTCIceCandidateInit; message?: string; retryAfterMs?: number; peerId?: string; team?: number; capacity?: number; nonce?: number; text?: string; nickname?: string; visitorId?: string; messageId?: string; seatToken?: string; publicMatch?: boolean; leaderEpoch?: number; roundId?: number; tick?: number; guests?: string[] }
 export type V2LobbyPlayer = { team: number; connected: boolean; ready: boolean; faction: string; nickname?: string; latency?: number | null; /** v1.813（A-22）：入房後仍在洽談、尚未接受應戰。 */ inConversation?: boolean }
 export type V2LobbyMode = 'ffa' | '2v2' | '3v3' | '4v4'
 // v1.813（A-22）：加入前洽談的客戶端事件。opened／message（fromHost）是訪客端
@@ -16,6 +16,8 @@ export type PreJoinChatEvent =
   | { kind: 'message'; visitorId: string; nickname: string; text: string; messageId: string; fromHost: boolean }
   | { kind: 'visitor-started'; visitorId: string; nickname: string }
   | { kind: 'visitor-left'; visitorId: string }
+  | { kind: 'rate-limited'; message: string; retryAfterMs: number }
+  | { kind: 'report-received'; visitorId: string; message: string }
   | { kind: 'ended'; visitorId?: string; message: string; reason: 'ended-by-host' | 'room-ended' | 'error' }
 export type V2PublicInvite = { code: string; nickname: string; capacity: number; players: number; available: number; createdAt: number; expiresAt: number }
 export type V2PublicMatch = { playedAt: number; map: string; players: { name: string; city: { country: string; city: string } | null }[]; winner: string | null; defeated: string[]; draw: boolean; durationSeconds: number | null }
@@ -26,9 +28,9 @@ type Peer = { connection: RTCPeerConnection; channel: RTCDataChannel | null; can
 export function resolveRtcConfiguration(rawServers: string, policy = 'all'): RTCConfiguration {
   let configured: unknown
   try { configured = JSON.parse(rawServers) } catch {
-    throw new Error('ICE 伺服器設定格式錯誤；VITE_ICE_SERVERS 必須是 JSON 陣列')
+    throw new Error('ICE 伺服器設定格式錯誤；預期為 JSON 陣列')
   }
-  if (!Array.isArray(configured)) throw new Error('ICE 伺服器設定格式錯誤；VITE_ICE_SERVERS 必須是 JSON 陣列')
+  if (!Array.isArray(configured)) throw new Error('ICE 伺服器設定格式錯誤；預期為 JSON 陣列')
   const servers = configured as RTCIceServer[]
   for (const [index, server] of servers.entries()) {
     const urls = typeof server?.urls === 'string' ? [server.urls] : server?.urls
@@ -94,6 +96,7 @@ export class V2Multiplayer {
   onInviteStatus: (result: { ok: boolean; published?: boolean; expiresAt?: number; message: string }) => void = () => {}
   onMatchStatus: (result: { ok: boolean; message: string }) => void = () => {}
   onPreJoinChat: (event: PreJoinChatEvent) => void = () => {}
+  onHostPromoted: (handoff: { peerId: string; team: number; leaderEpoch: number; roundId: number; tick: number; guests: string[] }) => boolean | Promise<boolean> = () => false
   private socket: WebSocket | null = null
   private preJoinSocket: WebSocket | null = null
   private preJoinVisitorId: string | null = null
@@ -104,12 +107,15 @@ export class V2Multiplayer {
   private admittedPeerIds = new Set<string>()
   private lastSignalError = ''
   private turnRelayAvailable = false
+  private turnRelayNotice = ''
+  get turnConnectionNotice() { return this.turnRelayNotice }
   private signalHeartbeat: ReturnType<typeof setInterval> | null = null
   private authorityChannel: RTCDataChannel | null = null
   private authoritySocketTransport = false
   private authorityPeerConnection: RTCPeerConnection | null = null
+  private authorityPacketAssembler = new TransportPacketAssembler()
   private peers = new Map<string, Peer>()
-  private peerPacketAssemblers = new Map<string, PeerPacketAssembler>()
+  private peerPacketAssemblers = new Map<string, TransportPacketAssembler>()
   private peerDisconnectTimers = new Map<string, ReturnType<typeof setTimeout>>()
   private peerLeaveProbes = new Map<string, { nonce: string; timer: ReturnType<typeof setTimeout> }>()
   private intentionalClose = false
@@ -146,31 +152,44 @@ export class V2Multiplayer {
     return proto + '//' + location.hostname + ':8788'
   }
 
-  private sendAuthorityData(packet: unknown) {
-    const encoded = JSON.stringify(packet)
+  private sendAuthorityData(packet: unknown, serialized?: string) {
+    const messages = serialized === undefined ? encodeTransportPacket(packet) : encodeSerializedTransportPacket(serialized)
+    if (!messages) return false
+    const encoder = new TextEncoder()
+    const encodedBytes = messages.reduce((total, message) => total + encoder.encode(message).byteLength, 0)
     if (this.authoritySocketTransport) {
-      if (this.socket?.readyState !== WebSocket.OPEN || this.socket.bufferedAmount > 512_000) return false
-      this.socket.send(encoded)
-      return true
+      if (this.socket?.readyState !== WebSocket.OPEN || this.socket.bufferedAmount + encodedBytes > 5_000_000) return false
+      try {
+        for (const message of messages) {
+          if (this.socket?.readyState !== WebSocket.OPEN) return false
+          this.socket.send(message)
+        }
+        return true
+      } catch { return false }
     }
-    if (this.authorityChannel?.readyState !== 'open' || this.authorityChannel.bufferedAmount > 512_000) return false
-    this.authorityChannel.send(encoded)
-    return true
+    if (this.authorityChannel?.readyState !== 'open' || this.authorityChannel.bufferedAmount + encodedBytes > 5_000_000) return false
+    try {
+      for (const message of messages) {
+        if (this.authorityChannel?.readyState !== 'open') return false
+        this.authorityChannel.send(message)
+      }
+      return true
+    } catch { return false }
   }
 
-  async createAuthoritative(capacity: 2 | 4 | 6 | 8, map: string, mode: 'ffa' | '2v2' | '3v3' | '4v4', faction: string, nuclearEraEnabled = true) {
+  async createAuthoritative(capacity: 2 | 4 | 6 | 8, map: string, mode: 'ffa' | '2v2' | '3v3' | '4v4', faction: string, nuclearEraEnabled = true, nickname = '') {
     return this.runSignalExclusive(async () => {
       if (import.meta.env.VITE_AUTH_TRANSPORT !== 'websocket') await this.preparePeerIceServers()
-      await this.openAuthority('host', { type: 'create', capacity, map, mode, faction, nuclearEraEnabled, clientId: this.clientId })
+      await this.openAuthority('host', { type: 'create', capacity, map, mode, faction, nuclearEraEnabled, nickname, clientId: this.clientId })
     })
   }
 
-  async joinAuthoritative(code: string, faction: string) {
+  async joinAuthoritative(code: string, faction: string, nickname = '') {
     const roomCode = code.toUpperCase().trim()
     const reconnectToken = localStorage.getItem(`nanhai-v2-seat-${roomCode}`) || undefined
     return this.runSignalExclusive(async () => {
       if (import.meta.env.VITE_AUTH_TRANSPORT !== 'websocket') await this.preparePeerIceServers()
-      await this.openAuthority('guest', { type: 'join', code: roomCode, faction, clientId: this.clientId, reconnectToken })
+      await this.openAuthority('guest', { type: 'join', code: roomCode, faction, nickname, clientId: this.clientId, reconnectToken })
     })
   }
 
@@ -212,13 +231,19 @@ export class V2Multiplayer {
         if (!settled) { settled = true; clearTimeout(timeout); reject(error) }
       }
       const handleData = (data: unknown) => {
-        if (typeof data !== 'string') return
+        if (typeof data !== 'string' || data.length > 256_000) return
         let message: Record<string, unknown>
         try { message = JSON.parse(data) } catch { return }
+        if (message.type === 'transport-fragment') {
+          const encoded = this.authorityPacketAssembler.accept(message)
+          if (encoded === null) return
+          try { message = JSON.parse(encoded) } catch { return }
+        }
         if (message.type === 'invite-status') {
           this.onInviteStatus(message as typeof message & { ok: boolean; published?: boolean; expiresAt?: number; message: string })
           return
         }
+        if (message.type === 'pre-join-chat-report-received') { this.onPreJoinChat({ kind: 'report-received', visitorId: String(message.visitorId || ''), message: String(message.message || '檢舉已送達訊號服務。') }); return }
         // v1.813（A-22）：權威房的房主端收到洽談訪客的訊號。
         if (message.type === 'pre-join-chat' && typeof message.text === 'string') {
           this.onPreJoinChat({ kind: 'message', visitorId: typeof message.visitorId === 'string' ? message.visitorId : '', nickname: String(message.nickname || '玩家').slice(0, 16), text: String(message.text).slice(0, 240), messageId: typeof message.messageId === 'string' ? message.messageId : '', fromHost: message.fromHost === true })
@@ -319,9 +344,14 @@ export class V2Multiplayer {
         }
       }
       socket.onmessage = event => {
-        if (typeof event.data !== 'string') return
+        if (typeof event.data !== 'string' || event.data.length > 256_000) return
         let message: Record<string, unknown>
         try { message = JSON.parse(event.data) } catch { return }
+        if (message.type === 'transport-fragment') {
+          const encoded = this.authorityPacketAssembler.accept(message)
+          if (encoded === null) return
+          try { message = JSON.parse(encoded) } catch { return }
+        }
         if (message.type === 'rtc-answer' && message.description) {
           void (async () => {
             const peer = this.authorityPeerConnection
@@ -421,10 +451,10 @@ export class V2Multiplayer {
     })
   }
 
-  async create(capacity: 2 | 4 | 6 | 8 = 2, shareCity = false) {
+  async create(capacity: 2 | 4 | 6 | 8 = 2, shareCity = false, mode: V2LobbyMode = 'ffa') {
     return this.runSignalExclusive(async () => {
       await this.preparePeerIceServers()
-      await this.openSignal('host', '', capacity, shareCity)
+      await this.openSignal('host', '', capacity, shareCity, '', mode)
     })
   }
 
@@ -439,6 +469,7 @@ export class V2Multiplayer {
     const base = rtcConfiguration()
     this.p2pIceServers = base.iceServers || []
     this.turnRelayAvailable = false
+    this.turnRelayNotice = ''
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), 3500)
     let hasTurnRelay = false
@@ -446,11 +477,13 @@ export class V2Multiplayer {
       const response = await fetch(workerApiUrl('turn-credentials'), { headers: { accept: 'application/json' }, cache: 'no-store', signal: controller.signal })
       if (!response.ok) {
         if (base.iceTransportPolicy === 'relay') throw new Error('目前網路需要 TURN 中繼，但服務尚未設定或暫時無法提供憑證。請稍後再試。')
+        this.turnRelayNotice = `TURN 中繼憑證服務回 HTTP ${response.status}；將嘗試 STUN 直連，需要 TURN 的網路可能無法連線。`
         return
       }
       const data = await response.json() as { iceServers?: unknown }
       if (!Array.isArray(data.iceServers)) {
         if (base.iceTransportPolicy === 'relay') throw new Error('目前網路需要 TURN 中繼，但服務未提供有效憑證。')
+        this.turnRelayNotice = 'TURN 服務未提供有效憑證；將嘗試 STUN 直連，需要 TURN 的網路可能無法連線。'
         return
       }
       const iceServers = resolveRtcConfiguration(JSON.stringify(data.iceServers)).iceServers || []
@@ -458,12 +491,13 @@ export class V2Multiplayer {
       this.turnRelayAvailable = hasTurnRelay
       if (hasTurnRelay) this.p2pIceServers = [...iceServers, ...(base.iceServers || [])]
       else if (base.iceTransportPolicy === 'relay') throw new Error('目前網路需要 TURN 中繼，但服務回傳的設定不含 TURN 伺服器。')
+      else this.turnRelayNotice = 'TURN 服務未提供中繼位址；將嘗試 STUN 直連，需要 TURN 的網路可能無法連線。'
     } catch (error) {
       if (base.iceTransportPolicy === 'relay') {
         if (error instanceof Error && /TURN 中繼/.test(error.message)) throw error
         throw new Error('目前網路需要 TURN 中繼，但無法連線取得短效憑證。')
       }
-      // Ordinary direct ICE remains available when the optional relay is offline.
+      this.turnRelayNotice = 'TURN 短效憑證目前無法取得；將嘗試 STUN 直連，需要 TURN 的網路可能無法連線。'
     } finally {
       clearTimeout(timeout)
     }
@@ -522,6 +556,12 @@ export class V2Multiplayer {
           this.onPreJoinChat({ kind: 'message', visitorId: typeof message.visitorId === 'string' ? message.visitorId : this.preJoinVisitorId ?? '', nickname: String(message.nickname || '玩家').slice(0, 16), text: String(message.text).slice(0, 240), messageId: typeof message.messageId === 'string' ? message.messageId : '', fromHost: message.fromHost === true })
           return
         }
+        if (message.type === 'pre-join-chat-rate-limited') {
+          const detail = { kind: 'rate-limited' as const, message: String(message.message || '訊息送得太快，請稍候再傳。'), retryAfterMs: Math.max(0, Number(message.retryAfterMs) || 0) }
+          this.onPreJoinChat(detail)
+          if (!settled) fail(new Error(`${detail.message}（約 ${Math.max(1, Math.ceil(detail.retryAfterMs / 1000))} 秒後可再試）`))
+          return
+        }
         if (message.type === 'pre-join-chat-ended') {
           this.onPreJoinChat({ kind: 'ended', message: String(message.message || '房主已結束洽談。'), reason: 'ended-by-host' })
           this.closePreJoinChat()
@@ -546,6 +586,16 @@ export class V2Multiplayer {
     if (!clean || !this.preJoinSocket || this.preJoinSocket.readyState !== WebSocket.OPEN) return false
     const messageId = `${Date.now().toString(36)}-${crypto.randomUUID()}`
     this.preJoinSocket.send(JSON.stringify({ type: 'pre-join-chat', text: clean, messageId }))
+    return true
+  }
+
+  reportPreJoinChat(visitorId: string, category: string): boolean {
+    if (!/^v[1-9][0-9]*$/.test(visitorId)) return false
+    const safeCategory = ['harassment', 'spam', 'other'].includes(category) ? category : 'other'
+    const packet = { type: 'pre-join-chat-report', visitorId, category: safeCategory }
+    if (this.role === 'host') return this.sendSignalControl(packet)
+    if (!this.preJoinSocket || this.preJoinSocket.readyState !== WebSocket.OPEN) return false
+    this.preJoinSocket.send(JSON.stringify(packet))
     return true
   }
 
@@ -580,6 +630,18 @@ export class V2Multiplayer {
   publishInvite(nickname: string) { return this.sendSignalControl({ type: 'publish-invite', nickname: nickname.slice(0, 24) }) }
   unpublishInvite() { return this.sendSignalControl({ type: 'unpublish-invite' }) }
   recordPublicMatch(result: { map: string; players: string[]; winnerTeam: number | null; draw: boolean; durationSeconds: number; alliances: number[] }, roundId = 0) { return this.sendSignalControl({ type: 'record-match', result: { ...result, roundId } }) }
+  announceHandoffPosition(roundId: number, tick: number, leaderEpoch: number, successorPeerId: string, hash: string) {
+    if (this.role !== 'host' || this.authoritative || this.socket?.readyState !== WebSocket.OPEN) return false
+    if (!Number.isSafeInteger(roundId) || roundId < 0 || !Number.isSafeInteger(tick) || tick < 0 || !Number.isSafeInteger(leaderEpoch) || leaderEpoch < 0 || !/^p[1-7]$/.test(successorPeerId) || !/^[a-f0-9]{8,128}$/i.test(hash)) return false
+    this.socket.send(JSON.stringify({ type: 'handoff-position', roundId, tick, leaderEpoch, successorPeerId, hash }))
+    return true
+  }
+  confirmHandoffReady(roundId: number, tick: number, leaderEpoch: number, hash: string) {
+    if (this.role !== 'guest' || this.socket?.readyState !== WebSocket.OPEN) return false
+    if (!Number.isSafeInteger(roundId) || roundId < 0 || !Number.isSafeInteger(tick) || tick < 0 || !Number.isSafeInteger(leaderEpoch) || leaderEpoch < 0 || !/^[a-f0-9]{8,128}$/i.test(hash)) return false
+    this.socket.send(JSON.stringify({ type: 'handoff-ready', roundId, tick, leaderEpoch, hash }))
+    return true
+  }
   async publicMatches(): Promise<V2PublicMatch[]> {
     const response = await fetch(workerApiUrl('matches'), { headers: { accept: 'application/json' }, cache: 'no-store' })
     if (!response.ok) throw new Error(`南海風雲錄讀取失敗（HTTP ${response.status}）`)
@@ -599,7 +661,7 @@ export class V2Multiplayer {
     if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify({ type: 'lock-room' }))
   }
 
-  private openSignal(role: V2NetworkRole, code = '', capacity = 2, shareCity = false, nickname = ''): Promise<void> {
+  private openSignal(role: V2NetworkRole, code = '', capacity = 2, shareCity = false, nickname = '', mode: V2LobbyMode = 'ffa'): Promise<void> {
     this.close()
     this.intentionalClose = false
     this.clientId = localStorage.getItem('nanhai-v2-client-id') || this.clientId || crypto.randomUUID()
@@ -626,7 +688,7 @@ export class V2Multiplayer {
       }, 8000)
       socket.onopen = () => {
         const seatToken = role === 'guest' ? localStorage.getItem(roomSeatTokenKey(this.code)) || undefined : undefined
-        const request = role === 'host' ? { type: 'create', capacity: this.capacity, clientId: this.clientId } : { type: 'join', code: this.code, clientId: this.clientId, seatToken, shareCity, nickname: nickname.replace(/[<>]/g, '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16) }
+        const request = role === 'host' ? { type: 'create', capacity: this.capacity, mode, clientId: this.clientId } : { type: 'join', code: this.code, clientId: this.clientId, seatToken, shareCity, nickname: nickname.replace(/[<>]/g, '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16) }
         socket.send(JSON.stringify(request))
         this.signalHeartbeat = setInterval(() => {
           if (this.socket === socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'ping', nonce: Date.now() }))
@@ -654,7 +716,7 @@ export class V2Multiplayer {
         }
       }
       socket.onmessage = event => {
-        void this.handleSignal(event.data, role, () => {
+        void this.handleSignal(event.data, () => {
           if (settled) return
           settled = true
           clearTimeout(timeout)
@@ -673,7 +735,6 @@ export class V2Multiplayer {
 
   private async handleSignal(
     raw: unknown,
-    role: V2NetworkRole,
     connected: () => void,
     failed: (error: Error) => void
   ) {
@@ -682,6 +743,8 @@ export class V2Multiplayer {
       const message = JSON.parse(raw) as V2SignalMessage
       if ((message as V2SignalMessage & { type: string }).type === 'invite-status') { this.onInviteStatus(message as V2SignalMessage & { ok: boolean; published?: boolean; expiresAt?: number; message: string }); return }
       if ((message as V2SignalMessage & { type: string }).type === 'match-recorded') { this.onMatchStatus(message as V2SignalMessage & { ok: boolean; message: string }); return }
+      if (message.type === 'pre-join-chat-report-received') { this.onPreJoinChat({ kind: 'report-received', visitorId: String(message.visitorId || ''), message: String(message.message || '檢舉已送達訊號服務。') }); return }
+      if (message.type === 'pre-join-chat-rate-limited') { this.onPreJoinChat({ kind: 'rate-limited', message: String(message.message || '訊息送得太快，請稍候再傳。'), retryAfterMs: Math.max(0, Number(message.retryAfterMs) || 0) }); return }
       // v1.813（A-22）：房主端收到洽談訪客的訊號（訪客訊息、訪客進來／離開）。
       if (message.type === 'pre-join-chat' && typeof message.text === 'string') {
         this.onPreJoinChat({ kind: 'message', visitorId: typeof message.visitorId === 'string' ? message.visitorId : '', nickname: String(message.nickname || '玩家').slice(0, 16), text: message.text.slice(0, 240), messageId: typeof message.messageId === 'string' ? message.messageId : '', fromHost: false })
@@ -698,7 +761,7 @@ export class V2Multiplayer {
       if (message.type === 'created' || message.type === 'joined') {
         this.code = message.code || this.code
         this.capacity = message.capacity || this.capacity
-        if (role === 'guest') {
+        if (this.role === 'guest') {
           this.publicMatch = message.publicMatch === true
           this.seatNickname = String(message.nickname || '').slice(0, 16)
           const match = /^p([1-7])$/.exec(message.peerId || '')
@@ -707,9 +770,58 @@ export class V2Multiplayer {
           localStorage.setItem(roomSeatTokenKey(this.code), message.seatToken)
           this.team = Number(match[1])
         }
-        this.onStatus(role === 'host' ? '房間已建立，等待玩家加入' : '已加入房間，正在建立直連')
+        this.onStatus(this.role === 'host' ? '房間已建立，等待玩家加入' : '已加入房間，正在建立直連')
         connected()
-      } else if (message.type === 'peer-joined' && role === 'host' && message.peerId) {
+      } else if (message.type === 'host-promoted' && this.role === 'guest') {
+        if (typeof message.peerId !== 'string' || !/^p[1-7]$/.test(message.peerId) || !Number.isInteger(message.team) || Number(message.team) !== this.team || Number(message.team) !== Number(message.peerId.slice(1)) || !Number.isSafeInteger(message.leaderEpoch) || Number(message.leaderEpoch) <= 0 || !Number.isSafeInteger(message.roundId) || Number(message.roundId) < 0 || !Number.isSafeInteger(message.tick) || Number(message.tick) < 0 || !Array.isArray(message.guests)) {
+          const reason = '房主接手訊息格式錯誤；房間已安全中止，請重新建立連線。'
+          this.onStatus(reason)
+          this.emitConnectionState('room-ended', reason)
+          this.close()
+          return
+        }
+        if (message.guests.length > 7 || message.guests.some((peerId: unknown) => typeof peerId !== 'string' || !/^p[1-7]$/.test(peerId) || peerId === message.peerId) || new Set(message.guests).size !== message.guests.length) {
+          const reason = '房主接手名單格式錯誤；房間已安全中止，請重新建立連線。'
+          this.onStatus(reason)
+          this.emitConnectionState('room-ended', reason)
+          // Signaling has already promoted this socket. Closing it makes the
+          // server end the room instead of leaving client and server in roles
+          // that disagree about who owns the simulation.
+          this.close()
+          return
+        }
+        const guestIds = message.guests as string[]
+        this.role = 'host'
+        this.team = Number(message.team)
+        this.roomLocked = true
+        // Guests keep only the old host connection, keyed as p0. The signal
+        // packet's peerId names the promoted guest, so it cannot identify that
+        // old connection. Clear all former topology peers before offering the
+        // admitted guests from the new host role.
+        for (const peerId of [...this.peers.keys()]) this.closePeer(peerId)
+        let restored = false
+        try { restored = await this.onHostPromoted({ peerId: message.peerId, team: Number(message.team), leaderEpoch: Number(message.leaderEpoch), roundId: Number(message.roundId), tick: Number(message.tick), guests: guestIds }) } catch (error) {
+          this.onStatus('接手 checkpoint 還原時發生錯誤：' + String(error))
+        }
+        if (!restored) {
+          this.onStatus('接手 checkpoint 無法安全還原；房間已結束，請重新建立連線。')
+          this.close()
+          return
+        }
+        for (const peerId of guestIds) {
+          this.admittedPeerIds.add(peerId)
+          void this.createOffer(peerId).catch(error => this.onStatus('接手後重新連線失敗：' + String(error)))
+        }
+        this.onStatus('房主已離線；已接手房間並重建玩家連線。')
+      } else if (message.type === 'host-changed' && this.role === 'guest' && Number.isSafeInteger(message.leaderEpoch) && typeof message.peerId === 'string' && /^p[1-7]$/.test(message.peerId) && Number(message.peerId.slice(1)) !== this.team) {
+        // WebSocket messages from the signaling service and the promoted
+        // host's offer arrive on different connections. A delayed host-changed
+        // event must preserve the peer named by the new leader and clear any
+        // former host peer, including after earlier handoffs where it is not p0.
+        for (const peerId of [...this.peers.keys()]) if (peerId !== message.peerId) this.closePeer(peerId)
+        const nextHost = this.peers.get(message.peerId)
+        this.onStatus(nextHost?.channel?.readyState === 'open' ? '已連上接手的新房主。' : '原房主已離線；新房主正在接手並重建連線。')
+      } else if (message.type === 'peer-joined' && this.role === 'host' && message.peerId) {
         if (this.roomLocked && !this.admittedPeerIds.has(message.peerId)) {
           this.signal('reject-peer', message.peerId, { message: '戰局已開始，無法加入此房間。' })
           return
@@ -718,9 +830,9 @@ export class V2Multiplayer {
         const team = Number.isInteger(message.team) ? message.team! : Number(message.peerId.slice(1))
         this.onPeerJoined(message.peerId, team)
         void this.createOffer(message.peerId).catch(error => this.onStatus('建立 peer 連線失敗：' + String(error)))
-      } else if (message.type === 'offer' && role === 'guest' && message.data && message.peerId) {
+      } else if (message.type === 'offer' && this.role === 'guest' && message.data && message.peerId) {
         await this.receiveOffer(message.peerId, message.data as RTCSessionDescriptionInit)
-      } else if (message.type === 'answer' && role === 'host' && message.data && message.peerId) {
+      } else if (message.type === 'answer' && this.role === 'host' && message.data && message.peerId) {
         const peer = this.peers.get(message.peerId)
         if (!peer) return
         await peer.connection.setRemoteDescription(message.data as RTCSessionDescriptionInit)
@@ -731,7 +843,7 @@ export class V2Multiplayer {
         const candidate = message.data as RTCIceCandidateInit
         if (peer.connection.remoteDescription) await peer.connection.addIceCandidate(candidate)
         else peer.candidates.push(candidate)
-      } else if (message.type === 'restart-request' && role === 'host' && message.peerId) {
+      } else if (message.type === 'restart-request' && this.role === 'host' && message.peerId) {
         const peer=this.peers.get(message.peerId)
         if(peer)void this.restartPeer(message.peerId,peer)
       } else if (message.type === 'peer-left' && message.peerId) {
@@ -858,7 +970,7 @@ export class V2Multiplayer {
         let packet = JSON.parse(event.data)
         if (packet?.type === 'transport-fragment') {
           let assembler = this.peerPacketAssemblers.get(peerId)
-          if (!assembler) { assembler = new PeerPacketAssembler(); this.peerPacketAssemblers.set(peerId, assembler) }
+          if (!assembler) { assembler = new TransportPacketAssembler(); this.peerPacketAssemblers.set(peerId, assembler) }
           const encoded = assembler.accept(packet)
           if (encoded === null) return
           packet = JSON.parse(encoded)
@@ -895,7 +1007,15 @@ export class V2Multiplayer {
     if(peer.closing||peer.restartTimer||this.peers.get(peerId)!==peer)return
     if(peer.restartAttempts>=2){
       this.closePeer(peerId)
-      if(!this.intentionalClose){this.onPeerLeft(peerId);this.onDisconnect(peerId);const relayHint=this.turnRelayAvailable?'TURN 中繼憑證已載入；請檢查網路是否封鎖 TURN 連接埠。':'目前未設定 TURN 中繼；此網路可能需要 TURN 才能連線。';this.onStatus(`玩家 ${peerId} 無法建立 WebRTC 直連：重試後仍失敗。${relayHint}空席交由 AI 接手。`);this.emitConnectionState('timed-out', `玩家 ${peerId} 重連逾時，空席已由 AI 接手。`, peerId)}
+      if(!this.intentionalClose){
+        this.onPeerLeft(peerId);this.onDisconnect(peerId)
+        const relayHint=this.turnRelayAvailable?'TURN 中繼憑證已載入；請檢查網路是否封鎖 TURN 連接埠。':this.turnRelayNotice||'目前未設定 TURN 中繼；此網路可能需要 TURN 才能連線。'
+        const timeoutMessage=`玩家 ${peerId} 無法建立 WebRTC 直連：重試後仍失敗。${relayHint}空席交由 AI 接手。`
+        this.onStatus(timeoutMessage)
+        // The main-menu status node is hidden during a live match. Carry the
+        // same relay diagnosis through the visible connection gate as well.
+        this.emitConnectionState('timed-out', timeoutMessage, peerId)
+      }
       return
     }
     peer.restartAttempts++
@@ -944,7 +1064,8 @@ export class V2Multiplayer {
   }
 
   send(packet: unknown, peerId?: string) {
-    const encoded = JSON.stringify(packet)
+    let encoded: string | undefined
+    try { encoded = JSON.stringify(packet) } catch { return false }
     if (typeof encoded !== 'string') return false
     if (encoded.length > 1_300_000) {
       const now = Date.now()
@@ -955,10 +1076,9 @@ export class V2Multiplayer {
       return false
     }
     if (this.authoritative) {
-      if (encoded.length > 256_000) return false
-      return this.sendAuthorityData(packet)
+      return this.sendAuthorityData(packet, encoded)
     }
-    const messages = encodePeerPacket(packet)
+    const messages = encodeSerializedTransportPacket(encoded)
     if (!messages) return false
     const recipients = peerId ? [[peerId, this.peers.get(peerId)] as const] : [...this.peers.entries()]
     let sent = false
@@ -1014,9 +1134,13 @@ export class V2Multiplayer {
     for (const peerId of this.peers.keys()) this.closePeer(peerId)
     this.authorityChannel?.close()
     this.authorityChannel = null
+    this.authorityPacketAssembler.clear()
     this.authorityPeerConnection?.close()
     this.authorityPeerConnection = null
     const socket = this.socket
+    if (this.role === 'host' && !this.authoritative && socket?.readyState === WebSocket.OPEN) {
+      try { socket.send(JSON.stringify({ type: 'end-room' })) } catch {}
+    }
     this.socket = null
     if (socket) { socket.onclose = null; socket.close() }
     this.role = null

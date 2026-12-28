@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { RTSGame, ERAS, ERA_COST, UNIT, UNIT_NAMES, BUILDING, COUNTERS, FACTIONS, coastlineAt, coastDistance, coastalPoint, coastalPointForIsland, isLandAt, landRegionAt, loadReplay, TRANSPORT_CAPACITY, GIANT_MECH_WADING_DEPTH, diffCheckpoint, applyCheckpointDelta, checkpointTransfer, SNAPSHOT_FIELD_REGISTRY, WORLD, MAPS, NUCLEAR_SHOCK_RADIUS, NUCLEAR_SHOCK_DURATION, NUCLEAR_SHOCK_EFFICIENCY } from '../src/v2/sim.ts'
+import { RTSGame, ERAS, ERA_COST, UNIT, UNIT_NAMES, BUILDING, COUNTERS, FACTIONS, coastlineAt, coastDistance, coastalPoint, coastalPointForIsland, isLandAt, landRegionAt, loadReplay, TRANSPORT_CAPACITY, GIANT_MECH_WADING_DEPTH, diffCheckpoint, applyCheckpointDelta, checkpointTransfer, SNAPSHOT_FIELD_REGISTRY, WORLD, MAPS, NUCLEAR_SHOCK_RADIUS, NUCLEAR_SHOCK_DURATION, NUCLEAR_SHOCK_EFFICIENCY, minimumBuildingSpacing } from '../src/v2/sim.ts'
 import { minimapRectForViewport } from '../src/v2/layout.ts'
 import { fallbackUnitFacingRotation, unitFacingRotation } from '../src/v2/unit-orientation.ts'
 import { tutorialStepComplete } from '../src/v2/tutorial.ts'
@@ -17,11 +17,41 @@ const checkpointHash = value => {
 
 test('checkpoint payload 每個頂層與實體欄位都符合快照註冊表',()=>{
   const state=new RTSGame('jianguo','guoyu',false).snapshotState()
+  state.buildings[0].queue.push({type:'b2',remaining:10,nuclearBombLoaded:true})
+  state.units[0].carrierWingServicing=[{slot:1,remaining:4}]
+  state.researchQueue=[{tech:'logistics',remaining:3,total:8},null]
+  state.eraQueue=[{target:1,remaining:3,total:14},null]
+  state.nuclearBombQueue=[{remaining:3,total:20},null]
+  state.falloutZones=[{x:80,y:90,radius:120}]
+  state.nuclearShockZones=[{x:81,y:91,radius:140,remaining:5,duration:12}]
+  state.ceasefire={startTick:20,endTick:80,durationSeconds:3,proposer:0}
+  state.movementRoutes=[{id:state.units[0].id,goal:{x:100,y:120},waypoints:[{x:80,y:100}],index:0,openWaterDetour:true}]
+  state.movementProgress=[{id:state.units[0].id,goal:{x:100,y:120},bestDistance:70,lastProgressTick:10,bypassBearing:1.5}]
+  state.movementRetryAt=[{id:state.units[0].id,goal:{x:100,y:120},tick:20}]
+  state.movementCoastEscape=[{id:state.units[0].id,heading:1.5,tick:20}]
   const topLevel=new Set([...Object.keys(SNAPSHOT_FIELD_REGISTRY.required),...Object.keys(SNAPSHOT_FIELD_REGISTRY.optional)])
   for(const key of Object.keys(SNAPSHOT_FIELD_REGISTRY.required))assert.ok(Object.hasOwn(state,key),`required snapshot field ${key} must be serialized`)
   for(const key of Object.keys(state))assert.ok(topLevel.has(key),`snapshot field ${key} must be registered`)
   for(const kind of ['unit','building','node','wallet','effect','projectile','event']){
     const entries=kind==='unit'?state.units:kind==='building'?state.buildings:kind==='node'?state.nodes:kind==='wallet'?state.wallets:kind==='effect'?state.effects:kind==='projectile'?state.projectiles:state.events
+    const registered=new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY[kind]))
+    for(const entry of entries)for(const key of Object.keys(entry))assert.ok(registered.has(key),`${kind} field ${key} must be registered`)
+  }
+  const nestedRecords=[
+    ['buildingQueueItem',state.buildings.flatMap(building=>building.queue)],
+    ['carrierWingService',state.units.flatMap(unit=>unit.carrierWingServicing??[])],
+    ['researchQueueItem',(state.researchQueue??[]).filter(Boolean)],
+    ['eraQueueItem',(state.eraQueue??[]).filter(Boolean)],
+    ['nuclearBombQueueItem',(state.nuclearBombQueue??[]).filter(Boolean)],
+    ['falloutZone',state.falloutZones??[]],
+    ['nuclearShockZone',state.nuclearShockZones??[]],
+    ['ceasefire',state.ceasefire?[state.ceasefire]:[]],
+    ['movementRoute',state.movementRoutes??[]],
+    ['movementProgress',state.movementProgress??[]],
+    ['movementRetry',state.movementRetryAt??[]],
+    ['movementCoastEscape',state.movementCoastEscape??[]]
+  ]
+  for(const [kind,entries] of nestedRecords){
     const registered=new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY[kind]))
     for(const entry of entries)for(const key of Object.keys(entry))assert.ok(registered.has(key),`${kind} field ${key} must be registered`)
   }
@@ -237,6 +267,27 @@ test('轟炸機投彈命中後會造成範圍爆炸傷害',()=>{
   assert.ok(target.hp<target.maxHp,'投彈應命中指定建築')
   assert.ok(nearby.hp<nearby.maxHp,'炸彈應傷害爆心附近的敵軍')
   assert.ok(game.effects.some(effect=>effect.type==='blast'&&effect.size>=86),'爆炸應建立明確的大型爆炸效果')
+})
+
+test('重武器命中建築只顯示局部火花，命中部隊仍保留爆炸特效',()=>{
+  const game=new RTSGame('jianguo','guoyu',false,2,[],undefined,'lowland','easy',true)
+  const building=game.spawnBuilding(1,'barracks',1450,1000,true)
+  game.damage(building,20,'cannon',0)
+  assert.ok(game.effects.some(effect=>effect.type==='hit'&&effect.size<=40),'炮擊建築應使用局部命中特效')
+  assert.equal(game.effects.some(effect=>effect.type==='blast'&&effect.size>=46),false,'單次炮擊建築不應洗亮整個戰場的大爆光')
+  assert.equal(game.effects.some(effect=>effect.type==='dust'),false,'建築命中不應額外疊加大型塵土衝擊')
+
+  game.effects=[]
+  const unit=game.spawnUnit(1,'infantry',1550,1025)
+  game.damage(unit,20,'cannon',0)
+  assert.ok(game.effects.some(effect=>effect.type==='blast'&&effect.size>=46),'炮擊部隊仍應保留重武器爆炸特效')
+})
+
+test('建築命中閃光的起始與繪製時間使用相同毫秒時鐘',async()=>{
+  const renderer=await readFile(new URL('../src/v2/render.ts',import.meta.url),'utf8')
+  assert.match(renderer,/this\.buildingHitAt\.set\(building\.id,time\)/,'建築受擊起始時間應記錄 render 的毫秒時間')
+  assert.match(renderer,/this\.buildingHitFx\(b,time\)/,'建築命中閃光應使用相同毫秒時間計算淡出')
+  assert.doesNotMatch(renderer,/this\.buildingHitFx\(b,time\/1000\)/,'不得把現在時間轉為秒後與毫秒起始時間相減')
 })
 
 test('剛生產的一般轟炸機應在待命盤旋中穩定下來，不再無限大幅繞圈',()=>{
@@ -529,6 +580,23 @@ test('建築被摧毀後留下廢墟，拓荒者能帶回可回收材料', () =>
   assert.ok(game.wallets[0][resource] > before, '拓荒者應將廢墟材料運回主城')
 })
 
+test('共用廢墟節點耗盡後，其他拓荒者會接續清理同一處廢墟', () => {
+  const game = new RTSGame('jianguo', 'guoyu', false)
+  const target = game.buildings.find(building => building.team === 1 && building.type === 'barracks')
+  target.x = 1050; target.y = 700
+  game.damage(target, 10000, 'cannon', 0)
+  game.update(.05)
+  const salvage = game.nodes.filter(node => node.ruinId === target.id)
+  assert.ok(salvage.length >= 2, 'test needs multiple salvage nodes from one building')
+  const exhausted = salvage[0]
+  exhausted.amount = .1
+  const workers = game.units.filter(unit => unit.team === 0 && unit.type === 'worker').slice(0, 3)
+  for (const worker of workers) { worker.x = exhausted.x; worker.y = exhausted.y; worker.carrying = 0; worker.carryResource = null }
+  assert.equal(game.command(exhausted.x, exhausted.y, 0, workers.map(worker => worker.id)), true)
+  game.update(.05)
+  assert.ok(workers.every(worker => worker.harvestId !== null && game.nodes.some(node => node.id === worker.harvestId && node.ruinId === target.id && node.amount > 0)), 'every worker should retarget to salvage that remains at the ruin')
+})
+
 test('作戰部隊可切換主動攻擊、防禦守點與巡邏行為並納入重播',()=>{
   const game=new RTSGame('jianguo','guoyu',false)
   const infantry=game.units.find(unit=>unit.team===0&&unit.type==='infantry')
@@ -737,6 +805,32 @@ test('深層採礦、戰場回收、風力發電與交易科技能帶來持續�
   assert.ok(restored.hasTech(0,'renewables')&&restored.hasTech(0,'deepmining')&&restored.hasTech(0,'recycling')&&restored.hasTech(0,'trade'))
 })
 
+test('AI 建址候選和正式建造共用最小建築間距',()=>{
+  assert.equal(minimumBuildingSpacing('mech-yard','hq'),105,'機甲工坊應沿用正式規則與主城至少 105 單位間距')
+  assert.equal(minimumBuildingSpacing('mech-yard','farm'),75,'一般建築間距應沿用正式規則的 75 單位下限')
+  assert.equal(minimumBuildingSpacing('mech-yard','wall'),76,'碰到牆段時應沿用半徑和額外 8 單位的城防規則')
+})
+
+test('AI 不會略過正式建造規則允許的核能設施工地',()=>{
+  const game=new RTSGame('jianguo','guoyu',false,2,[],undefined,'strait','standard',true)
+  game.era[0]=4
+  game.technologies[0]=['giant-mech-engineering']
+  game.wallets[0]={food:9000,wood:9000,stone:9000,metal:9000,fuel:9000}
+  const hq=game.buildings.find(building=>building.team===0&&building.type==='hq')
+  assert.ok(hq)
+  game.buildings=game.buildings.filter(building=>building.team!==0||building.type==='hq')
+  const site={x:hq.x+120,y:hq.y}
+  assert.equal(Math.hypot(site.x-hq.x,site.y-hq.y),120,'測試工地應落在 AI 舊預篩 150 與正式規則 105 單位之間')
+  assert.equal(game.buildFailureReason('mech-yard',site.x,site.y,0,game.units.filter(unit=>unit.team===0&&unit.type==='worker').map(unit=>unit.id)),'','正式建造規則應接受此位置')
+  game.landSite=()=>({...site})
+
+  assert.equal(game.aiBuildBuilding(0,'mech-yard',site),true,'AI 應採用正式建造規則允許的核能工地')
+  const yard=game.buildings.find(building=>building.team===0&&building.type==='mech-yard')
+  assert.ok(yard,'允許的工地應實際建立')
+  assert.deepEqual({x:yard.x,y:yard.y},site,'AI 應使用候選的合法建址，而不是因額外安全間距略過')
+  assert.ok(game.units.some(unit=>unit.team===0&&unit.type==='worker'&&unit.buildingId===yard.id),'AI 應派工人開始施工')
+})
+
 test('核工程解鎖核電廠，核電廠供應能源且研究與建築可存檔還原',()=>{
   const game=new RTSGame('jianguo','guoyu',false,2,[],undefined,'strait','easy',true)
   game.era[0]=4
@@ -756,6 +850,23 @@ test('核工程解鎖核電廠，核電廠供應能源且研究與建築可存�
   assert.equal(restored.nuclearEraEnabled,true)
   assert.ok(restored.hasTech(0,'nuclear-engineering'))
   assert.equal(restored.buildings.some(building=>building.type==='nuclear-plant'),true)
+})
+
+test('核能 AI 會把已摧毀的核電廠與機甲工坊列為重建目標',()=>{
+  for(const [type,technology] of [['nuclear-plant','nuclear-engineering'],['mech-yard','giant-mech-engineering']]){
+    const game=new RTSGame('jianguo','guoyu',true,2,[0],[0,1],'strait','standard',true)
+    game.era[0]=4
+    game.technologies[0].push(technology)
+    game.wallets[0]={...BUILDING[type].cost}
+    const home=game.buildings.find(building=>building.team===0&&building.type==='hq')
+    assert.ok(home)
+    game.spawnUnit(0,'worker',home.x+70,home.y+55)
+    const ruin=game.spawnBuilding(0,type,home.x+130,home.y+130,true)
+    ruin.hp=0
+    assert.equal(game.aiCanAffordBuilding(0,type),true,`${type}: destroyed ruin must not make the AI reserve a second copy of the construction cost`)
+    assert.equal(game.aiMaintainBuilding(0,type,{x:home.x+130,y:home.y+130}),true,`${type}: AI should start a replacement after the researched facility is destroyed`)
+    assert.ok(game.buildings.some(building=>building.team===0&&building.type===type&&building.hp>0&&building.id!==ruin.id),`${type}: a live replacement construction should be present`)
+  }
 })
 
 test('巨神兵需核電廠研究與機甲工坊，能涉淺水並以近身攻擊陸海目標',()=>{
@@ -1414,6 +1525,21 @@ test('核能 AI 同時保留 B-2 與巨神兵支線的下一階段資源',()=>{
   assert.deepEqual(game.aiNuclearGoalReserve(1,true),combined(UNIT['giant-mech'].cost),'B-2 funding and the first giant-mech goal should be reserved together')
 })
 
+test('已研究巨神兵工程時，港口重建與群島拓展預留不得卡住機甲工坊',()=>{
+  const game=new RTSGame('jianguo','jianguo',true,2,[1],[0,1],'isles','standard',true)
+  game.era[1]=4
+  game.time=600
+  game.technologies[1]=['nuclear-engineering','giant-mech-engineering']
+  game.wallets[1]={food:2000,wood:BUILDING['mech-yard'].cost.wood,stone:2000,metal:2000,fuel:2000}
+  const hq=game.buildings.find(building=>building.team===1&&building.type==='hq')
+  assert.ok(hq)
+  game.spawnBuilding(1,'nuclear-plant',hq.x-260,hq.y-180,true)
+  assert.equal(game.aiNeedsArmyTransport(1),true,'later-isles AI with no army transport should have a transport goal')
+  assert.equal(game.aiNeedsIslandFoothold(1),true,'without an outpost, the AI should still have an island foothold goal')
+  assert.equal(game.aiBuildingReserve(1,'mech-yard').wood,0,'a researched mech yard must outrank dock, transport, and outpost wood reserves')
+  assert.equal(game.aiCanAffordBuilding(1,'mech-yard'),true,'完成巨神兵工程後，即使港口遭摧毀，足額工坊木材也應能開工')
+})
+
 test('三張地圖的自然 AI 長局都能完成核能鏈並在防空損失後實際補回截擊機',()=>{
   for(const mapId of ['strait','lowland','isles']){
     const game=new RTSGame('jianguo','guoyu',true,2,[1],[0,1],mapId,'standard',true)
@@ -1461,29 +1587,130 @@ test('三張地圖的自然 AI 長局都能完成核能鏈並在防空損失後�
     const offOrbit=activeInterceptors.map(unit=>{
       const orbitDistance=Math.hypot(unit.x-unit.guardPoint.x,unit.y-unit.guardPoint.y)
       const inboundToPost=Boolean(unit.target&&Math.hypot(unit.target.x-unit.guardPoint.x,unit.target.y-unit.guardPoint.y)<1)
+      const orbitCommand=Boolean(unit.target&&Math.abs(Math.hypot(unit.target.x-unit.guardPoint.x,unit.target.y-unit.guardPoint.y)-interceptorOrbitRadius)<24)
       const servicing=unit.airReturning===true||unit.airServiceRemaining!==undefined
       const committedIntercept=unit.nuclearDefenseTargetId!==undefined
       const engaging=unit.targetId!==null&&unit.targetId!==undefined
-      return{id:unit.id,x:unit.x,y:unit.y,guardPoint:unit.guardPoint,target:unit.target,targetId:unit.targetId,nuclearDefenseTargetId:unit.nuclearDefenseTargetId,airReturning:unit.airReturning,airServiceRemaining:unit.airServiceRemaining,orbitDistance,inboundToPost,servicing,committedIntercept,engaging}
-    }).filter(unit=>Math.abs(unit.orbitDistance-interceptorOrbitRadius)>=90&&!unit.inboundToPost&&!unit.servicing&&!unit.committedIntercept&&!unit.engaging)
+      return{id:unit.id,x:unit.x,y:unit.y,guardPoint:unit.guardPoint,target:unit.target,targetId:unit.targetId,nuclearDefenseTargetId:unit.nuclearDefenseTargetId,airReturning:unit.airReturning,airServiceRemaining:unit.airServiceRemaining,orbitDistance,inboundToPost,orbitCommand,servicing,committedIntercept,engaging}
+    }).filter(unit=>Math.abs(unit.orbitDistance-interceptorOrbitRadius)>=90&&!unit.inboundToPost&&!unit.orbitCommand&&!unit.servicing&&!unit.committedIntercept&&!unit.engaging)
     assert.equal(offOrbit.length,0,`${mapId}: each replacement interceptor should either hold its designed defensive orbit or have an active arrival, engagement or service order (${JSON.stringify(offOrbit)})`)
   }
 })
 
+test('剛補回且已在守點中心的截擊機立即取得盤旋航點',()=>{
+  const game=new RTSGame('jianguo','guoyu',true,2,[1],[0,1],'strait','standard',true)
+  game.era[1]=4
+  game.technologies[1]=['strategic-nuclear-weapons']
+  game.wallets[1]={food:9000,wood:9000,stone:9000,metal:9000,fuel:9000}
+  const hq=game.buildings.find(building=>building.team===1&&building.type==='hq')
+  assert.ok(hq)
+  const airfield=game.spawnBuilding(1,'airfield',hq.x+500,hq.y+300,true)
+  const nuclearPlant=game.spawnBuilding(1,'nuclear-plant',hq.x-500,hq.y+300,true)
+  const posts=[{x:airfield.x,y:airfield.y+BUILDING.airfield.radius+80},{x:nuclearPlant.x- (BUILDING['nuclear-plant'].radius+190),y:nuclearPlant.y}]
+  for(const post of posts)for(let index=0;index<3;index++){
+    const defender=game.spawnUnit(1,'interceptor',post.x+index*45,post.y+index*35)
+    defender.guardPoint={...post}
+    defender.behavior='defense'
+  }
+  const post=posts[0]
+  const interceptor=game.spawnUnit(1,'interceptor',post.x,post.y)
+  interceptor.x=post.x;interceptor.y=post.y
+  interceptor.guardPoint={...post}
+  interceptor.target=null
+
+  game.aiTurn(1)
+
+  assert.ok(interceptor.target,'a replacement at the post must receive a movement target immediately')
+  const targetOrbit=Math.hypot(interceptor.target.x-post.x,interceptor.target.y-post.y)
+  const expectedOrbit=Math.max(92,Math.min(170,UNIT.interceptor.range*.54),180*1.15)
+  assert.ok(Math.abs(targetOrbit-expectedOrbit)<1,`replacement should be sent directly to its designed orbit (${targetOrbit})`)
+  assert.equal(game.units.filter(unit=>unit.team===1&&unit.type==='interceptor'&&unit.guardPoint&&Math.hypot(unit.guardPoint.x-posts[0].x,unit.guardPoint.y-posts[0].y)<1).length,4,'adding a replacement must not pull the three established airfield defenders off their post')
+  assert.equal(game.units.filter(unit=>unit.team===1&&unit.type==='interceptor'&&unit.guardPoint&&Math.hypot(unit.guardPoint.x-posts[1].x,unit.guardPoint.y-posts[1].y)<1).length,3,'adding a replacement must preserve the second three-plane defensive line')
+})
+
+test('群島機甲工坊遵守前哨領土並使用外島工人施工',()=>{
+  const game=new RTSGame('jianguo','guoyu',true,4,[1],[0,1,2,3],'isles','standard',true)
+  game.era[1]=4
+  game.technologies[1]=['nuclear-engineering','giant-mech-engineering']
+  game.wallets[1]={food:9000,wood:9000,stone:9000,metal:9000,fuel:9000}
+  const hq=game.buildings.find(building=>building.team===1&&building.type==='hq')
+  assert.ok(hq)
+  game.buildings=game.buildings.filter(building=>building.team!==1||building.type==='hq')
+  game.units=game.units.filter(unit=>unit.team!==1||unit.type!=='worker')
+  const workerIsland=MAPS.isles.islands.findIndex((_,region)=>region!==landRegionAt('isles',hq.x,hq.y))
+  assert.ok(workerIsland>=0,'must select an island away from the AI headquarters')
+  const island=MAPS.isles.islands[workerIsland]
+  const islandNode=game.nodes.find(node=>landRegionAt('isles',node.x,node.y)===workerIsland&&node.amount>0)
+  assert.ok(islandNode,'the worker island needs a live resource node for the gatherer reassignment case')
+  const islandWorkers=[]
+  for(let index=0;index<3;index++){
+    const worker=game.spawnUnit(1,'worker',island.x+index*24,island.y+index*18)
+    worker.harvestId=islandNode.id
+    worker.target={x:islandNode.x,y:islandNode.y}
+    islandWorkers.push(worker)
+  }
+  islandWorkers.push(game.spawnUnit(1,'worker',island.x-110,island.y-60),game.spawnUnit(1,'worker',island.x+125,island.y+75))
+  const wasHarvesting=new Map(islandWorkers.map(worker=>[worker.id,worker.harvestId!==null]))
+
+  assert.equal(game.aiMaintainBuilding(1,'mech-yard',{x:hq.x+130,y:hq.y+130}),false,'worker presence alone must not bypass the outpost territory rule')
+  assert.equal(game.buildings.some(building=>building.team===1&&building.type==='mech-yard'),false,'an unclaimed worker island must not receive a strategic facility')
+  game.spawnBuilding(1,'outpost',island.x+70,island.y+30,true)
+  game.aiMaintainBuilding(1,'mech-yard',{x:hq.x+130,y:hq.y+130})
+
+  const yard=game.buildings.find(building=>building.team===1&&building.type==='mech-yard')
+  assert.ok(yard,'strategic building placement should use the claimed worker island when the HQ island has no workers')
+  assert.equal(landRegionAt('isles',yard.x,yard.y),workerIsland,'the mech yard must be placed on the workers’ land region')
+  assert.equal(game.units.filter(unit=>unit.team===1&&unit.type==='worker'&&unit.buildingId===yard.id).length,3,'local island gatherers should be reassigned and start construction immediately')
+  const expectedBuilders=[...islandWorkers].sort((a,b)=>Number(wasHarvesting.get(a.id))-Number(wasHarvesting.get(b.id))||Math.hypot(a.x-yard.x,a.y-yard.y)-Math.hypot(b.x-yard.x,b.y-yard.y)||a.id-b.id).slice(0,3).map(worker=>worker.id).sort((a,b)=>a-b)
+  const actualBuilders=game.units.filter(unit=>unit.team===1&&unit.type==='worker'&&unit.buildingId===yard.id).map(worker=>worker.id).sort((a,b)=>a-b)
+  assert.deepEqual(actualBuilders,expectedBuilders,'builders should prefer idle workers, then the nearest workers to the actual island site')
+})
+
 test('群島一般 AI 對局能在可達位置建成核電廠與機甲工坊',()=>{
   const game=new RTSGame('guoyu','guoyu',true,2,[0,1],[0,1],'isles','standard',true)
+  const mechYardBuildDiagnostics=[]
+  const mechYardTimeline=[]
+  const rememberMechYardBuildDiagnostic=value=>{mechYardBuildDiagnostics.push(value);if(mechYardBuildDiagnostics.length>32)mechYardBuildDiagnostics.shift()}
+  const originalCanAffordBuilding=game.aiCanAffordBuilding.bind(game)
+  game.aiCanAffordBuilding=(team,type)=>{
+    const affordable=originalCanAffordBuilding(team,type)
+    if(type==='mech-yard')rememberMechYardBuildDiagnostic({stage:'budget',team,time:Number(game.time.toFixed(1)),affordable,wallet:{...game.wallets[team]},reserve:game.aiBuildingReserve(team,type)})
+    return affordable
+  }
+  const originalConstructionWorkPoint=game.constructionWorkPoint.bind(game)
+  game.constructionWorkPoint=(building,index,count)=>{
+    const point=originalConstructionWorkPoint(building,index,count)
+    if(building.type==='mech-yard')rememberMechYardBuildDiagnostic({stage:'work-point',team:building.team,time:Number(game.time.toFixed(1)),region:landRegionAt('isles',building.x,building.y),available:Boolean(point),point:point?{x:Math.round(point.x),y:Math.round(point.y)}:null})
+    return point
+  }
+  const originalBuildFailureReason=game.buildFailureReason.bind(game)
+  game.buildFailureReason=(type,x,y,team,workerIds)=>{
+    const reason=originalBuildFailureReason(type,x,y,team,workerIds)
+    if(type==='mech-yard')rememberMechYardBuildDiagnostic({stage:'build-check',team,time:Number(game.time.toFixed(1)),region:landRegionAt('isles',x,y),workerIds:[...workerIds],reason:reason||null})
+    return reason
+  }
   for(let i=0;i<18000&&game.winner===null&&!game.draw;i++){
     game.update(.1)
     game.drainEvents()
+    if(i%300===0)for(const team of [0,1]){
+      if(!game.technologies[team].includes('giant-mech-engineering'))continue
+      const yard=game.buildings.find(building=>building.team===team&&building.type==='mech-yard'&&building.hp>0)
+      if(yard?.progress>=1)continue
+      const workers=game.units.filter(unit=>unit.team===team&&unit.type==='worker'&&unit.hp>0)
+      mechYardTimeline.push({team,time:Number(game.time.toFixed(1)),era:game.era[team],researching:game.researchQueue[team]?.tech??null,wallet:{...game.wallets[team]},affordable:game.aiCanAffordBuilding(team,'mech-yard'),reserve:game.aiBuildingReserve(team,'mech-yard'),yard:yard?{region:landRegionAt('isles',yard.x,yard.y),x:Math.round(yard.x),y:Math.round(yard.y),progress:Number(yard.progress.toFixed(3)),builders:workers.filter(worker=>worker.buildingId===yard.id).length}:null,workers:workers.map(worker=>({id:worker.id,region:landRegionAt('isles',worker.x,worker.y),harvestId:worker.harvestId,carrying:worker.carrying,target:worker.target?{x:Math.round(worker.target.x),y:Math.round(worker.target.y)}:null,buildingId:worker.buildingId,boardTargetId:worker.boardTargetId,shelteredIn:worker.shelteredIn,aiRecoveryBuildingId:worker.aiRecoveryBuildingId}))})
+      if(mechYardTimeline.length>24)mechYardTimeline.shift()
+    }
   }
   assert.ok([0,1].some(team=>game.buildings.some(building=>building.team===team&&building.type==='nuclear-plant'&&building.progress>=1)&&game.technologies[team].includes('nuclear-engineering')),'AI should research nuclear engineering and build a reachable nuclear plant before the match ends')
   const mechProgress=[0,1].map(team=>{
     const yard=game.buildings.find(building=>building.team===team&&building.type==='mech-yard')
     const plant=game.buildings.find(building=>building.team===team&&building.type==='nuclear-plant')
     const forge=game.buildings.find(building=>building.team===team&&building.type==='forge')
-    return {team,researched:game.technologies[team].includes('giant-mech-engineering'),researching:game.researchQueue[team]?.tech??null,era:game.era[team],wallet:game.wallets[team],forgeProgress:forge?.progress??null,plantProgress:plant?.progress??null,yardProgress:yard?.progress??null,workers:game.units.filter(unit=>unit.team===team&&unit.type==='worker'&&unit.hp>0).length,builders:yard?game.units.filter(unit=>unit.buildingId===yard.id&&unit.hp>0).length:0,homeRegion:landRegionAt('isles',game.buildings.find(building=>building.team===team&&building.type==='hq')?.x??0,game.buildings.find(building=>building.team===team&&building.type==='hq')?.y??0)}
+    const workers=game.units.filter(unit=>unit.team===team&&unit.type==='worker'&&unit.hp>0)
+    const ownedBuildings=game.buildings.filter(building=>building.team===team&&building.hp>0)
+    return {team,researched:game.technologies[team].includes('giant-mech-engineering'),researching:game.researchQueue[team]?.tech??null,era:game.era[team],wallet:game.wallets[team],mechAffordable:game.aiCanAffordBuilding(team,'mech-yard'),mechReserve:game.aiBuildingReserve(team,'mech-yard'),forgeProgress:forge?.progress??null,plantProgress:plant?.progress??null,yardProgress:yard?.progress??null,dockProgress:ownedBuildings.find(building=>building.type==='dock')?.progress??null,buildingSites:ownedBuildings.map(building=>({type:building.type,region:landRegionAt('isles',building.x,building.y),x:Math.round(building.x),y:Math.round(building.y),progress:Number(building.progress.toFixed(2))})),workers:workers.length,woodWorkers:workers.filter(unit=>unit.aiResourceTarget==='wood').length,workerOrders:workers.map(unit=>({id:unit.id,region:landRegionAt('isles',unit.x,unit.y),harvestId:unit.harvestId,carrying:unit.carrying,target:unit.target?{x:Math.round(unit.target.x),y:Math.round(unit.target.y)}:null,buildingId:unit.buildingId,boardTargetId:unit.boardTargetId,shelteredIn:unit.shelteredIn,aiRecoveryBuildingId:unit.aiRecoveryBuildingId})),builders:yard?workers.filter(unit=>unit.buildingId===yard.id).length:0,homeRegion:landRegionAt('isles',game.buildings.find(building=>building.team===team&&building.type==='hq')?.x??0,game.buildings.find(building=>building.team===team&&building.type==='hq')?.y??0)}
   })
-  assert.ok(mechProgress.some(item=>item.researched&&item.yardProgress>=1),`AI should research giant mech engineering and build a reachable mech yard before the match ends (time=${game.time.toFixed(1)},winner=${game.winner},draw=${game.draw},teams=${JSON.stringify(mechProgress)})`)
+  assert.ok(mechProgress.some(item=>item.researched&&item.yardProgress>=1),`AI should research giant mech engineering and build a reachable mech yard before the match ends (time=${game.time.toFixed(1)},winner=${game.winner},draw=${game.draw},teams=${JSON.stringify(mechProgress)},buildDiagnostics=${JSON.stringify(mechYardBuildDiagnostics)},mechYardTimeline=${JSON.stringify(mechYardTimeline)})`)
 })
 
 test('核能房規的新能源時代 AI 提前擴充工人並採集能源',()=>{
@@ -2053,6 +2280,29 @@ test('各地圖的 AI 長局能維持資源經濟並依地圖推進時代',()=>{
   }
 })
 
+test('AI 有研究進行時仍會啟動已符合條件的時代升級',()=>{
+  const game=new RTSGame('jianguo','guoyu',true,2,[1],[0,1],'strait','standard',false)
+  game.wallets[1]={food:10000,wood:10000,stone:10000,metal:10000,fuel:10000}
+  assert.equal(game.research('logistics',1),true)
+  game.time=66
+  game.aiTurn(1)
+  assert.equal(game.eraQueue[1]?.target,1,'AI 應在研究持續時開始升至工業時代')
+  assert.equal(game.researchQueue[1]?.tech,'logistics','時代升級不得取消既有研究')
+})
+
+test('核能規則下 AI 研究進行時仍能升入核能時代',()=>{
+  const game=new RTSGame('jianguo','guoyu',true,2,[1],[0,1],'strait','standard',true)
+  game.era[1]=3;game.time=500
+  game.wallets[1]={food:10000,wood:10000,stone:10000,metal:10000,fuel:10000}
+  const hq=game.buildings.find(building=>building.team===1&&building.type==='hq')
+  assert.ok(hq)
+  game.spawnBuilding(1,'forge',hq.x+150,hq.y+150,true)
+  assert.equal(game.research('renewables',1),true)
+  game.aiTurn(1)
+  assert.equal(game.eraQueue[1]?.target,4,'核能升級應能在再生能源研究持續時排入')
+  assert.equal(game.researchQueue[1]?.tech,'renewables','升至核能時代不得取消現有研究')
+})
+
 test('AI 可同時管理玩家隊伍與盟友隊伍的長線經濟',()=>{
   const g=new RTSGame('jianguo','guoyu',true,2,[0,1],[0,0])
   assert.deepEqual(g.snapshotState().aiTeams,[0,1])
@@ -2139,34 +2389,36 @@ test('AI 會將敵方主城設為攻擊目標並終結無操作對手',()=>{
   assert.equal(g.buildings.some(building=>building.team===0&&building.type==='hq'),false)
 })
 
-test('標準 AI 約 200 秒派 3–4 人偵察隊，300 秒前接觸敵軍但不攻主城',()=>{
-  const g=new RTSGame('jianguo','guoyu',true,2,[0,1],undefined,'strait','standard')
-  g.era[0]=1;g.era[1]=1;g.time=200
-  const hqs=[0,1].map(team=>g.buildings.find(building=>building.team===team&&building.type==='hq'))
-  assert.ok(hqs.every(Boolean))
-  const enemyHqs=[...hqs]
-  for(const team of [0,1])for(let i=0;i<4;i++)g.spawnUnit(team,'infantry',hqs[team].x+(team===0?70:-70)+i*12,hqs[team].y+55+i*12)
+test('標準 AI 約 200 秒派 3–4 人偵察隊，核能開關兩種房規都在 300 秒前接敵且不攻主城',()=>{
+  for(const nuclearEraEnabled of [false,true]){
+    const g=new RTSGame('jianguo','guoyu',true,2,[0,1],undefined,'strait','standard',nuclearEraEnabled)
+    g.era[0]=1;g.era[1]=1;g.time=200
+    const hqs=[0,1].map(team=>g.buildings.find(building=>building.team===team&&building.type==='hq'))
+    assert.ok(hqs.every(Boolean))
+    const enemyHqs=[...hqs]
+    for(const team of [0,1])for(let i=0;i<4;i++)g.spawnUnit(team,'infantry',hqs[team].x+(team===0?70:-70)+i*12,hqs[team].y+55+i*12)
 
-  for(const team of [0,1])g.aiTurn(team)
+    for(const team of [0,1])g.aiTurn(team)
 
-  for(const team of [0,1]){
-    const scouts=g.units.filter(unit=>unit.team===team&&unit.type==='infantry'&&unit.patrol)
-    assert.ok(scouts.length>=3&&scouts.length<=4,`隊伍 ${team} 前期只派 3–4 人小隊，實際 ${scouts.length}`)
-    assert.ok(scouts.every(unit=>unit.targetId===null&&unit.target&&unit.patrol.destination),'偵察隊應前往前線巡邏點，不直接鎖定建築')
-    assert.ok(scouts.every(unit=>Math.hypot(unit.patrol.destination.x-enemyHqs[1-team].x,unit.patrol.destination.y-enemyHqs[1-team].y)>250),'偵察點應留在主城防區外')
-  }
-  let firstContact=null
-  for(let tick=0;tick<1000&&firstContact===null;tick++){
-    g.update(.1)
-    for(const unit of g.units){
-      if(unit.hp<=0||unit.targetId===null)continue
-      const enemy=g.units.find(candidate=>candidate.id===unit.targetId)||g.buildings.find(candidate=>candidate.id===unit.targetId)
-      if(enemy&&enemy.team!==unit.team){firstContact=g.time;break}
+    for(const team of [0,1]){
+      const scouts=g.units.filter(unit=>unit.team===team&&unit.type==='infantry'&&unit.patrol)
+      assert.ok(scouts.length>=3&&scouts.length<=4,`核能${nuclearEraEnabled?'開':'關'}、隊伍 ${team} 前期只派 3–4 人小隊，實際 ${scouts.length}`)
+      assert.ok(scouts.every(unit=>unit.targetId===null&&unit.target&&unit.patrol.destination),'偵察隊應前往前線巡邏點，不直接鎖定建築')
+      assert.ok(scouts.every(unit=>Math.hypot(unit.patrol.destination.x-enemyHqs[1-team].x,unit.patrol.destination.y-enemyHqs[1-team].y)>250),'偵察點應留在主城防區外')
     }
+    let firstContact=null
+    for(let tick=0;tick<1000&&firstContact===null;tick++){
+      g.update(.1)
+      for(const unit of g.units){
+        if(unit.hp<=0||unit.targetId===null)continue
+        const enemy=g.units.find(candidate=>candidate.id===unit.targetId)||g.buildings.find(candidate=>candidate.id===unit.targetId)
+        if(enemy&&enemy.team!==unit.team){firstContact=g.time;break}
+      }
+    }
+    assert.ok(firstContact!==null&&firstContact<300,`核能${nuclearEraEnabled?'開':'關'}、標準難度應於 300 秒內出現可觀測接戰，實際 ${firstContact}`)
+    assert.equal(g.aiShouldAssault(0),false,'偵察接觸不應提前解鎖主城總攻')
+    assert.equal(g.aiShouldAssault(1),false,'偵察接觸不應提前解鎖主城總攻')
   }
-  assert.ok(firstContact!==null&&firstContact<300,`標準難度應於 300 秒內出現可觀測接戰，實際 ${firstContact}`)
-  assert.equal(g.aiShouldAssault(0),false,'偵察接觸不應提前解鎖主城總攻')
-  assert.equal(g.aiShouldAssault(1),false,'偵察接觸不應提前解鎖主城總攻')
 })
 
 test('標準難度群島 AI 在 200 秒開啟小隊登陸調度',()=>{
@@ -2509,7 +2761,7 @@ test('群島運輸船近岸脫困點必須在海上且有安全直航',()=>{
   assert.ok(coastDistance('isles',detour.x,detour.y)>=60,'脫困點需離開運輸船的最低岸距')
 })
 
-test('群島軍運船中途航點失敗後會改走真正登陸航點',()=>{
+test('群島軍運船真正登陸接近點失敗後會改走另一岸段',()=>{
   const g=new RTSGame('jianguo','guoyu',true,4,[1],[0,1,2,3],'isles','standard')
   g.era[1]=3
   g.time=1000
@@ -2518,20 +2770,58 @@ test('群島軍運船中途航點失敗後會改走真正登陸航點',()=>{
   ship.aiArmyTransport=true
   const passenger=g.spawnUnit(1,'infantry',ship.x,ship.y)
   passenger.embarkedOn=ship.id
-  const failedWaypoint={x:ship.x+190,y:ship.y-190}
-  ship.target=failedWaypoint
-  g.movementRetryAt.set(ship.id,{goal:{...failedWaypoint},tick:g.tick-20})
+  const home=g.buildings.find(building=>building.team===1&&building.type==='hq')
+  assert.ok(home,'source island should have an AI headquarters')
+  g.spawnUnit(1,'infantry',home.x+35,home.y+35)
   const target=g.buildings.find(building=>building.team===0&&building.type==='hq')
   assert.ok(target)
+  const sourceRegion=landRegionAt('isles',home.x,home.y),targetRegion=landRegionAt('isles',target.x,target.y),primaryLanding=g.safeTransportLanding(targetRegion,MAPS.isles.islands[sourceRegion],80),primaryApproach=primaryLanding?coastalPointForIsland('isles',targetRegion,primaryLanding,'sea',60):null
+  assert.ok(primaryApproach,'基準登陸岸段應存在，才能驗證失敗後是否換岸')
+  ship.target=primaryApproach
+  g.movementRetryAt.set(ship.id,{goal:{...primaryApproach},tick:g.tick-20})
 
   g.aiTransportAssault(1,target,ship.id)
 
-  assert.ok(ship.target,'過期失敗航點應被替換成新的登陸航點')
-  assert.notDeepEqual(ship.target,failedWaypoint,'不能無限重試已失敗的船隊中途點')
+  assert.ok(ship.target,'過期失敗登陸接近點應被替換成新的航點')
+  assert.notDeepEqual(ship.target,primaryApproach,'真正登陸接近點連續失敗後，應輪試同島另一個岸段')
+  assert.ok(Math.hypot(ship.target.x-primaryApproach.x,ship.target.y-primaryApproach.y)>48,'新接近航點必須真正離開失敗岸段')
   assert.equal(isLandAt('isles',ship.target.x,ship.target.y),false,'重新指定的航點必須在海上')
+  assert.ok(coastalPointForIsland('isles',targetRegion,ship.target,'sea',60),'新登陸岸段必須能算出同島安全外海接近點')
   const nearestIsland=MAPS.isles.islands.map((island,index)=>({index,distance:Math.abs(Math.hypot((ship.target.x-island.x)/island.rx,(ship.target.y-island.y)/island.ry)-1)})).sort((a,b)=>a.distance-b.distance)[0]
-  assert.equal(nearestIsland?.index,0,'失敗中途航點應改成敵方主城所在島的外海航點')
+  assert.equal(nearestIsland?.index,0,'重試航點應仍在敵方主城所在島的外海')
   assert.equal(g.movementRetryAt.has(ship.id),false,'重新規劃前需清除舊航點的重試鎖')
+})
+
+test('群島多艘軍運船同時卡岸時會分流到不同登陸方向',()=>{
+  const g=new RTSGame('jianguo','guoyu',true,4,[1],[0,1,2,3],'isles','standard')
+  g.era[1]=3
+  g.time=1000
+  g.tick=20_000
+  const home=g.buildings.find(building=>building.team===1&&building.type==='hq')
+  const target=g.buildings.find(building=>building.team===0&&building.type==='hq')
+  assert.ok(home&&target)
+  const sourceRegion=landRegionAt('isles',home.x,home.y),targetRegion=landRegionAt('isles',target.x,target.y),primaryLanding=g.safeTransportLanding(targetRegion,MAPS.isles.islands[sourceRegion],80),failedApproach=primaryLanding?coastalPointForIsland('isles',targetRegion,primaryLanding,'sea',60):null
+  assert.ok(failedApproach,'基準登陸岸段應存在')
+  const ships=[0,1].map(index=>{
+    const ship=g.spawnUnit(1,'transport',WORLD.width/2+150+index*80,WORLD.height/2-180)
+    ship.aiArmyTransport=true
+    ship.target={...failedApproach}
+    const passenger=g.spawnUnit(1,'infantry',ship.x,ship.y)
+    passenger.embarkedOn=ship.id
+    g.movementRetryAt.set(ship.id,{goal:{...failedApproach},tick:g.tick-20})
+    return ship
+  })
+  g.spawnUnit(1,'infantry',home.x+35,home.y+35)
+
+  for(const ship of ships)g.aiTransportAssault(1,target,ship.id)
+
+  assert.ok(ships[0].target&&ships[1].target,'兩艘船都應重新取得可用航點')
+  assert.ok(Math.hypot(ships[0].target.x-ships[1].target.x,ships[0].target.y-ships[1].target.y)>96,'同時失敗的船應分流，避免持續擠向同一岸段')
+  for(const ship of ships){
+    assert.equal(isLandAt('isles',ship.target.x,ship.target.y),false,'分流航點仍須位於海面')
+    const nearestIsland=MAPS.isles.islands.map((island,index)=>({index,distance:Math.abs(Math.hypot((ship.target.x-island.x)/island.rx,(ship.target.y-island.y)/island.ry)-1)})).sort((a,b)=>a.distance-b.distance)[0]
+    assert.equal(nearestIsland?.index,targetRegion,'分流不得把船送往其他島')
+  }
 })
 
 test('群島四方 AI 僅剩一艘閒置運輸船時會接手軍用登陸任務',()=>{
@@ -3050,7 +3340,21 @@ test('時代依序升級，兵種須解鎖且有對應生產建築', () => {
   assert.equal(g.train('aircraft'), false)
 })
 
-test('核能時代為明確選用規則，預設關閉且第五時代進度可跨 checkpoint 還原', () => {
+test('核能房規開啟時能從拓荒時代逐級完成至第五時代',()=>{
+  const game=new RTSGame('jianguo','guoyu',false,2,[],undefined,'strait','easy',true)
+  game.wallets[0]={food:10000,wood:10000,stone:10000,metal:10000,fuel:10000}
+  assert.equal(game.maxEra,4)
+  for(let target=1;target<=4;target++){
+    assert.equal(game.advance(0),true,`${ERAS[target]} 應可開始升級`)
+    assert.equal(game.eraQueue[0]?.target,target,`應依序開始升至${ERAS[target]}`)
+    for(let tick=0;tick<Math.ceil(ERA_TIME[target]*10)+2&&game.eraQueue[0];tick++)game.update(.1)
+    assert.equal(game.era[0],target,`${ERAS[target]} 升級應完成`)
+    assert.equal(game.eraQueue[0],null,`${ERAS[target]} 完成後應清除升級佇列`)
+  }
+  assert.equal(game.era[0],4)
+})
+
+test('未傳入選項時模擬規則關閉；明確開啟後核能升級可跨 checkpoint 還原', () => {
   const standard = new RTSGame('jianguo', 'guoyu', false)
   standard.era[0] = 3
   standard.wallets[0] = { food: 2000, wood: 2000, stone: 2000, metal: 2000, fuel: 2000 }
@@ -3219,6 +3523,10 @@ test('V2 checkpoint 可 round-trip 還原且拒絕損毀資料', () => {
     ['投射物 enum',value => { value.state.projectiles.push({targetId:1,fromTeam:0,x:0,y:0,damage:1,speed:1,type:'constructor',color:'#fff'}) }],
     ['事件席位',value => { value.state.events.push({type:'hit',team:99}) }],
     ['單位船隻關聯',value => { value.state.units[0].embarkedOn=99999 }],
+    ['未註冊頂層欄位',value => { value.state.unregisteredFutureField=true }],
+    ['未註冊單位欄位',value => { value.state.units[0].unregisteredFutureField=true }],
+    ['未註冊生產佇列欄位',value => { value.state.buildings.find(building=>building.type==='barracks').queue.push({type:'infantry',remaining:2,unregisteredFutureField:true}) }],
+    ['格式錯誤移動表',value => { value.state.movementRoutes='not-an-array' }],
     ['缺少錢包欄位',value => { delete value.state.wallets }],
     ['非有限資源數值',value => { value.state.wallets[0].food=null }],
     ['未知地圖 enum',value => { value.state.mapId='constructor' }],
@@ -3505,7 +3813,9 @@ test('研究、時代升級及訓練均需時間，未完成進度可存檔與�
   game.update(2)
   assert.ok(game.buildings.find(building=>building.team===0&&building.type==='barracks').queue[0].remaining<5)
   assert.ok(game.researchQueue[0].remaining<8)
-  assert.equal(game.advance(),false,'同一勢力不能同時研究及升級')
+  assert.equal(game.advance(),true,'科技研究與時代升級應能並行')
+  assert.equal(game.eraQueue[0]?.target,1)
+  assert.equal(game.researchQueue[0]?.tech,'logistics','時代升級不應取消進行中的研究')
   const saved=new RTSGame('jianguo')
   assert.equal(saved.restoreCheckpoint(game.checkpoint()),true)
   assert.equal(saved.researchQueue[0].tech,'logistics')

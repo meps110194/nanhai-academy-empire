@@ -1,7 +1,7 @@
 import { BUILDING, BUILDING_NAMES, ERAS, FACTIONS, MAPS, NUCLEAR_BLAST_DURATION_SECONDS, RESOURCE_NAMES, UNIT, UNIT_NAMES, WORLD, coastlineAt, coastDistance, fortificationAxes, fortificationDirectNeighbors, islandBoundaryRadius, isLandAt, wallLineSegments, type BuildingState, type BuildingType, type Faction, type MapId, type Point, type RTSGame, type Team, type UnitState, type UnitType } from './sim'
 import { minimapRectForViewport } from './layout'
 import { fallbackUnitFacingRotation, unitFacingRotation } from './unit-orientation'
-import { AIRCRAFT_CARRIER_ART, BUILDING_ATLAS_CELLS, BUILDING_DAMAGE_ART, COMMON_DEDICATED_UNIT_ART, DEDICATED_BUILDING_ART, DEDICATED_UNIT_ART, EARLY_SEA_ATLAS_CELLS, ERA_HOUSE_ART, FORTIFICATION_BUILDING_ART_URLS, GIANT_MECH_WALK_ART, IMMEDIATE_FACTION_UNIT_ART_URLS, SEA_AIR_ATLAS_CELLS, selectEraWorldArtFiles, UNIT_ATLAS_CELLS } from './art-manifest'
+import { ACTIVE_GAME_ART_URL_BY_FILE, AIRCRAFT_CARRIER_ART, BUILDING_ATLAS_CELLS, BUILDING_DAMAGE_ART, COMMON_DEDICATED_UNIT_ART, DEDICATED_BUILDING_ART, DEDICATED_UNIT_ART, EARLY_SEA_ATLAS_CELLS, ERA_BUILDING_ATLAS_ART, ERA_HOUSE_ART, FORTIFICATION_BUILDING_ART_URLS, GIANT_MECH_WALK_ART, IMMEDIATE_FACTION_UNIT_ART_URLS, SEA_AIR_ATLAS_CELLS, selectEraWorldArtFiles, UNIT_ATLAS_CELLS } from './art-manifest'
 import { isArtImageFailed, isArtImageLoading, queueArtImage } from './art-loader'
 import { connectedCircleGroups } from './overlap-groups'
 
@@ -54,11 +54,11 @@ const drawFactionInsignia=(ctx:CanvasRenderingContext2D,faction:Faction,x:number
   ctx.restore()
 }
 type UnitMotion={x:number;y:number;targetX:number;targetY:number;stateX:number;stateY:number;heading:number;targetHeading:number;stateHeading:number;start:number;duration:number;lastUpdate:number}
-const UNIT_ATLAS_URL:Record<Faction,string>={jianguo:new URL('../assets/nanhai-units-atlas-jianguo-v1.webp',import.meta.url).href,guoyu:new URL('../assets/nanhai-units-atlas-guoyu-v1.webp',import.meta.url).href,shiyou:new URL('../assets/nanhai-units-atlas-shiyou-v1.webp',import.meta.url).href}
-const AA_VEHICLE_URL:Record<Faction,string>=Object.fromEntries(Object.entries(DEDICATED_UNIT_ART['aa-vehicle']).map(([faction,asset])=>[faction,new URL(`../assets/${asset}`,import.meta.url).href])) as Record<Faction,string>
-const MODERN_UNIT_ATLAS_URL:Record<Faction,string>={jianguo:new URL('../assets/nanhai-units-atlas-jianguo-modern-v1.webp',import.meta.url).href,guoyu:new URL('../assets/nanhai-units-atlas-guoyu-modern-v1.webp',import.meta.url).href,shiyou:new URL('../assets/nanhai-units-atlas-shiyou-modern-v1.webp',import.meta.url).href}
-const SEA_AIR_ATLAS_URL=new URL('../assets/nanhai-sea-air-topdown-v2.webp',import.meta.url).href
-const EARLY_SEA_ATLAS_URL=new URL('../assets/nanhai-sea-early-topdown-v2.webp',import.meta.url).href
+const UNIT_ATLAS_URL:Record<Faction,string>={jianguo:ACTIVE_GAME_ART_URL_BY_FILE['nanhai-units-atlas-jianguo-v1.webp'],guoyu:ACTIVE_GAME_ART_URL_BY_FILE['nanhai-units-atlas-guoyu-v1.webp'],shiyou:ACTIVE_GAME_ART_URL_BY_FILE['nanhai-units-atlas-shiyou-v1.webp']}
+const AA_VEHICLE_URL:Record<Faction,string>=Object.fromEntries(Object.entries(DEDICATED_UNIT_ART['aa-vehicle']).map(([faction,asset])=>[faction,ACTIVE_GAME_ART_URL_BY_FILE[asset as keyof typeof ACTIVE_GAME_ART_URL_BY_FILE]])) as Record<Faction,string>
+const MODERN_UNIT_ATLAS_URL:Record<Faction,string>={jianguo:ACTIVE_GAME_ART_URL_BY_FILE['nanhai-units-atlas-jianguo-modern-v1.webp'],guoyu:ACTIVE_GAME_ART_URL_BY_FILE['nanhai-units-atlas-guoyu-modern-v1.webp'],shiyou:ACTIVE_GAME_ART_URL_BY_FILE['nanhai-units-atlas-shiyou-modern-v1.webp']}
+const SEA_AIR_ATLAS_URL=ACTIVE_GAME_ART_URL_BY_FILE['nanhai-sea-air-topdown-v2.webp']
+const EARLY_SEA_ATLAS_URL=ACTIVE_GAME_ART_URL_BY_FILE['nanhai-sea-early-topdown-v2.webp']
 
 export class Renderer {
   onLazyArtLoaded:(url:string)=>void=()=>{}
@@ -169,36 +169,36 @@ export class Renderer {
   retryRequestedArt(includeNuclear=false){this.loadArt(true);this.loadDeferredArt(true,includeNuclear)}
   loadArt(retry=false,loadEraTerrain=true,startRequests=true){
     if(retry&&!loadEraTerrain&&this.terrainEraAtlas.src)this.terrainEraAtlas.src=''
-    const buildingUrl=new URL('../assets/nanhai-building-atlas-v3.webp',import.meta.url).href
+    const buildingUrl=ACTIVE_GAME_ART_URL_BY_FILE['nanhai-building-atlas-v3.webp']
     this.buildingAtlases[0].fetchPriority='high'
     this.buildingAtlases[0].onload=()=>{const image=this.buildingAtlases[0],canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)return;context.drawImage(image,0,0);this.keyedBuildingAtlas=canvas;this.terrainCache.clear()}
     if(startRequests)this.startImage(this.buildingAtlases[0],buildingUrl,retry)
     this.terrainAtlas.fetchPriority='high'
     this.terrainAtlas.onload=()=>{const size=Math.floor(this.terrainAtlas.naturalHeight/2),sea=document.createElement('canvas'),land=document.createElement('canvas');sea.width=land.width=size;sea.height=land.height=size;sea.getContext('2d')!.drawImage(this.terrainAtlas,0,0,this.terrainAtlas.naturalWidth,size,0,0,size,size);land.getContext('2d')!.drawImage(this.terrainAtlas,0,size,this.terrainAtlas.naturalWidth,this.terrainAtlas.naturalHeight-size,0,0,size,size);this.terrainTiles={sea,land};this.terrainCache.clear()}
-    if(startRequests)this.startImage(this.terrainAtlas,new URL('../assets/nanhai-terrain-texture-v1.webp',import.meta.url).href,retry)
-    if(loadEraTerrain){this.terrainEraAtlas.onload=()=>{const cellWidth=this.terrainEraAtlas.naturalWidth/2,cellHeight=this.terrainEraAtlas.naturalHeight/2;this.terrainEraLandTiles=Array.from({length:4},(_,era)=>{const tile=document.createElement('canvas');tile.width=Math.ceil(cellWidth);tile.height=Math.ceil(cellHeight);tile.getContext('2d')!.drawImage(this.terrainEraAtlas,era%2*cellWidth,Math.floor(era/2)*cellHeight,cellWidth,cellHeight,0,0,tile.width,tile.height);this.seamBlendGroundTile(tile);return tile});this.terrainCache.clear()};if(startRequests)this.startImage(this.terrainEraAtlas,new URL('../assets/nanhai-terrain-era-atlas-v1.webp',import.meta.url).href,retry)}
+    if(startRequests)this.startImage(this.terrainAtlas,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-terrain-texture-v1.webp'],retry)
+    if(loadEraTerrain){this.terrainEraAtlas.onload=()=>{const cellWidth=this.terrainEraAtlas.naturalWidth/2,cellHeight=this.terrainEraAtlas.naturalHeight/2;this.terrainEraLandTiles=Array.from({length:4},(_,era)=>{const tile=document.createElement('canvas');tile.width=Math.ceil(cellWidth);tile.height=Math.ceil(cellHeight);tile.getContext('2d')!.drawImage(this.terrainEraAtlas,era%2*cellWidth,Math.floor(era/2)*cellHeight,cellWidth,cellHeight,0,0,tile.width,tile.height);this.seamBlendGroundTile(tile);return tile});this.terrainCache.clear()};if(startRequests)this.startImage(this.terrainEraAtlas,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-terrain-era-atlas-v1.webp'],retry)}
     this.resourceAtlas.fetchPriority='high'
-    if(startRequests)this.startImage(this.resourceAtlas,new URL('../assets/nanhai-resource-atlas-v1.webp',import.meta.url).href,retry)
+    if(startRequests)this.startImage(this.resourceAtlas,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-resource-atlas-v1.webp'],retry)
     if(retry&&startRequests)for(const [image,url] of [
-      [this.carrierImage,new URL(`../assets/${AIRCRAFT_CARRIER_ART}`,import.meta.url).href],
+      [this.carrierImage,ACTIVE_GAME_ART_URL_BY_FILE[AIRCRAFT_CARRIER_ART]],
       [this.seaAirAtlas,SEA_AIR_ATLAS_URL],
       [this.earlySeaAtlas,EARLY_SEA_ATLAS_URL],
-      [this.landscapeAtlas,new URL('../assets/nanhai-landscape-atlas-v1.webp',import.meta.url).href],
-      [this.mineImage,new URL(`../assets/${DEDICATED_BUILDING_ART.mine}`,import.meta.url).href],
-      [this.quarryImage,new URL(`../assets/${DEDICATED_BUILDING_ART.quarry}`,import.meta.url).href],
-      [this.shelterImage,new URL(`../assets/${DEDICATED_BUILDING_ART.shelter}`,import.meta.url).href],
-      [this.churchImage,new URL(`../assets/${DEDICATED_BUILDING_ART.church}`,import.meta.url).href],
-      [this.windfarmImage,new URL(`../assets/${DEDICATED_BUILDING_ART.windfarm}`,import.meta.url).href],
-      [this.wallSegmentImage,new URL('../assets/nanhai-wall-segment-v2.webp',import.meta.url).href],
-      [this.gateSegmentImage,new URL('../assets/nanhai-gate-segment-v1.webp',import.meta.url).href],
-      [this.ruinsImage,new URL('../assets/nanhai-ruins-v1.webp',import.meta.url).href],
-      [this.christmasAtlas,new URL('../assets/nanhai-christmas-world-atlas-v1.webp',import.meta.url).href],
+      [this.landscapeAtlas,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-landscape-atlas-v1.webp']],
+      [this.mineImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.mine]],
+      [this.quarryImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.quarry]],
+      [this.shelterImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.shelter]],
+      [this.churchImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.church]],
+      [this.windfarmImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.windfarm]],
+      [this.wallSegmentImage,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-wall-segment-v2.webp']],
+      [this.gateSegmentImage,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-gate-segment-v1.webp']],
+      [this.ruinsImage,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-ruins-v1.webp']],
+      [this.christmasAtlas,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-christmas-world-atlas-v1.webp']],
     ] as Array<[HTMLImageElement,string]>)if(image.src)this.startImage(image,url,true)
     if(retry&&startRequests)for(const faction of Object.keys(UNIT_ATLAS_URL) as Faction[])if(this.unitAtlases[faction].src)this.startImage(this.unitAtlases[faction],UNIT_ATLAS_URL[faction],true)
   }
   prepareBackgroundUnitArtImages(factions:readonly Faction[]){
     const images:Array<readonly [HTMLImageElement,string]>=[
-      [this.carrierImage,new URL(`../assets/${AIRCRAFT_CARRIER_ART}`,import.meta.url).href],
+      [this.carrierImage,ACTIVE_GAME_ART_URL_BY_FILE[AIRCRAFT_CARRIER_ART]],
       ...[...new Set(factions)].map(faction=>[this.aaVehicleImages[faction],AA_VEHICLE_URL[faction]] as const),
       ...[...new Set(factions)].map(faction=>[this.modernUnitAtlases[faction],MODERN_UNIT_ATLAS_URL[faction]] as const),
     ]
@@ -215,7 +215,7 @@ export class Renderer {
   }
   prepareGiantMechArtImages(){
     const images:Array<readonly [HTMLImageElement,string]>=[
-      [this.giantMechImage,new URL(`../assets/${COMMON_DEDICATED_UNIT_ART['giant-mech']}`,import.meta.url).href],
+      [this.giantMechImage,ACTIVE_GAME_ART_URL_BY_FILE[COMMON_DEDICATED_UNIT_ART['giant-mech']]],
     ]
     for(const [image,url] of images){this.startLazyArt(image,url,'high')}
     return new Map<string,HTMLImageElement>(images.map(([image,url])=>[url,image] as const))
@@ -223,22 +223,22 @@ export class Renderer {
   prepareBackgroundWorldArtImages(eras:readonly number[]=[]){
     const selectedEraFiles=new Set(selectEraWorldArtFiles(eras))
     const images:Array<readonly [HTMLImageElement,string]>=[
-      [this.landscapeAtlas,new URL('../assets/nanhai-landscape-atlas-v1.webp',import.meta.url).href],
-      [this.terrainEraAtlas,new URL('../assets/nanhai-terrain-era-atlas-v1.webp',import.meta.url).href],
+      [this.landscapeAtlas,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-landscape-atlas-v1.webp']],
+      [this.terrainEraAtlas,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-terrain-era-atlas-v1.webp']],
       ...[...new Set(eras)].filter((era):era is 1|2|3=>era===1||era===2||era===3).flatMap(era=>[
-        [this.buildingAtlases[era],new URL(`../assets/nanhai-building-atlas-${(['','industrial','modern','renewable'] as const)[era]}-v1.webp`,import.meta.url).href] as const,
-        [this.eraHouseImages[era-1],new URL(`../assets/${ERA_HOUSE_ART[era]}`,import.meta.url).href] as const,
+        [this.buildingAtlases[era],ACTIVE_GAME_ART_URL_BY_FILE[ERA_BUILDING_ATLAS_ART[era]]] as const,
+        [this.eraHouseImages[era-1],ACTIVE_GAME_ART_URL_BY_FILE[ERA_HOUSE_ART[era]]] as const,
       ]).filter(([,url])=>selectedEraFiles.has(url.split('/').pop()??'')),
-      [this.mineImage,new URL(`../assets/${DEDICATED_BUILDING_ART.mine}`,import.meta.url).href],
-      [this.quarryImage,new URL(`../assets/${DEDICATED_BUILDING_ART.quarry}`,import.meta.url).href],
-      [this.shelterImage,new URL(`../assets/${DEDICATED_BUILDING_ART.shelter}`,import.meta.url).href],
-      [this.churchImage,new URL(`../assets/${DEDICATED_BUILDING_ART.church}`,import.meta.url).href],
-      [this.windfarmImage,new URL(`../assets/${DEDICATED_BUILDING_ART.windfarm}`,import.meta.url).href],
-      [this.ruinsImage,new URL('../assets/nanhai-ruins-v1.webp',import.meta.url).href],
-      [this.wallSegmentImage,new URL('../assets/nanhai-wall-segment-v2.webp',import.meta.url).href],
-      [this.gateSegmentImage,new URL('../assets/nanhai-gate-segment-v1.webp',import.meta.url).href],
+      [this.mineImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.mine]],
+      [this.quarryImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.quarry]],
+      [this.shelterImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.shelter]],
+      [this.churchImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.church]],
+      [this.windfarmImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.windfarm]],
+      [this.ruinsImage,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-ruins-v1.webp']],
+      [this.wallSegmentImage,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-wall-segment-v2.webp']],
+      [this.gateSegmentImage,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-gate-segment-v1.webp']],
     ]
-    if(document.body.classList.contains('christmas-season'))images.push([this.christmasAtlas,new URL('../assets/nanhai-christmas-world-atlas-v1.webp',import.meta.url).href])
+    if(document.body.classList.contains('christmas-season'))images.push([this.christmasAtlas,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-christmas-world-atlas-v1.webp']])
     for(const [image] of images)image.fetchPriority='low'
     return new Map<string,HTMLImageElement>(images.map(([image,url])=>[url,image] as const))
   }
@@ -260,10 +260,10 @@ export class Renderer {
   }
   prepareOpeningCoreArtImages(){
     const images:Array<readonly [HTMLImageElement,string]>=[
-      [this.buildingAtlases[0],new URL('../assets/nanhai-building-atlas-v3.webp',import.meta.url).href],
-      [this.terrainAtlas,new URL('../assets/nanhai-terrain-texture-v1.webp',import.meta.url).href],
-      [this.resourceAtlas,new URL('../assets/nanhai-resource-atlas-v1.webp',import.meta.url).href],
-      ...(document.body.classList.contains('christmas-season')?[[this.christmasAtlas,new URL('../assets/nanhai-christmas-world-atlas-v1.webp',import.meta.url).href] as const]:[]),
+      [this.buildingAtlases[0],ACTIVE_GAME_ART_URL_BY_FILE['nanhai-building-atlas-v3.webp']],
+      [this.terrainAtlas,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-terrain-texture-v1.webp']],
+      [this.resourceAtlas,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-resource-atlas-v1.webp']],
+      ...(document.body.classList.contains('christmas-season')?[[this.christmasAtlas,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-christmas-world-atlas-v1.webp']] as const]:[]),
     ]
     for(const [image] of images)image.fetchPriority='high'
     return new Map<string,HTMLImageElement>(images.map(([image,url])=>[url,image] as const))
@@ -273,8 +273,8 @@ export class Renderer {
     if(retry){
       for(let era=1;era<=3;era++){
         const atlas=this.buildingAtlases[era],house=this.eraHouseImages[era-1]
-        if(atlas.src)this.startImage(atlas,new URL(`../assets/nanhai-building-atlas-${(['','industrial','modern','renewable'] as const)[era]}-v1.webp`,import.meta.url).href,true)
-        if(house.src)this.startImage(house,new URL(`../assets/${ERA_HOUSE_ART[era as 1|2|3]}`,import.meta.url).href,true)
+        if(atlas.src)this.startImage(atlas,ACTIVE_GAME_ART_URL_BY_FILE[ERA_BUILDING_ATLAS_ART[era]],true)
+        if(house.src)this.startImage(house,ACTIVE_GAME_ART_URL_BY_FILE[ERA_HOUSE_ART[era as 1|2|3]],true)
       }
     }
     if(retry)for(const faction of Object.keys(AA_VEHICLE_URL) as Faction[]){if(this.aaVehicleImages[faction].src)this.startImage(this.aaVehicleImages[faction],AA_VEHICLE_URL[faction],true);if(this.modernUnitAtlases[faction].src)this.startImage(this.modernUnitAtlases[faction],MODERN_UNIT_ATLAS_URL[faction],true)}
@@ -282,24 +282,24 @@ export class Renderer {
   }
   loadNuclearArt(retry=false,priority:'high'|'low'='high'){
     for(const image of [this.buildingAtlases[4],this.mechYardImage,this.nuclearPlantImage,this.giantMechImage,this.giantMechWalkImage,this.b2Image,this.nuclearBlastAtlas])image.fetchPriority=priority
-    this.startImage(this.buildingAtlases[4],new URL('../assets/nanhai-building-atlas-nuclear-v1.webp',import.meta.url).href,retry)
-    this.startImage(this.mechYardImage,new URL(`../assets/${DEDICATED_BUILDING_ART['mech-yard']}`,import.meta.url).href,retry)
-    this.startImage(this.nuclearPlantImage,new URL(`../assets/${DEDICATED_BUILDING_ART['nuclear-plant']}`,import.meta.url).href,retry)
-    this.startImage(this.giantMechImage,new URL(`../assets/${COMMON_DEDICATED_UNIT_ART['giant-mech']}`,import.meta.url).href,retry)
-    this.startImage(this.giantMechWalkImage,new URL(`../assets/${GIANT_MECH_WALK_ART}`,import.meta.url).href,retry)
-    this.startImage(this.b2Image,new URL(`../assets/${COMMON_DEDICATED_UNIT_ART.b2}`,import.meta.url).href,retry)
-    this.startImage(this.nuclearBlastAtlas,new URL('../assets/nanhai-nuclear-blast-animations-v2.webp',import.meta.url).href,retry)
+    this.startImage(this.buildingAtlases[4],ACTIVE_GAME_ART_URL_BY_FILE['nanhai-building-atlas-nuclear-v1.webp'],retry)
+    this.startImage(this.mechYardImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART['mech-yard']],retry)
+    this.startImage(this.nuclearPlantImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART['nuclear-plant']],retry)
+    this.startImage(this.giantMechImage,ACTIVE_GAME_ART_URL_BY_FILE[COMMON_DEDICATED_UNIT_ART['giant-mech']],retry)
+    this.startImage(this.giantMechWalkImage,ACTIVE_GAME_ART_URL_BY_FILE[GIANT_MECH_WALK_ART],retry)
+    this.startImage(this.b2Image,ACTIVE_GAME_ART_URL_BY_FILE[COMMON_DEDICATED_UNIT_ART.b2],retry)
+    this.startImage(this.nuclearBlastAtlas,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-nuclear-blast-animations-v2.webp'],retry)
   }
   prepareNuclearArtImages(priority:'high'|'low'='high'){
     for(const image of [this.buildingAtlases[4],this.mechYardImage,this.nuclearPlantImage,this.giantMechImage,this.giantMechWalkImage,this.b2Image,this.nuclearBlastAtlas])image.fetchPriority=priority
     return new Map<string,HTMLImageElement>([
-      [new URL('../assets/nanhai-building-atlas-nuclear-v1.webp',import.meta.url).href,this.buildingAtlases[4]],
-      [new URL(`../assets/${DEDICATED_BUILDING_ART['mech-yard']}`,import.meta.url).href,this.mechYardImage],
-      [new URL(`../assets/${DEDICATED_BUILDING_ART['nuclear-plant']}`,import.meta.url).href,this.nuclearPlantImage],
-      [new URL(`../assets/${COMMON_DEDICATED_UNIT_ART['giant-mech']}`,import.meta.url).href,this.giantMechImage],
-      [new URL(`../assets/${GIANT_MECH_WALK_ART}`,import.meta.url).href,this.giantMechWalkImage],
-      [new URL(`../assets/${COMMON_DEDICATED_UNIT_ART.b2}`,import.meta.url).href,this.b2Image],
-      [new URL('../assets/nanhai-nuclear-blast-animations-v2.webp',import.meta.url).href,this.nuclearBlastAtlas],
+      [ACTIVE_GAME_ART_URL_BY_FILE['nanhai-building-atlas-nuclear-v1.webp'],this.buildingAtlases[4]],
+      [ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART['mech-yard']],this.mechYardImage],
+      [ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART['nuclear-plant']],this.nuclearPlantImage],
+      [ACTIVE_GAME_ART_URL_BY_FILE[COMMON_DEDICATED_UNIT_ART['giant-mech']],this.giantMechImage],
+      [ACTIVE_GAME_ART_URL_BY_FILE[GIANT_MECH_WALK_ART],this.giantMechWalkImage],
+      [ACTIVE_GAME_ART_URL_BY_FILE[COMMON_DEDICATED_UNIT_ART.b2],this.b2Image],
+      [ACTIVE_GAME_ART_URL_BY_FILE['nanhai-nuclear-blast-animations-v2.webp'],this.nuclearBlastAtlas],
     ])
   }
   prepareGiantMechArtForRendering(){
@@ -422,7 +422,7 @@ export class Renderer {
       c.fillStyle=style.trail;c.beginPath();c.moveTo(0,coastlineAt(mapId,0)-48);for(let x=0;x<=WORLD.width;x+=24)c.lineTo(x,coastlineAt(mapId,x)-42);for(let x=WORLD.width;x>=0;x-=24)c.lineTo(x,coastlineAt(mapId,x)+42);c.closePath();c.fill()
       this.paintLandTexture(mapId,era)
     }
-    this.startLazyArt(this.landscapeAtlas,new URL('../assets/nanhai-landscape-atlas-v1.webp',import.meta.url).href)
+    this.startLazyArt(this.landscapeAtlas,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-landscape-atlas-v1.webp'])
     if(this.landscapeAtlas.complete&&this.landscapeAtlas.naturalWidth){const cellWidth=this.landscapeAtlas.naturalWidth/4,cellHeight=this.landscapeAtlas.naturalHeight/2;c.save();c.filter=style.decoration;for(const d of this.decorations){if(!isLandAt(mapId,d.x,d.y))continue;const size=d.size*(d.kind<=2?5.2:4.6);c.drawImage(this.landscapeAtlas,(d.kind%4)*cellWidth,Math.floor(d.kind/4)*cellHeight,cellWidth,cellHeight,d.x-size/2,d.y-size*.87,size,size)}c.restore()}
     if(!MAPS[mapId].islands.length){c.fillStyle='#645b43';c.globalAlpha=.38;c.beginPath();c.moveTo(290,720);c.bezierCurveTo(700,680,700,500,1100,420);c.bezierCurveTo(1500,500,1500,680,1910,720);c.lineWidth=70;c.strokeStyle=style.trail;c.stroke();c.globalAlpha=1}
   }
@@ -433,7 +433,7 @@ export class Renderer {
   private terrain(time:number,mapId:MapId,participantEras:readonly number[]=[]){const target=this.majorityTerrainEra(participantEras);if(this.terrainTargetEra===null)this.terrainTargetEra=target;else if(target!==this.terrainTargetEra){const from=this.terrainEraAt(time);this.terrainEraTransition={from,to:target,started:time};this.terrainTargetEra=target}const era=this.terrainEraAt(time),low=Math.floor(era),high=Math.ceil(era),blend=era-low,c=this.ctx,needed=new Set([low,high]);c.drawImage(this.terrainLayer(mapId,low),0,0);if(high!==low){c.save();c.globalAlpha=blend;c.drawImage(this.terrainLayer(mapId,high),0,0);c.restore()}const prefix=`${mapId}:`;for(const key of this.terrainCache.keys())if(!key.startsWith(prefix)||!needed.has(Number(key.slice(prefix.length))))this.terrainCache.delete(key);c.strokeStyle='#ffffff16';c.lineWidth=2;for(let y=45;y<WORLD.height;y+=52)for(let x=30;x<WORLD.width;x+=120){if(isLandAt(mapId,x,y))continue;c.beginPath();const offset=Math.sin(time*1.2+x*.01+y*.03)*10;c.moveTo(x+offset,y);c.quadraticCurveTo(x+36+offset,y-5,x+67+offset,y);c.stroke()}}
   private christmasDressing(time:number,mapId:MapId){
     if(!document.body.classList.contains('christmas-season'))return
-    this.startLazyArt(this.christmasAtlas,new URL('../assets/nanhai-christmas-world-atlas-v1.webp',import.meta.url).href)
+    this.startLazyArt(this.christmasAtlas,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-christmas-world-atlas-v1.webp'])
     if(!this.christmasAtlas.complete||!this.christmasAtlas.naturalWidth)return
     const image=this.christmasAtlas,c=this.ctx,cellWidth=image.naturalWidth/4,cellHeight=image.naturalHeight/2
     for(const d of this.decorations){
@@ -460,7 +460,7 @@ export class Renderer {
       if(game.isVisible(team,n))memory.set(n.id,n.amount)
       else if(!memory.has(n.id))continue
       const amount=game.isVisible(team,n)?n.amount:memory.get(n.id)!,exhausted=amount<1,col=exhausted?'#65645a':({food:'#e9c67a',wood:'#84b787',stone:'#aebbc5',metal:'#8bb5cf',fuel:'#ddaa79'} as const)[n.type],index=({food:0,wood:1,stone:2,metal:3,fuel:4} as const)[n.type]
-      if(n.ruinId!==undefined){this.startLazyArt(this.ruinsImage,new URL('../assets/nanhai-ruins-v1.webp',import.meta.url).href);if(!drawnRuins.has(n.ruinId)&&this.ruinsImage.complete&&this.ruinsImage.naturalWidth){drawnRuins.add(n.ruinId);c.fillStyle='#182a2870';c.beginPath();c.ellipse(n.x,n.y+20,46,15,0,0,Math.PI*2);c.fill();c.drawImage(this.ruinsImage,n.x-62,n.y-48,124,92)}continue}
+      if(n.ruinId!==undefined){this.startLazyArt(this.ruinsImage,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-ruins-v1.webp']);if(!drawnRuins.has(n.ruinId)&&this.ruinsImage.complete&&this.ruinsImage.naturalWidth){drawnRuins.add(n.ruinId);c.fillStyle='#182a2870';c.beginPath();c.ellipse(n.x,n.y+20,46,15,0,0,Math.PI*2);c.fill();c.drawImage(this.ruinsImage,n.x-62,n.y-48,124,92)}continue}
       if(!this.resourceAtlas.complete||!this.resourceAtlas.naturalWidth)continue
       c.fillStyle='#182a2870';c.beginPath();c.ellipse(n.x,n.y+20,28,10,0,0,Math.PI*2);c.fill()
       const cellWidth=this.resourceAtlas.naturalWidth/5,cellHeight=this.resourceAtlas.naturalHeight
@@ -481,14 +481,14 @@ export class Renderer {
     const width=b.type==='church'?clamp(BUILDING[b.type].radius*3.2,112,156):b.type==='mech-yard'?clamp(BUILDING[b.type].radius*3.6,150,200):size
     const dedicatedSource=b.type==='church'?this.churchImage:b.type==='mech-yard'?this.mechYardImage:b.type==='nuclear-plant'?this.nuclearPlantImage:b.type==='windfarm'&&era===0?this.windfarmImage:undefined
     const dedicatedImage=dedicatedSource?.complete&&dedicatedSource.naturalWidth>0?dedicatedSource:undefined
-    if(b.type==='mech-yard')this.startLazyArt(this.mechYardImage,new URL(`../assets/${DEDICATED_BUILDING_ART['mech-yard']}`,import.meta.url).href)
-    if(b.type==='nuclear-plant')this.startLazyArt(this.nuclearPlantImage,new URL(`../assets/${DEDICATED_BUILDING_ART['nuclear-plant']}`,import.meta.url).href)
+    if(b.type==='mech-yard')this.startLazyArt(this.mechYardImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART['mech-yard']])
+    if(b.type==='nuclear-plant')this.startLazyArt(this.nuclearPlantImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART['nuclear-plant']])
     const damageType=b.type==='hq'||b.type==='house'||b.type==='barracks'||b.type==='stable'||b.type==='forge'||b.type==='range'||b.type==='tower'?b.type:undefined
     const damageImage=damageType?this.buildingDamageImages[damageType]:undefined,useMatchedDamage=Boolean(damageType&&damageImage&&era===0&&b.maxHp>0&&b.hp/b.maxHp<.58)
-    if(damageType&&damageImage&&useMatchedDamage)this.startLazyArt(damageImage,new URL(`../assets/${BUILDING_DAMAGE_ART[damageType]}`,import.meta.url).href)
-    if(era===4)this.startLazyArt(this.buildingAtlases[4],new URL('../assets/nanhai-building-atlas-nuclear-v1.webp',import.meta.url).href)
-    if(era>0&&era<4)this.startLazyArt(this.buildingAtlases[era],new URL(`../assets/nanhai-building-atlas-${(['','industrial','modern','renewable'] as const)[era]}-v1.webp`,import.meta.url).href)
-    if(b.type==='house'&&era>0&&era<4)this.startLazyArt(this.eraHouseImages[era-1],new URL(`../assets/${ERA_HOUSE_ART[era as 1|2|3]}`,import.meta.url).href)
+    if(damageType&&damageImage&&useMatchedDamage)this.startLazyArt(damageImage,ACTIVE_GAME_ART_URL_BY_FILE[BUILDING_DAMAGE_ART[damageType]])
+    if(era===4)this.startLazyArt(this.buildingAtlases[4],ACTIVE_GAME_ART_URL_BY_FILE['nanhai-building-atlas-nuclear-v1.webp'])
+    if(era>0&&era<4)this.startLazyArt(this.buildingAtlases[era],ACTIVE_GAME_ART_URL_BY_FILE[ERA_BUILDING_ATLAS_ART[era]])
+    if(b.type==='house'&&era>0&&era<4)this.startLazyArt(this.eraHouseImages[era-1],ACTIVE_GAME_ART_URL_BY_FILE[ERA_HOUSE_ART[era as 1|2|3]])
     const height=dedicatedImage?width*dedicatedImage.naturalHeight/dedicatedImage.naturalWidth:size
     const x=b.x-width/2,y=b.y-height*.88
     if(dedicatedImage){
@@ -693,13 +693,13 @@ export class Renderer {
     }
     if(b.type==='mine'||b.type==='quarry'){
       const resourceBuildingImage=b.type==='quarry'?this.quarryImage:this.mineImage
-      this.startLazyArt(resourceBuildingImage,new URL(`../assets/${DEDICATED_BUILDING_ART[b.type]}`,import.meta.url).href)
+      this.startLazyArt(resourceBuildingImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART[b.type]])
       if(resourceBuildingImage.complete&&resourceBuildingImage.naturalWidth){const size=130,x=b.x-size/2,y=b.y-size*.78;this.drawConstructionStage(b,x,y,size,size,()=>c.drawImage(resourceBuildingImage,x,y,size,size));this.teamBadge(x+size-9,y+15,b.team,12,true,FACTIONS[game.factions[b.team]].color);T(c,b.type==='mine'?'礦坑':'石礦',b.x,b.y+15,10,'#fff2d5',800);this.hpBar(b.x,b.y-size*.72,76,b.hp,b.maxHp,game.isAlly(b.team,team)?team:(team===0?1:0),team);if(game.selected.has(b.id)){c.strokeStyle='#ffe098';c.lineWidth=2;c.strokeRect(x-5,y-5,size+10,size+10)}return}
     }
-    if(b.type==='shelter')this.startLazyArt(this.shelterImage,new URL(`../assets/${DEDICATED_BUILDING_ART.shelter}`,import.meta.url).href)
+    if(b.type==='shelter')this.startLazyArt(this.shelterImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.shelter])
     if(b.type==='shelter'&&this.shelterImage.complete&&this.shelterImage.naturalWidth){const size=112,x=b.x-size/2,y=b.y-size*.78;this.drawConstructionStage(b,x,y,size,size,()=>c.drawImage(this.shelterImage,x,y,size,size));this.teamBadge(x+size-8,y+15,b.team,12,true,FACTIONS[game.factions[b.team]].color);T(c,'防空洞',b.x,b.y+14,10,'#fff2d5',800);this.hpBar(b.x,b.y-size*.68,68,b.hp,b.maxHp,game.isAlly(b.team,team)?team:(team===0?1:0),team);if(game.selected.has(b.id)){c.strokeStyle='#ffe098';c.lineWidth=2;c.strokeRect(x-5,y-5,size+10,size+10)}return}
-    if(b.type==='church')this.startLazyArt(this.churchImage,new URL(`../assets/${DEDICATED_BUILDING_ART.church}`,import.meta.url).href)
-    if(b.type==='windfarm'&&era===0)this.startLazyArt(this.windfarmImage,new URL(`../assets/${DEDICATED_BUILDING_ART.windfarm}`,import.meta.url).href)
+    if(b.type==='church')this.startLazyArt(this.churchImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.church])
+    if(b.type==='windfarm'&&era===0)this.startLazyArt(this.windfarmImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.windfarm])
     if(this.buildingSprite(b,game,team,era))return
     c.save();c.translate(b.x,b.y);c.scale(1.12,1.12);c.translate(-b.x,-b.y)
     if(b.progress<1){const stageHeight=r*2.6,visible=stageHeight*clamp(.12+b.progress*.88,0,1);c.beginPath();c.rect(b.x-r*1.2,b.y+r*1.3-visible,r*2.4,visible);c.clip()}
@@ -873,7 +873,7 @@ export class Renderer {
   }
   private unitSprite(u:UnitState,r:number,x:number,y:number,bob:number,attackLift:number,goal:{x:number;y:number}|null,domain:string,col:string,faction:Faction,era:number,heading:number,wading=false,pose:'idle'|'move'|'attack'|'hit'|'death'='idle',poseFrame=0):boolean{
     if(u.type==='priest'){
-      const image=this.priestImage,url=new URL(`../assets/${COMMON_DEDICATED_UNIT_ART.priest}`,import.meta.url).href
+      const image=this.priestImage,url=ACTIVE_GAME_ART_URL_BY_FILE[COMMON_DEDICATED_UNIT_ART.priest]
       this.startLazyArt(image,url,'high')
       if(image.complete&&image.naturalWidth>0){const c=this.ctx,width=r*2.45,height=width*image.naturalHeight/image.naturalWidth;c.save();c.globalAlpha=.24;c.fillStyle='#07161b';c.beginPath();c.ellipse(x,y+r*.46,r*1.12,r*.34,0,0,Math.PI*2);c.fill();c.restore();c.save();c.translate(x,y+bob-attackLift);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(image,-width/2,-height*.82,width,height);c.restore();return true}
     }
@@ -892,7 +892,7 @@ export class Renderer {
       c.restore();return true
     }
     if(u.type==='carrier'){
-      const image=this.carrierImage;this.startLazyArt(image,new URL(`../assets/${AIRCRAFT_CARRIER_ART}`,import.meta.url).href);if(!image.complete||image.naturalWidth===0)return this.unitSprite({...u,type:'warship'},r,x,y,bob,attackLift,goal,domain,col,faction,era,heading,wading,pose,poseFrame)
+      const image=this.carrierImage;this.startLazyArt(image,ACTIVE_GAME_ART_URL_BY_FILE[AIRCRAFT_CARRIER_ART]);if(!image.complete||image.naturalWidth===0)return this.unitSprite({...u,type:'warship'},r,x,y,bob,attackLift,goal,domain,col,faction,era,heading,wading,pose,poseFrame)
       const width=r*3.25,height=width*image.naturalHeight/image.naturalWidth,c=this.ctx
       c.save();c.globalAlpha=.23;c.fillStyle='#07161b';c.beginPath();c.ellipse(x,y+height*.18,width*.56,height*.5,0,0,Math.PI*2);c.fill();c.restore()
       c.save();c.translate(x,y+bob-attackLift);c.rotate(unitFacingRotation('sea',Math.cos(heading),Math.sin(heading),faction,era,u.type));c.drawImage(image,-width/2,-height/2,width,height)
@@ -909,7 +909,7 @@ export class Renderer {
       c.restore();return true
     }
     if(u.type==='b2'){
-      const image=this.b2Image;this.startLazyArt(image,new URL(`../assets/${COMMON_DEDICATED_UNIT_ART.b2}`,import.meta.url).href);if(!image.complete||image.naturalWidth===0)return this.unitSprite({...u,type:'bomber'},r,x,y,bob,attackLift,goal,domain,col,faction,era,heading,wading,pose,poseFrame)
+      const image=this.b2Image;this.startLazyArt(image,ACTIVE_GAME_ART_URL_BY_FILE[COMMON_DEDICATED_UNIT_ART.b2]);if(!image.complete||image.naturalWidth===0)return this.unitSprite({...u,type:'bomber'},r,x,y,bob,attackLift,goal,domain,col,faction,era,heading,wading,pose,poseFrame)
       const c=this.ctx,width=r*4.4,height=width,cellWidth=image.naturalWidth/4,cellHeight=image.naturalHeight/4
       c.save();c.globalAlpha=.22;c.fillStyle='#091419';c.beginPath();c.ellipse(x,y+r*.36,r*1.5,r*.42,0,0,Math.PI*2);c.fill();c.restore()
       const frame=Math.max(0,Math.min(3,poseFrame)),release=u.nuclearCountdown!==undefined&&10-u.nuclearCountdown<1,row=pose==='death'?3:pose==='hit'?2:pose==='attack'||release?1:0
@@ -923,9 +923,9 @@ export class Renderer {
       c.restore();return true
     }
     if(u.type==='giant-mech'){
-      const baseSource=this.giantMechImage;this.startLazyArt(baseSource,new URL(`../assets/${COMMON_DEDICATED_UNIT_ART['giant-mech']}`,import.meta.url).href,'high');if(!baseSource.complete||baseSource.naturalWidth===0)return this.unitSprite({...u,type:'cannon'},r,x,y,bob,attackLift,goal,domain,col,faction,era,heading,wading,pose,poseFrame)
+      const baseSource=this.giantMechImage;this.startLazyArt(baseSource,ACTIVE_GAME_ART_URL_BY_FILE[COMMON_DEDICATED_UNIT_ART['giant-mech']],'high');if(!baseSource.complete||baseSource.naturalWidth===0)return this.unitSprite({...u,type:'cannon'},r,x,y,bob,attackLift,goal,domain,col,faction,era,heading,wading,pose,poseFrame)
       const walkImage=this.giantMechWalkImage
-      if(pose==='move')this.startLazyArt(walkImage,new URL(`../assets/${GIANT_MECH_WALK_ART}`,import.meta.url).href,'high')
+      if(pose==='move')this.startLazyArt(walkImage,ACTIVE_GAME_ART_URL_BY_FILE[GIANT_MECH_WALK_ART],'high')
       const walking=pose==='move'&&walkImage.complete&&walkImage.naturalWidth>0
       if(!this.giantMechCleanImage||walking&&!this.giantMechWalkCleanImage)this.prepareGiantMechArtForRendering()
       // The walk atlas already has a transparent background. Color-key cleanup
@@ -1548,6 +1548,6 @@ export class Renderer {
       c.fillStyle=wash;c.fillRect(bounds.left,bounds.top,bounds.right-bounds.left,bounds.bottom-bounds.top);c.restore()
     }
   }
-  render(game:RTSGame|null,time:number,team:Team=0){const c=this.ctx;c.globalAlpha=1;c.globalCompositeOperation="source-over";c.filter="none";c.shadowBlur=0;c.shadowColor="transparent";c.setLineDash([]);if(game){if(this.motionGame!==game){this.unitMotion.clear();this.unitVisualHeading.clear();this.unitVisualTravelHeading.clear();this.lastGiantMechs.clear();this.giantMechDeaths.clear();this.lastB2Units.clear();this.b2Deaths.clear();this.lastUnits.clear();this.corpses.clear();this.lastBuildings.clear();this.buildingDeaths.clear();this.buildingHealth.clear();this.buildingHitAt.clear();this.nuclearBlastStarts.clear();this.motionGame=game;this.terrainEraTransition=null;this.terrainTargetEra=null}this.unitsById.clear();this.buildingsById.clear();this.nodesById.clear();for(const u of game.units)this.unitsById.set(u.id,u);for(const b of game.buildings)this.buildingsById.set(b.id,b);for(const n of game.nodes)this.nodesById.set(n.id,n);this.interpolateUnits(game,time);this.trackGiantMechDeaths(game,time);this.trackB2Deaths(game,time);this.trackCorpses(game,time);this.trackBuildingDeaths(game,time,team);if(time-this.healthSweepTime>5){const alive=new Set(game.units.map(u=>u.id));for(const id of this.unitHealth.keys())if(!alive.has(id)){this.unitHealth.delete(id);this.unitHitTime.delete(id);this.unitMotion.delete(id)}this.healthSweepTime=time}}c.setTransform(this.dpr,0,0,this.dpr,0,0);c.fillStyle='#0b1d26';c.fillRect(0,0,this.width,this.height);const nuclearShake=this.nuclearShockCamera(time/1000);c.setTransform(this.dpr*this.camera.zoom,0,0,this.dpr*this.camera.zoom,-this.camera.x*this.dpr*this.camera.zoom+nuclearShake.x*this.dpr,-this.camera.y*this.dpr*this.camera.zoom+nuclearShake.y*this.dpr);this.terrain(time,game?.mapId??'strait',game?.era??[]);this.christmasDressing(time,game?.mapId??'strait');if(game){this.territories(game,team);this.drawFalloutFields(game.nuclearShockZones,true);this.drawFalloutFields(game.falloutZones);this.resources(game,team);let buildingMemory=this.rememberedBuildings.get(team);if(!buildingMemory){buildingMemory=new Map();this.rememberedBuildings.set(team,buildingMemory)}for(const b of game.buildings){if(game.isVisible(team,b)){buildingMemory.set(b.id,{building:structuredClone(b),era:game.era[b.team]});this.building(b,game,team);this.buildingDamageFx(b,time/1000,game.era[b.team]);this.buildingHitFx(b,time/1000);this.constructionFx(b,time/1000)}else{const remembered=buildingMemory.get(b.id);if(remembered){this.building(remembered.building,game,team,remembered.era);this.buildingDamageFx(remembered.building,time/1000,remembered.era)}}}for(const [id,remembered] of buildingMemory){if(game.buildings.some(b=>b.id===id))continue;if(game.isVisible(team,remembered.building))buildingMemory.delete(id);else this.building(remembered.building,game,team,remembered.era)}for(const u of game.units){this.unit(u,game,time,team);this.meleeCue(u,game)}this.drawGiantMechDeaths(game,time,team);this.drawB2Deaths(game,time,team);this.drawCorpses(game,time,team);this.drawBuildingDeaths(time);this.fx(game,time/1000);this.fog(game,team);this.commandCues(time);this.hoverLabel(game,team);this.ghost(game,team);this.selection();this.mini(game,team)}else{this.miniEmpty()}}
+  render(game:RTSGame|null,time:number,team:Team=0){const c=this.ctx;c.globalAlpha=1;c.globalCompositeOperation="source-over";c.filter="none";c.shadowBlur=0;c.shadowColor="transparent";c.setLineDash([]);if(game){if(this.motionGame!==game){this.unitMotion.clear();this.unitVisualHeading.clear();this.unitVisualTravelHeading.clear();this.lastGiantMechs.clear();this.giantMechDeaths.clear();this.lastB2Units.clear();this.b2Deaths.clear();this.lastUnits.clear();this.corpses.clear();this.lastBuildings.clear();this.buildingDeaths.clear();this.buildingHealth.clear();this.buildingHitAt.clear();this.nuclearBlastStarts.clear();this.motionGame=game;this.terrainEraTransition=null;this.terrainTargetEra=null}this.unitsById.clear();this.buildingsById.clear();this.nodesById.clear();for(const u of game.units)this.unitsById.set(u.id,u);for(const b of game.buildings)this.buildingsById.set(b.id,b);for(const n of game.nodes)this.nodesById.set(n.id,n);this.interpolateUnits(game,time);this.trackGiantMechDeaths(game,time);this.trackB2Deaths(game,time);this.trackCorpses(game,time);this.trackBuildingDeaths(game,time,team);if(time-this.healthSweepTime>5){const alive=new Set(game.units.map(u=>u.id));for(const id of this.unitHealth.keys())if(!alive.has(id)){this.unitHealth.delete(id);this.unitHitTime.delete(id);this.unitMotion.delete(id)}this.healthSweepTime=time}}c.setTransform(this.dpr,0,0,this.dpr,0,0);c.fillStyle='#0b1d26';c.fillRect(0,0,this.width,this.height);const nuclearShake=this.nuclearShockCamera(time/1000);c.setTransform(this.dpr*this.camera.zoom,0,0,this.dpr*this.camera.zoom,-this.camera.x*this.dpr*this.camera.zoom+nuclearShake.x*this.dpr,-this.camera.y*this.dpr*this.camera.zoom+nuclearShake.y*this.dpr);this.terrain(time,game?.mapId??'strait',game?.era??[]);this.christmasDressing(time,game?.mapId??'strait');if(game){this.territories(game,team);this.drawFalloutFields(game.nuclearShockZones,true);this.drawFalloutFields(game.falloutZones);this.resources(game,team);let buildingMemory=this.rememberedBuildings.get(team);if(!buildingMemory){buildingMemory=new Map();this.rememberedBuildings.set(team,buildingMemory)}for(const b of game.buildings){if(game.isVisible(team,b)){buildingMemory.set(b.id,{building:structuredClone(b),era:game.era[b.team]});this.building(b,game,team);this.buildingDamageFx(b,time/1000,game.era[b.team]);this.buildingHitFx(b,time);this.constructionFx(b,time/1000)}else{const remembered=buildingMemory.get(b.id);if(remembered){this.building(remembered.building,game,team,remembered.era);this.buildingDamageFx(remembered.building,time/1000,remembered.era)}}}for(const [id,remembered] of buildingMemory){if(game.buildings.some(b=>b.id===id))continue;if(game.isVisible(team,remembered.building))buildingMemory.delete(id);else this.building(remembered.building,game,team,remembered.era)}for(const u of game.units){this.unit(u,game,time,team);this.meleeCue(u,game)}this.drawGiantMechDeaths(game,time,team);this.drawB2Deaths(game,time,team);this.drawCorpses(game,time,team);this.drawBuildingDeaths(time);this.fx(game,time/1000);this.fog(game,team);this.commandCues(time);this.hoverLabel(game,team);this.ghost(game,team);this.selection();this.mini(game,team)}else{this.miniEmpty()}}
   private miniEmpty(){const c=this.ctx;c.setTransform(this.dpr,0,0,this.dpr,0,0);T(c,'南海爭霸',this.width/2,this.height/2,55,'#f0ddb6')}
 }

@@ -4,7 +4,7 @@ Date: 2026-12-23
 
 ## Current TURN implementation candidate (2026-12-28; not validated)
 
-- V2 no longer reads `VITE_ICE_SERVERS`; it obtains TURN ICE servers from the signaling Worker before opening the signaling socket. The Worker credential request TTL is now six hours. The legacy prototype is STUN-only.
+- V2 no longer reads `VITE_ICE_SERVERS`; it obtains TURN ICE servers from the signaling Worker before opening the signaling socket. The Worker credential request TTL is now six hours. The removed legacy prototype was STUN-only and is not a published entry.
 - With `VITE_ICE_TRANSPORT_POLICY=relay`, missing, invalid, or timed-out Worker credentials now reject create/join before signaling. The network E2E has a separate relay-policy Vite server and a mocked HTTP 503 preflight case; neither that E2E nor the Worker test was run in this work session.
 - Public match result storage now keeps a seven-day durable receipt for `roomCode:roundId`: identical retries are idempotent, conflicting payloads are rejected, and the existing recent-history entry is not replaced. The Worker E2E includes a conflicting same-round case but has not been run.
 - 2026-12-28 read-only Cloudflare inspection found no Worker secrets; deployment history currently ends at 2026-12-18. A public GET to `/turn-credentials` with the approved Pages Origin returns HTTP 503 `TURN relay is not configured`. The local Worker candidate can vend short-lived credentials, but public TURN is not enabled and no relay-only pair has been verified.

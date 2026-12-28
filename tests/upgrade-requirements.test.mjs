@@ -7,9 +7,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { RTSGame, ERAS, ERA_COST, ERA_TIME, TECHNOLOGIES, RESEARCH_TIME, RESOURCE_NAMES, BUILDING_NAMES } from '../src/v2/sim.ts'
-import { formatEraRequirements, researchBlockerSummary } from '../src/v2/upgrade-requirements.ts'
+import { formatEraRequirements, nuclearUpgradeBlockerCopy, researchBlockerSummary } from '../src/v2/upgrade-requirements.ts'
 
 const wallets = (over = {}) => ({ food: 1000, wood: 1000, stone: 1000, metal: 1000, fuel: 1000, ...over })
+
+test('核能升級能源不足：說明採集燃料或建風力發電站的取得方式', () => {
+  const copy = nuclearUpgradeBlockerCopy('資源不足：能源還差 120。')
+  assert.match(copy, /工人採集燃料礦/)
+  assert.match(copy, /研發「再生能源」後建造風力發電站/)
+  assert.equal(nuclearUpgradeBlockerCopy('正在升級至航空時代，請等待完成。'), '正在升級至航空時代，請等待完成。')
+})
 const eraResources = (next, wallet) =>
   (Object.keys(RESOURCE_NAMES)).filter(r => ERA_COST[next][r] > 0)
     .map(r => ({ name: RESOURCE_NAMES[r], current: wallet[r], required: ERA_COST[next][r] }))
@@ -53,12 +60,12 @@ test('已達核能時代：下一級同樣只說已達最高時代，不列費�
   assert.ok(!text.includes('升至'))
 })
 
-test('研究佇列阻擋升級：列出研究名稱與約剩秒數，同時仍列資源行', () => {
+test('研究佇列不阻擋升級：顯示研究會並行，同時仍列資源行', () => {
   const text = formatEraRequirements(baseEra({
     researchQueue: { name: '補給網', remainingSeconds: 6.2 },
     resources: eraResources(1, wallets({ food: 100 })),
   }))
-  assert.match(text, /請等待「補給網」研究完成（約剩 7 秒）後再升級時代。/)
+  assert.match(text, /科技「補給網」會在時代升級期間繼續研究（約剩 7 秒）。/)
   assert.match(text, /食物　100 \/ 320　還差 220/)
   assert.match(text, /尚未符合升級條件/)
 })
@@ -69,7 +76,10 @@ test('升級進行中：沿用既有進度文案（遊戲內升級進度，非�
 })
 
 test('戰局已結束：阻擋原因具體，不只說條件不足', () => {
-  assert.match(formatEraRequirements(baseEra({ gameEnded: true })), /戰局已結束，不能升級時代。/)
+  const text = formatEraRequirements(baseEra({ gameEnded: true }))
+  assert.match(text, /戰局已結束，不能升級時代。/)
+  assert.match(text, /尚未符合升級條件/)
+  assert.ok(!text.includes('條件已齊，可以開始升級'))
 })
 
 test('研究多重阻擋：時代、設施、每項資源缺額全部列出，而非 sim 的第一項阻擋而已', () => {

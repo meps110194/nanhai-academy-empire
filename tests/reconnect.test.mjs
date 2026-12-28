@@ -4,6 +4,7 @@ import {
   RECONNECT_TIMEOUT_MS,
   classifyRoomError,
   createActionDedup,
+  createChatRateLimit,
   createSnapshotGuard,
   reconnectTimedOut
 } from '../src/v2/reconnect.ts'
@@ -12,6 +13,7 @@ test('23 項：連線錯誤依 code／訊息分類為房間已結束、重複加
   assert.equal(classifyRoomError('房間不存在或已結束', 'room-ended'), 'room-ended')
   assert.equal(classifyRoomError('房間不存在或房主已離開'), 'room-ended')
   assert.equal(classifyRoomError('房間逾時', 'room-ended'), 'room-ended')
+  assert.equal(classifyRoomError('房間已結束：已達兩小時上限。請建立新房間，本局不能接續。'), 'room-ended')
   assert.equal(classifyRoomError('此席位仍在連線中，請勿重複加入。', 'duplicate-seat'), 'duplicate')
   assert.equal(classifyRoomError('此席位仍在連線中，請勿重複加入。'), 'duplicate')
   assert.equal(classifyRoomError('權威伺服器連線逾時'), 'timed-out')
@@ -63,6 +65,16 @@ test('23 項：房主命令去重，拒絕空識別碼並重送回傳第一次�
   small.remember('p1', 'c', 0, { ok: true, message: 'c' })
   assert.equal(small.check('p1', 'a', 0), null, '超過上限時最舊的去重紀錄會被淘汰')
   assert.deepEqual(small.check('p1', 'c', 0), { ok: true, message: 'c' })
+})
+
+test('多人聊天依席位限速，回報可重試時間並支援視窗重置',()=>{
+  const limit=createChatRateLimit(2,2,1000,250)
+  assert.deepEqual(limit.consume('p1',1000),{allowed:true,retryAfterMs:0})
+  assert.deepEqual(limit.consume('p1',1100),{allowed:false,retryAfterMs:150})
+  assert.deepEqual(limit.consume('p1',1250),{allowed:true,retryAfterMs:0})
+  assert.deepEqual(limit.consume('p1',1300),{allowed:false,retryAfterMs:700},'message window cap should block after two accepted messages')
+  assert.deepEqual(limit.consume('p2',1300),{allowed:true,retryAfterMs:0},'another seat must have an independent limit')
+  assert.deepEqual(limit.consume('p1',2000),{allowed:true,retryAfterMs:0},'the fixed window should reopen at its boundary')
 })
 
 test('房主命令去重快照可 JSON 持久化還原並拒絕損毀資料',()=>{

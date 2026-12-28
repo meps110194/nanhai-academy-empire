@@ -52,7 +52,7 @@ async function instrument(page) {
 }
 try {
   await ready()
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] })
+  browser = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), headless: true, args: ['--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] })
   for (let i = 0; i < 2; i++) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
     contexts.push(context)

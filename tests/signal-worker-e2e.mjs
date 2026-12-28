@@ -62,7 +62,7 @@ async function connect(url) {
 const port = await freePort()
 const origin = `http://127.0.0.1:${port}`
 const persistTo = await mkdtemp(join(tmpdir(), 'nanhai-signal-worker-'))
-const child = spawn('wrangler', ['dev', '--config', 'server/signal-worker/wrangler.toml', '--persist-to', persistTo, '--ip', '127.0.0.1', '--port', String(port)], {
+const child = spawn('wrangler', ['dev', '--config', 'server/signal-worker/wrangler.toml', '--persist-to', persistTo, '--var', 'REPORT_REVIEW_TOKEN:test-report-review-token', '--ip', '127.0.0.1', '--port', String(port)], {
   cwd: new URL('..', import.meta.url),
   stdio: ['ignore', 'ignore', 'pipe']
 })
@@ -78,6 +78,13 @@ try {
     await new Promise(resolve => setTimeout(resolve, 100))
   }
   assert.ok(healthy, `Worker health check did not start: ${logs}`)
+
+  const reportsUnauthorized = await fetch(`${origin}/prejoin-reports`)
+  assert.equal(reportsUnauthorized.status, 401, 'pre-join reports must never be public')
+  const reportsWrongToken = await fetch(`${origin}/prejoin-reports`, { headers: { authorization: 'Bearer wrong-token' } })
+  assert.equal(reportsWrongToken.status, 401, 'report review must reject an invalid management token')
+  const reportsWrongMethod = await fetch(`${origin}/prejoin-reports`, { method: 'POST', headers: { authorization: 'Bearer test-report-review-token' } })
+  assert.equal(reportsWrongMethod.status, 405, 'report review is read-only')
 
   const turnOptions = await fetch(`${origin}/turn-credentials`, { method: 'OPTIONS', headers: { origin: 'http://localhost:5173' } })
   assert.equal(turnOptions.status, 204, 'the optional TURN route should support browser preflight')
@@ -168,7 +175,8 @@ try {
   late.send(JSON.stringify({ type: 'join', code }))
   assert.match((await lateError).message, /戰局已開始.*無法加入/)
   const host2 = await connect(origin.replace('http:', 'ws:') + '?shareCity=1'); sockets.push(host2)
-  const created2 = packet(host2, 'created'); host2.send(JSON.stringify({ type: 'create', capacity: 4 })); const { code: code2 } = await created2
+  const invalidTeamCapacity = packet(host2, 'error'); host2.send(JSON.stringify({ type: 'create', capacity: 2, mode: '2v2' })); assert.match((await invalidTeamCapacity).message, /隊伍模式與房間席位不符/)
+  const created2 = packet(host2, 'created'); host2.send(JSON.stringify({ type: 'create', capacity: 4, mode: '2v2' })); const { code: code2 } = await created2
   const publish2 = packet(host2, 'invite-status'); host2.send(JSON.stringify({ type: 'publish-invite', nickname: '房主二號' })); assert.equal((await publish2).published, true)
   const reconnect = await connect(origin.replace('http:', 'ws:')); sockets.push(reconnect)
   const reconnectJoin = packet(reconnect, 'joined'); reconnect.send(JSON.stringify({ type: 'join', code: code2, clientId: reconnectId, nickname: '第二玩家' })); const reconnectSeat = await reconnectJoin; assert.equal(reconnectSeat.peerId, 'p1'); assert.match(reconnectSeat.seatToken, /^[0-9a-f-]{36}$/i)
@@ -178,18 +186,40 @@ try {
   assert.equal((await reconnectLeft).peerId, 'p1')
   const returning = await connect(origin.replace('http:', 'ws:') + '?shareCity=1'); sockets.push(returning)
   const returningJoin = packet(returning, 'joined'); returning.send(JSON.stringify({ type: 'join', code: code2, clientId: reconnectId, seatToken: reconnectSeat.seatToken, shareCity: true, nickname: '冒名重連' })); const returningSeat = await returningJoin; assert.equal(returningSeat.peerId, 'p1', 'a room-issued seat token must reclaim the same seat after launch'); assert.equal(returningSeat.nickname, '第二玩家', 'a reconnect must restore the Worker-bound nickname'); assert.equal(returningSeat.publicMatch, true, 'a reconnecting guest must learn that its Worker-registered seat may attest the public match')
-  const recordResult = await attestMatch(host2, returning, { map: 'isles', players: ['房主二號', '第二玩家', '玩家 3', '玩家 4'], winnerTeam: 0, alliances: [0, 1, 2, 3], draw: false, durationSeconds: 95, roundId: 0 }, code2); assert.ok(recordResult.every(result => result.ok), 'host and guest must attest the same first result')
-  const secondRoundResult = await attestMatch(host2, returning, { map: 'isles', players: ['房主二號', '第二玩家', '玩家 3', '玩家 4'], winnerTeam: 1, alliances: [0, 1, 2, 3], draw: false, durationSeconds: 42, roundId: 1 }, code2); assert.ok(secondRoundResult.every(result => result.ok), 'a rematch must be recorded after both seats attest')
-  const duplicateRoundResult = packet(host2, 'match-recorded'); host2.send(JSON.stringify({ type: 'record-match', result: { map: 'isles', players: ['房主二號', '第二玩家', '玩家 3', '玩家 4'], winnerTeam: 1, alliances: [0, 1, 2, 3], draw: false, durationSeconds: 42, roundId: 1 } })); assert.equal((await duplicateRoundResult).ok, true, 'retries of the same round should be idempotent')
-  const overwrittenRoundResult = packet(host2, 'match-recorded'); host2.send(JSON.stringify({ type: 'record-match', result: { map: 'isles', players: ['房主二號', '第二玩家', '玩家 3', '玩家 4'], winnerTeam: 0, alliances: [0, 1, 2, 3], draw: false, durationSeconds: 999, roundId: 1 } })); assert.equal((await overwrittenRoundResult).ok, false, 'a different result with the same roundId must be rejected')
-  const impersonatedNicknameResult = packet(host2, 'match-recorded'); host2.send(JSON.stringify({ type: 'record-match', result: { map: 'isles', players: ['房主二號', '冒名第三人', '玩家 3', '玩家 4'], winnerTeam: 0, alliances: [0, 1, 2, 3], draw: false, durationSeconds: 42, roundId: 3 } })); assert.equal((await impersonatedNicknameResult).ok, false, 'the host must not replace a Worker-registered guest nickname')
-  const disguisedSeatResult = packet(host2, 'match-recorded'); host2.send(JSON.stringify({ type: 'record-match', result: { map: 'isles', players: ['房主二號', 'AI（席位 2）', '玩家 3', '玩家 4'], winnerTeam: 0, alliances: [0, 1, 2, 3], draw: false, durationSeconds: 42, roundId: 4 } })); assert.equal((await disguisedSeatResult).ok, false, 'a registered human seat must not be hidden as an AI placeholder')
-  const disputedHostResult = { map: 'isles', players: ['房主二號', '第二玩家', '玩家 3', '玩家 4'], winnerTeam: 0, alliances: [0, 1, 2, 3], draw: false, durationSeconds: 42, roundId: 6 }
+  for (const invalidRoundId of [undefined, -1, 1.5, 1_000_001]) {
+    const invalidRoundPacket = packet(host2, 'match-recorded')
+    const invalidResult = { map: 'isles', players: ['房主二號', '第二玩家', '玩家 3', '玩家 4'], winnerTeam: 0, alliances: [0, 1, 1, 0], draw: false, durationSeconds: 95, roundId: invalidRoundId }
+    host2.send(JSON.stringify({ type: 'record-match', result: invalidResult }))
+    const invalidResponse = await invalidRoundPacket
+    assert.equal(invalidResponse.ok, false, `invalid roundId ${invalidRoundId} must not default to or create round zero`)
+    assert.match(invalidResponse.message, /回合識別無效/)
+  }
+  for (const [label, outcome] of [
+    ['invalid alliance seat', { draw: false, winnerTeam: 0, alliances: [0, 1, 2, 8], durationSeconds: 95 }],
+    ['missing winner', { draw: false, winnerTeam: null, alliances: [0, 1, 1, 0], durationSeconds: 95 }],
+    ['draw with a winner', { draw: true, winnerTeam: 0, alliances: [0, 1, 1, 0], durationSeconds: 95 }],
+    ['negative duration', { draw: false, winnerTeam: 0, alliances: [0, 1, 1, 0], durationSeconds: -1 }],
+    ['alliance topology mismatch', { draw: false, winnerTeam: 0, alliances: [0, 1, 2, 3], durationSeconds: 95 }]
+  ]) {
+    const invalidOutcomePacket = packet(host2, 'match-recorded')
+    host2.send(JSON.stringify({ type: 'record-match', result: { map: 'isles', players: ['房主二號', '第二玩家', '玩家 3', '玩家 4'], roundId: 7, ...outcome } }))
+    const invalidOutcomeResponse = await invalidOutcomePacket
+    assert.equal(invalidOutcomeResponse.ok, false, `${label} must not be accepted as a public result`)
+  }
+  const invalidOutcomeHistory = await (await fetch(`${origin}/matches`, { headers: { origin: 'http://localhost:5173' } })).json()
+  assert.equal(invalidOutcomeHistory.matches.some(match => match.id === `${code2}:7`), false, 'rejected outcome payloads must not create a public record')
+  const recordResult = await attestMatch(host2, returning, { map: 'isles', players: ['房主二號', '第二玩家', '玩家 3', '玩家 4'], winnerTeam: 0, alliances: [0, 1, 1, 0], draw: false, durationSeconds: 95, roundId: 0 }, code2); assert.ok(recordResult.every(result => result.ok), 'host and guest must attest the same first result')
+  const secondRoundResult = await attestMatch(host2, returning, { map: 'isles', players: ['房主二號', '第二玩家', '玩家 3', '玩家 4'], winnerTeam: 1, alliances: [0, 1, 1, 0], draw: false, durationSeconds: 42, roundId: 1 }, code2); assert.ok(secondRoundResult.every(result => result.ok), 'a rematch must be recorded after both seats attest')
+  const duplicateRoundResult = packet(host2, 'match-recorded'); host2.send(JSON.stringify({ type: 'record-match', result: { map: 'isles', players: ['房主二號', '第二玩家', '玩家 3', '玩家 4'], winnerTeam: 1, alliances: [0, 1, 1, 0], draw: false, durationSeconds: 42, roundId: 1 } })); assert.equal((await duplicateRoundResult).ok, true, 'retries of the same round should be idempotent')
+  const overwrittenRoundResult = packet(host2, 'match-recorded'); host2.send(JSON.stringify({ type: 'record-match', result: { map: 'isles', players: ['房主二號', '第二玩家', '玩家 3', '玩家 4'], winnerTeam: 0, alliances: [0, 1, 1, 0], draw: false, durationSeconds: 999, roundId: 1 } })); assert.equal((await overwrittenRoundResult).ok, false, 'a different result with the same roundId must be rejected')
+  const impersonatedNicknameResult = packet(host2, 'match-recorded'); host2.send(JSON.stringify({ type: 'record-match', result: { map: 'isles', players: ['房主二號', '冒名第三人', '玩家 3', '玩家 4'], winnerTeam: 0, alliances: [0, 1, 1, 0], draw: false, durationSeconds: 42, roundId: 3 } })); assert.equal((await impersonatedNicknameResult).ok, false, 'the host must not replace a Worker-registered guest nickname')
+  const disguisedSeatResult = packet(host2, 'match-recorded'); host2.send(JSON.stringify({ type: 'record-match', result: { map: 'isles', players: ['房主二號', 'AI（席位 2）', '玩家 3', '玩家 4'], winnerTeam: 0, alliances: [0, 1, 1, 0], draw: false, durationSeconds: 42, roundId: 4 } })); assert.equal((await disguisedSeatResult).ok, false, 'a registered human seat must not be hidden as an AI placeholder')
+  const disputedHostResult = { map: 'isles', players: ['房主二號', '第二玩家', '玩家 3', '玩家 4'], winnerTeam: 0, alliances: [0, 1, 1, 0], draw: false, durationSeconds: 42, roundId: 6 }
   const disputedGuestResult = { ...disputedHostResult, winnerTeam: 1 }
   assert.equal((await rejectDisagreement(host2, returning, disputedHostResult, disputedGuestResult)).ok, false, 'different seat attestations must reject the disputed result')
   // 24 項：任一參賽者匿名，整場都不加入公開戰績。
-  const anonymousResult = packet(host2, 'match-recorded'); host2.send(JSON.stringify({ type: 'record-match', result: { map: 'isles', players: ['房主二號', '匿名玩家', '玩家 3', '玩家 4'], winnerTeam: 1, alliances: [0, 1, 2, 3], draw: false, durationSeconds: 42, roundId: 2 } })); assert.equal((await anonymousResult).ok, false, 'a match with an anonymous player must not enter the public history')
-  const forgedHostNickname = await attestMatch(host2, returning, { map: 'isles', players: ['冒名房主', '第二玩家', '玩家 3', '玩家 4'], winnerTeam: 0, alliances: [0, 1, 2, 3], draw: false, durationSeconds: 42, roundId: 5 }, code2); assert.ok(forgedHostNickname.every(result => result.ok), 'the host name must be replaced by the Worker-registered public invite name')
+  const anonymousResult = packet(host2, 'match-recorded'); host2.send(JSON.stringify({ type: 'record-match', result: { map: 'isles', players: ['房主二號', '匿名玩家', '玩家 3', '玩家 4'], winnerTeam: 1, alliances: [0, 1, 1, 0], draw: false, durationSeconds: 42, roundId: 2 } })); assert.equal((await anonymousResult).ok, false, 'a match with an anonymous player must not enter the public history')
+  const forgedHostNickname = await attestMatch(host2, returning, { map: 'isles', players: ['冒名房主', '第二玩家', '玩家 3', '玩家 4'], winnerTeam: 0, alliances: [0, 1, 1, 0], draw: false, durationSeconds: 42, roundId: 5 }, code2); assert.ok(forgedHostNickname.every(result => result.ok), 'the host name must be replaced by the Worker-registered public invite name')
   const historyResponse = await fetch(`${origin}/matches`, { headers: { origin: 'http://localhost:5173' } })
   assert.equal(historyResponse.status, 200)
   const history = (await historyResponse.json()).matches
@@ -199,10 +229,9 @@ try {
   assert.equal(history.slice(0, 2).filter(match => match.players.some(player => player.name === '房主二號')).length, 2, 'same-room rounds should have distinct entries and a duplicate roundId must not replace its prior record')
   const hostNicknameBoundMatch = history.find(match => match.id === `${code2}:5`)
   assert.equal(hostNicknameBoundMatch?.players[0]?.name, '房主二號', 'the host cannot replace its registered public invite name in the result')
-  assert.equal(recordedMatch.winner, '第二玩家', 'the newest valid guest round should retain its recorded winner')
+  assert.equal(recordedMatch.winner, '第二玩家、AI（席位 3）', 'a 2v2 result should preserve the room-registered winning alliance')
   assert.equal(recordedMatch.map, '群島')
-  assert.equal(recordedMatch.winner, '第二玩家')
-  assert.deepEqual(recordedMatch.defeated, ['房主二號', 'AI（席位 3）', 'AI（席位 4）'])
+  assert.deepEqual(recordedMatch.defeated, ['房主二號', 'AI（席位 4）'])
   assert.ok(!history.some(match => match.players.some(player => player.name === '匿名玩家')), '24 項：被拒絕的匿名戰績不得出現在公開紀錄')
   assert.ok(recordedMatch.players[0].city === null || (typeof recordedMatch.players[0].city.city === 'string' && typeof recordedMatch.players[0].city.country === 'string'), 'opt-in location may only contain the approximate country and city')
 
@@ -242,7 +271,7 @@ try {
   const created5 = packet(host5, 'created'); host5.send(JSON.stringify({ type: 'create', capacity: 2 })); const { code: code5 } = await created5
   const started5 = packet(host5, 'pre-join-chat-started')
   const visitor5 = await connect(origin.replace('http:', 'ws:')); sockets.push(visitor5)
-  const opened5 = packet(visitor5, 'pre-join-chat-opened'); visitor5.send(JSON.stringify({ type: 'pre-join-chat', code: code5, nickname: '洽談訪客' })); const opened5msg = await opened5
+  const opened5 = packet(visitor5, 'pre-join-chat-opened'); visitor5.send(JSON.stringify({ type: 'pre-join-chat', code: code5, nickname: '洽談訪客', clientId: 'worker-prejoin-open-client-0001' })); const opened5msg = await opened5
   assert.match(opened5msg.visitorId, /^v[1-9][0-9]*$/)
   const started5msg = await started5
   assert.equal(started5msg.visitorId, opened5msg.visitorId)
@@ -250,6 +279,19 @@ try {
   const toHost5 = packet(host5, 'pre-join-chat'); visitor5.send(JSON.stringify({ type: 'pre-join-chat', text: '你好，請問要開戰嗎？', messageId: 'w-1' })); const delivered5 = await toHost5
   assert.equal(delivered5.text, '你好，請問要開戰嗎？')
   assert.equal(delivered5.messageId, 'w-1')
+  const visitorReport5 = packet(visitor5, 'pre-join-chat-report-received'); visitor5.send(JSON.stringify({ type: 'pre-join-chat-report', visitorId: opened5msg.visitorId, category: 'spam' })); assert.match((await visitorReport5).message, /檢舉已送達/)
+  const hostReport5 = packet(host5, 'pre-join-chat-report-received'); host5.send(JSON.stringify({ type: 'pre-join-chat-report', visitorId: opened5msg.visitorId, category: 'harassment' })); assert.match((await hostReport5).message, /檢舉已送達/)
+  const reportsResponse = await fetch(`${origin}/prejoin-reports?limit=10`, { headers: { authorization: 'Bearer test-report-review-token' } })
+  assert.equal(reportsResponse.status, 200, 'a valid management token should read persisted reports')
+  const reportRecords = (await reportsResponse.json()).reports.filter(report => report.code === code5)
+  assert.deepEqual(reportRecords.map(report => report.category).sort(), ['harassment', 'spam'], 'both visitor and host reports should persist with normalized categories')
+  assert.ok(reportRecords.every(report => report.reportId && report.visitorId === opened5msg.visitorId && ['host', 'visitor'].includes(report.reporterRole) && Number.isFinite(report.createdAt)), 'stored reports should include review metadata')
+  assert.ok(reportRecords.every(report => !('text' in report) && !('message' in report) && !('ip' in report) && !('sourceAddress' in report)), 'report records must exclude chat content and raw network addresses')
+  const visitorRateLimited5 = packet(visitor5, 'pre-join-chat-rate-limited')
+  visitor5.send(JSON.stringify({ type: 'pre-join-chat', text: '補充訊息', messageId: 'w-1-fast' }))
+  const visitorRateLimited5msg = await visitorRateLimited5
+  assert.match(visitorRateLimited5msg.message, /送得太快/)
+  assert.ok(visitorRateLimited5msg.retryAfterMs > 0, 'pre-join chat throttling should report a retry delay')
   const toVisitor5 = packet(visitor5, 'pre-join-chat'); host5.send(JSON.stringify({ type: 'pre-join-chat', visitorId: opened5msg.visitorId, nickname: '房主五號', text: '歡迎，接受後就加入吧。', messageId: 'w-2' })); const replied5 = await toVisitor5
   assert.equal(replied5.fromHost, true)
   assert.equal(replied5.text, '歡迎，接受後就加入吧。')
@@ -259,6 +301,23 @@ try {
   const second5 = await connect(origin.replace('http:', 'ws:')); sockets.push(second5)
   const busy5 = packet(second5, 'error'); second5.send(JSON.stringify({ type: 'pre-join-chat', code: code5, nickname: '第二訪客' })); assert.match((await busy5).message, /房主正在與另一位玩家洽談/)
   const ended5 = packet(visitor5, 'pre-join-chat-ended'); host5.send(JSON.stringify({ type: 'pre-join-chat-end', visitorId: opened5msg.visitorId, message: '房主已結束洽談。' })); assert.match((await ended5).message, /房主已結束洽談/)
+  for (const [label, expectedAllowed] of [['第二次', true], ['第三次', true], ['第四次', false]]) {
+    const repeatVisitor = await connect(origin.replace('http:', 'ws:')); sockets.push(repeatVisitor)
+    if (expectedAllowed) {
+      const repeatOpened = packet(repeatVisitor, 'pre-join-chat-opened')
+      repeatVisitor.send(JSON.stringify({ type: 'pre-join-chat', code: code5, nickname: '重複洽談訪客', clientId: 'worker-prejoin-open-client-0001' }))
+      await repeatOpened
+      const repeatLeft = packet(host5, 'pre-join-chat-left')
+      repeatVisitor.close()
+      await repeatLeft
+    } else {
+      const openLimited = packet(repeatVisitor, 'pre-join-chat-rate-limited')
+      repeatVisitor.send(JSON.stringify({ type: 'pre-join-chat', code: code5, nickname: '重複洽談訪客', clientId: 'worker-prejoin-open-client-0001' }))
+      const limited = await openLimited
+      assert.match(limited.message, /多次開啟/)
+      assert.ok(limited.retryAfterMs > 0, `${label}洽談應提供可再試時間`)
+    }
+  }
 
   const host3 = await connect(origin.replace('http:', 'ws:')); sockets.push(host3)
   const created3 = packet(host3, 'created'); host3.send(JSON.stringify({ type: 'create', capacity: 4 })); const { code: code3 } = await created3
@@ -275,7 +334,47 @@ try {
   const otherLeft = packet(host3, 'peer-left'); otherGuest.close(); await otherLeft
   const otherReturn = await connect(origin.replace('http:', 'ws:')); sockets.push(otherReturn)
   const restoredOther = packet(otherReturn, 'joined'); otherReturn.send(JSON.stringify({ type: 'join', code: code3, clientId: 'worker-other-client-0001', seatToken: otherSeat.seatToken })); assert.equal((await restoredOther).peerId, 'p2', 'join lock must keep valid seats reconnectable')
-  console.log('CLOUDFLARE SIGNAL WORKER E2E PASS：RTC 訊號、公開邀請清單與開戰下架、南海風雲錄、離席重連與踢人封鎖')
+
+  // P2P host handoff: promote only the announced, recently synchronized seat and route new RTC offers through it.
+  const host6 = await connect(origin.replace('http:', 'ws:')); sockets.push(host6)
+  const created6 = packet(host6, 'created'); host6.send(JSON.stringify({ type: 'create', capacity: 4 })); const { code: code6 } = await created6
+  const guest6a = await connect(origin.replace('http:', 'ws:')); sockets.push(guest6a)
+  const guest6b = await connect(origin.replace('http:', 'ws:')); sockets.push(guest6b)
+  const joined6a = packet(guest6a, 'joined'); guest6a.send(JSON.stringify({ type: 'join', code: code6 })); assert.equal((await joined6a).peerId, 'p1')
+  const joined6b = packet(guest6b, 'joined'); guest6b.send(JSON.stringify({ type: 'join', code: code6 })); assert.equal((await joined6b).peerId, 'p2')
+  host6.send(JSON.stringify({ type: 'lock-room' }))
+  host6.send(JSON.stringify({ type: 'handoff-position', roundId: 2, tick: 500, leaderEpoch: 0, successorPeerId: 'p1', hash: 'a'.repeat(64) }))
+  guest6b.send(JSON.stringify({ type: 'handoff-ready', roundId: 2, tick: 500, leaderEpoch: 0, hash: 'b'.repeat(64) }))
+  guest6a.send(JSON.stringify({ type: 'handoff-ready', roundId: 2, tick: 500, leaderEpoch: 0, hash: 'c'.repeat(64) }))
+  guest6a.send(JSON.stringify({ type: 'handoff-ready', roundId: 2, tick: 500, leaderEpoch: 0, hash: 'a'.repeat(64) }))
+  const promoted6 = packet(guest6a, 'host-promoted')
+  const changed6 = packet(guest6b, 'host-changed')
+  host6.close()
+  assert.equal((await promoted6).leaderEpoch, 1)
+  assert.equal((await changed6).peerId, 'p1')
+  const offer6 = packet(guest6b, 'offer'); guest6a.send(JSON.stringify({ type: 'offer', peerId: 'p2', data: { type: 'offer', sdp: 'replacement' } }))
+  assert.equal((await offer6).peerId, 'p2', 'the promoted seat must signal replacement RTC links')
+  const answer6 = packet(guest6a, 'answer'); guest6b.send(JSON.stringify({ type: 'answer', peerId: 'p2', data: { type: 'answer', sdp: 'replacement-answer' } }))
+  assert.equal((await answer6).peerId, 'p2', 'replacement RTC answers must route back to the promoted host')
+  const host7 = await connect(origin.replace('http:', 'ws:')); sockets.push(host7)
+  const created7 = packet(host7, 'created'); host7.send(JSON.stringify({ type: 'create', capacity: 2 })); const { code: code7 } = await created7
+  const guest7 = await connect(origin.replace('http:', 'ws:')); sockets.push(guest7)
+  const joined7 = packet(guest7, 'joined'); guest7.send(JSON.stringify({ type: 'join', code: code7 })); assert.equal((await joined7).peerId, 'p1')
+  host7.send(JSON.stringify({ type: 'lock-room' }))
+  host7.send(JSON.stringify({ type: 'handoff-position', roundId: 0, tick: 20, leaderEpoch: 0, successorPeerId: 'p1', hash: 'd'.repeat(64) }))
+  guest7.send(JSON.stringify({ type: 'handoff-ready', roundId: 0, tick: 20, leaderEpoch: 0, hash: 'f'.repeat(64) }))
+  const ended7 = packet(guest7, 'room-ended'); host7.close()
+  assert.match((await ended7).message, /沒有可用的完整接手快照/, 'a ready tick with a different checkpoint hash must not authorize promotion')
+  const host8 = await connect(origin.replace('http:', 'ws:')); sockets.push(host8)
+  const created8 = packet(host8, 'created'); host8.send(JSON.stringify({ type: 'create', capacity: 2 })); const { code: code8 } = await created8
+  const guest8 = await connect(origin.replace('http:', 'ws:')); sockets.push(guest8)
+  const joined8 = packet(guest8, 'joined'); guest8.send(JSON.stringify({ type: 'join', code: code8 })); assert.equal((await joined8).peerId, 'p1')
+  host8.send(JSON.stringify({ type: 'lock-room' }))
+  host8.send(JSON.stringify({ type: 'handoff-position', roundId: 0, tick: 20, leaderEpoch: 0, successorPeerId: 'p1', hash: 'e'.repeat(64) }))
+  guest8.send(JSON.stringify({ type: 'handoff-ready', roundId: 0, tick: 20, leaderEpoch: 0, hash: 'c'.repeat(64) }))
+  const explicitlyEnded8 = packet(guest8, 'room-ended'); host8.send(JSON.stringify({ type: 'end-room' }))
+  assert.match((await explicitlyEnded8).message, /房主已結束房間/)
+  console.log('CLOUDFLARE SIGNAL WORKER E2E PASS：RTC 訊號、房主接手、公開邀請清單與戰績、離席重連與踢人封鎖')
 } catch (error) {
   console.error(logs)
   throw error

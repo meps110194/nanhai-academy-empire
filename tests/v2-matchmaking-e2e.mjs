@@ -34,7 +34,7 @@ try {
   await waitForServer(`http://${host}:${signalPort}/health`)
   await waitForServer(`http://${host}:${appPort}/`)
   browser = await chromium.launch({
-    executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}),
     headless: true,
     args: ['--no-sandbox']
   })

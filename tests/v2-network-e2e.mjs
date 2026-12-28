@@ -65,7 +65,7 @@ const contexts = []
 try {
   await Promise.all([waitForUrl(signalHealthUrl), waitForUrl('http://127.0.0.1:' + webPort + '/'), waitForUrl('http://127.0.0.1:' + relayWebPort + '/')])
   browser = await chromium.launch({
-    executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}),
     headless: true,
     args: ['--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows']
   })
@@ -89,7 +89,7 @@ try {
           missingTurnCredentials: collectError(() => resolveRtcConfiguration('[{"urls":"turn:turn.example.test:3478"}]'))
         }
       }
-      const state = { ready: [], joined: [], left: [], messages: [], statuses: [], disconnects: 0 }
+      const state = { ready: [], joined: [], left: [], messages: [], statuses: [], disconnects: 0, promoted: null }
       const network = new V2Multiplayer()
       network.onReady = peerId => state.ready.push(peerId)
       network.onPeerJoined = (peerId, team) => state.joined.push({ peerId, team })
@@ -97,6 +97,7 @@ try {
       network.onPacket = (packet, peerId) => state.messages.push({ packet, peerId })
       network.onStatus = message => state.statuses.push(message)
       network.onDisconnect = () => state.disconnects++
+      network.onHostPromoted = handoff => { state.promoted = handoff; return true }
       window.__v2State = state
       window.__v2Network = network
     }, i === 0)
@@ -110,6 +111,23 @@ try {
   assert.match(iceChecks.malformed, /JSON 陣列/)
   assert.match(iceChecks.relayWithoutTurn, /relay-only 需要 TURN/)
   assert.match(iceChecks.missingTurnCredentials, /username 與 credential/)
+
+  const timeoutRelayDiagnostic = await pages[0].evaluate(async () => {
+    const { V2Multiplayer } = await import('/src/v2/network.ts')
+    const network = new V2Multiplayer()
+    const statuses = []
+    let connectionState = null
+    network.turnRelayNotice = 'TURN 中繼未設定；此網路可能需要 TURN 才能連線。'
+    network.onStatus = message => statuses.push(message)
+    network.onConnectionState = state => { connectionState = state }
+    network.closePeer = () => {}
+    network.peers.set('p7', { closing: false, restartTimer: null, restartAttempts: 2 })
+    await network.restartPeer('p7', network.peers.get('p7'))
+    return { statuses, connectionState }
+  })
+  assert.equal(timeoutRelayDiagnostic.statuses.length, 1, 'peer retry exhaustion should report one network diagnosis')
+  assert.match(timeoutRelayDiagnostic.connectionState?.message ?? '', /TURN 中繼未設定/, 'the visible connection-state path should carry the TURN diagnosis after peer retries are exhausted')
+  assert.equal(timeoutRelayDiagnostic.connectionState?.message, timeoutRelayDiagnostic.statuses[0], 'home status and in-match connection gate should receive the same timeout diagnosis')
 
   const relayContext = await browser.newContext()
   contexts.push(relayContext)
@@ -164,6 +182,37 @@ try {
   await host.evaluate(() => window.__v2Network.send({ type: 'after-signal-close' }, 'p1'))
   await waitFor(pages[1], () => window.__v2State.messages.some(item => item.packet.type === 'after-signal-close'), 'RTCDataChannel stopped carrying gameplay after signaling disconnected')
   assert.equal(await host.evaluate(() => window.__v2State.left.length), 0, 'a signaling peer-left event must not close a still-live RTCDataChannel')
+
+  // Verify the signaling service can elect the one guest that acknowledges
+  // the checkpoint message, then rebuild the star from the new host.
+  await host.evaluate(() => window.__v2Network.lockRoom())
+  const malformedPromotions=await pages[2].evaluate(async()=>{const {V2Multiplayer}=await import('/src/v2/network.ts');async function run(packet){const probe=new V2Multiplayer(),statuses=[];probe.role='guest';probe.team=2;probe.socket={readyState:WebSocket.OPEN,close(){}};probe.onStatus=message=>statuses.push(message);let restored=false;probe.onHostPromoted=()=>{restored=true;return true};await probe.handleSignal(JSON.stringify(packet),()=>{},()=>{});return{role:probe.role,statuses,restored}}return{duplicateGuests:await run({type:'host-promoted',peerId:'p2',team:2,leaderEpoch:1,roundId:0,tick:100,guests:['p3','p3']}),wrongSeat:await run({type:'host-promoted',peerId:'p1',team:1,leaderEpoch:1,roundId:0,tick:100,guests:['p3']})}})
+  for(const rejected of [malformedPromotions.duplicateGuests,malformedPromotions.wrongSeat]){assert.equal(rejected.role,null,'a malformed promotion must terminate safely rather than leave client and server in different roles');assert.equal(rejected.restored,false,'an invalid promotion must not invoke the restore callback')}
+  assert.match(malformedPromotions.duplicateGuests.statuses.join(' '),/名單格式錯誤.*安全中止/,'a malformed guest roster should explain why the handoff was rejected')
+  assert.match(malformedPromotions.wrongSeat.statuses.join(' '),/訊息格式錯誤.*安全中止/,'a promotion for another seat should explain why the handoff was rejected')
+  assert.equal(await host.evaluate(() => window.__v2Network.announceHandoffPosition(0,100,0,'p2','0123abcd')),true)
+  await host.evaluate(() => window.__v2Network.send({type:'handoff-checkpoint-probe',tick:100},'p2'))
+  await waitFor(pages[2],() => window.__v2State.messages.some(item=>item.packet.type==='handoff-checkpoint-probe'),'handoff checkpoint message did not reach its selected candidate')
+  assert.equal(await pages[2].evaluate(() => window.__v2Network.confirmHandoffReady(0,100,0,'0123abcd')),true)
+  await new Promise(resolve => setTimeout(resolve,100))
+  await host.evaluate(() => window.__v2Network.socket.close())
+  await waitFor(pages[2],() => window.__v2Network.role==='host'&&window.__v2Network.team===2&&window.__v2State.promoted?.tick===100,'eligible guest was not promoted after the host signaling connection closed')
+  await waitFor(pages[3],() => window.__v2Network.role==='guest'&&window.__v2Network.peers.has('p2')&&window.__v2Network.connectedCount===1,'remaining guest did not reconnect to the promoted host')
+  assert.equal(await pages[2].evaluate(() => window.__v2Network.peers.has('p0')),false,'promoted host retained its former host peer connection')
+  assert.equal(await pages[3].evaluate(() => window.__v2Network.peers.has('p0')),false,'remaining guest retained its former host peer connection')
+  await pages[3].evaluate(() => window.__v2Network.socket.onmessage({data:JSON.stringify({type:'host-changed',peerId:'p2',leaderEpoch:1})}))
+  assert.equal(await pages[3].evaluate(() => window.__v2Network.peers.has('p2')),true,'a delayed host-changed event closed the already connected promoted host')
+  assert.equal(await pages[3].evaluate(() => window.__v2Network.connectedCount),1,'a delayed host-changed event dropped the live promoted-host channel')
+  await pages[3].evaluate(() => window.__v2Network.send({type:'after-host-promotion'}))
+  await waitFor(pages[2],() => window.__v2State.messages.some(item=>item.packet.type==='after-host-promotion'),'guest command did not reach the promoted host')
+  await pages[3].evaluate(() => window.__v2Network.socket.onmessage({data:JSON.stringify({type:'host-changed',peerId:'p1',leaderEpoch:2})}))
+  assert.equal(await pages[3].evaluate(() => window.__v2Network.peers.has('p2')),false,'a second host change did not close the previous promoted host peer')
+  await pages[3].evaluate(async () => {
+    window.__v2Network.onHostPromoted = () => false
+    await window.__v2Network.handleSignal(JSON.stringify({type:'host-promoted',peerId:'p3',team:3,leaderEpoch:2,roundId:0,tick:100,guests:['p2']}),()=>{},()=>{})
+  })
+  assert.equal(await pages[3].evaluate(() => window.__v2Network.role),null,'a guest that rejects checkpoint restoration must not remain a half-promoted host')
+  assert.equal(await pages[2].evaluate(() => window.__v2Network.role),'host','a rejected promotion callback must not end the actual room host')
 
   const eightPages=[...pages]
   for(let i=0;i<4;i++){
@@ -282,9 +331,21 @@ try {
   assert.equal(await gamePages[1].locator('#chat-notice').isHidden(), true, 'a sender should not receive a notification for their own relayed message')
   await Promise.all(gamePages.map(page => page.locator('#ready-online').click()))
   await waitFor(gamePages[0], () => { const button = document.querySelector('#start-online'); return button && !button.disabled }, 'four-seat host should start after all humans are ready')
+  await gamePages[0].evaluate(()=>{window.__snapshotHashDiagnostics=[];const warn=console.warn.bind(console);console.warn=(...args)=>{if(args[0]==='[snapshot-integrity]')window.__snapshotHashDiagnostics.push(String(args[1]));warn(...args)}})
+  await gamePages[1].evaluate(()=>{const network=window.__gameNetwork,send=network.send.bind(network);window.__snapshotHashTampered=false;network.send=(packet,...rest)=>{if(packet?.type==='snapshot-hash'&&!window.__snapshotHashTampered){window.__snapshotHashTampered=true;packet={...packet,hash:packet.hash==='00000000'?'00000001':'00000000'}}return send(packet,...rest)}})
   await gamePages[0].locator('#start-online').click()
   await gamePages[0].locator('#top-hud').waitFor({ state: 'visible' })
   await Promise.all(gamePages.slice(1).map(page => page.locator('#top-hud').waitFor({ state: 'visible' })))
+  await waitFor(gamePages[1],()=>window.__snapshotHashTampered,'guest did not send its accepted snapshot hash')
+  await waitFor(gamePages[0],()=>document.querySelector('#network-status')?.textContent?.includes('快照雜湊不一致'),'host did not locate an injected snapshot hash mismatch')
+  const hashMismatchReport=await gamePages[0].evaluate(()=>window.__snapshotHashDiagnostics.find(value=>value.includes('"source":"p2p-host"'))||'')
+  assert.match(hashMismatchReport,/"tick":\d+/,'hash mismatch diagnostic should include the divergent tick')
+  assert.equal(await gamePages[0].evaluate(()=>window.__gameDebug?.prepareNuclearEraActionScenario(1)),true,'the authoritative host should prepare an enabled nuclear-era match with a live research queue')
+  await waitFor(gamePages[1],()=>{const state=window.__gameDebug?.nuclearEraActionState(1);return state?.enabled===true&&state.era===3&&state.research==='renewables'},'the guest should receive the nuclear-era prerequisite and active research state')
+  await gamePages[1].locator('[data-tab="era"]').click()
+  await clickLiveCommand(gamePages[1],'進入核能時代')
+  await waitFor(gamePages[1],()=>document.querySelector('#toast')?.textContent==='時代升級已開始，研究會繼續進行','multiplayer era confirmation should explain that research continues in parallel')
+  await waitFor(gamePages[0],()=>{const state=window.__gameDebug?.nuclearEraActionState(1);return state?.eraTarget===4&&state.research==='renewables'},'the host should accept the nuclear-era upgrade without cancelling active research')
   const inGameChatLayout=await gamePages[1].evaluate(()=>{const rect=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return{top:r.top,bottom:r.bottom,left:r.left,right:r.right}};return{panel:rect('#chat-panel'),toggle:rect('#chat-toggle'),hud:rect('#bottom-hud'),help:rect('#map-help'),topHud:rect('#top-hud'),dock:rect('#chat-dock'),width:innerWidth,height:innerHeight,match:document.querySelector('#chat-dock').classList.contains('in-match')}})
   assert.ok(inGameChatLayout.match&&inGameChatLayout.panel.left>=0&&inGameChatLayout.panel.right<=inGameChatLayout.width&&(inGameChatLayout.panel.right-inGameChatLayout.panel.left)<=inGameChatLayout.width&&inGameChatLayout.panel.top>=inGameChatLayout.help.bottom&&inGameChatLayout.panel.bottom<=inGameChatLayout.toggle.top&&inGameChatLayout.toggle.bottom<inGameChatLayout.hud.top&&inGameChatLayout.topHud.bottom<=inGameChatLayout.panel.top,`phone in-game chat should float below the top HUD and map hint without covering the command HUD: ${JSON.stringify(inGameChatLayout)}`)
   await gamePages[1].setViewportSize({ width: 1280, height: 720 })
@@ -311,6 +372,27 @@ try {
   await hostChatRow.locator('[data-chat-retry]').click()
   await hostChatRow.locator('.chat-delivery').filter({ hasText: '已送達 3/3' }).waitFor()
   assert.equal(await gamePages[1].locator('#chat-toggle').textContent(), '聊天室', '查看通知後要清除未讀數')
+  const mutedSenderRow=gamePages[1].locator('#chat-log [data-chat-sender-team="0"]').first()
+  await mutedSenderRow.locator('[data-chat-mute-team="0"]').click()
+  assert.equal(await mutedSenderRow.locator('.chat-body').textContent(),'訊息已靜音','muting a sender should hide their earlier chat text locally')
+  await gamePages[1].locator('#chat-toggle').click()
+  await gamePages[0].locator('#chat-input').fill('靜音後仍要收到確認')
+  await gamePages[0].locator('#chat-form button').click()
+  await gamePages[1].locator('#chat-log .chat-message').filter({hasText:'訊息已靜音'}).last().waitFor()
+  assert.equal(await gamePages[1].locator('#chat-log').filter({hasText:'靜音後仍要收到確認'}).count(),0,'muted chat content should not be rendered')
+  assert.equal(await gamePages[1].locator('#chat-toggle').textContent(),'聊天室','muted messages should not create unread notifications')
+  await gamePages[0].locator('#chat-log .chat-message').filter({hasText:'靜音後仍要收到確認'}).locator('.chat-delivery').filter({hasText:'已送達 3/3'}).waitFor()
+  await gamePages[1].locator('#chat-toggle').click()
+  await mutedSenderRow.locator('[data-chat-mute-team="0"]').click()
+  assert.equal(await mutedSenderRow.locator('.chat-body').textContent(),'開戰後也能聊天','unmuting should restore visible local chat history')
+  await gamePages[1].locator('#chat-recipient').selectOption('2')
+  await gamePages[1].locator('#chat-input').fill('這是給第二席的私訊')
+  await gamePages[1].locator('#chat-form button').click()
+  await gamePages[2].locator('#chat-log .private-message').filter({hasText:'這是給第二席的私訊'}).waitFor()
+  await gamePages[0].locator('#chat-log .private-message').filter({hasText:'這是給第二席的私訊'}).waitFor()
+  assert.equal(await gamePages[3].locator('#chat-log').filter({hasText:'這是給第二席的私訊'}).count(),0,'a private message must not appear in another guest seat log')
+  await gamePages[2].locator('#chat-notice-copy').filter({hasText:'私訊'}).waitFor()
+  await gamePages[2].locator('#battle-message-log').filter({hasText:'收到'}).filter({hasText:'私訊'}).filter({hasText:'這是給第二席的私訊'}).waitFor()
   await Promise.all([gamePages[0], gamePages[1]].map(page => waitFor(page, () => {
     const badge = document.querySelector('#network-quality')
     return badge && !badge.classList.contains('hidden') && /p\d+ \d+ ms/.test(badge.textContent)
@@ -388,7 +470,54 @@ try {
   await joinRoomFromUi(gamePages[1], kickRoomCode)
   await waitFor(gamePages[1], () => document.querySelector('#toast')?.textContent?.includes('停止接受新席位'), 'clearing local identity storage must not allow a kicked player to claim another open seat')
 
-  console.log('V2 MULTI-RTC E2E PASS：relay-only 憑證前置拒絕、八席直連、等待／開戰聊天、準備按鈕、既有玩家重連、開戰拒絕、房主踢人封鎖、回主畫面與 AI 接手')
+  const handoffContexts=[]
+  const handoffPages=[]
+  for(let index=0;index<3;index++){
+    const context=await browser.newContext()
+    contexts.push(context)
+    handoffContexts.push(context)
+    const page=await context.newPage()
+    page.on('pageerror',error=>{throw error})
+    await page.goto('http://127.0.0.1:'+webPort+'/?test-christmas=off')
+    handoffPages.push(page)
+  }
+  const [handoffHost,handoffCandidate,handoffGuest]=handoffPages
+  await handoffHost.locator('#team-mode').selectOption('ffa')
+  await handoffHost.locator('#room-size').selectOption('4')
+  await handoffHost.locator('#create-room').click()
+  await waitFor(handoffHost,()=>document.querySelector('#network-status')?.textContent?.includes('房間代碼：'),'host-handoff room was not created')
+  const handoffCode=await handoffHost.locator('#room-share-code').textContent()
+  await joinRoomFromUi(handoffCandidate,handoffCode)
+  await joinRoomFromUi(handoffGuest,handoffCode)
+  await waitFor(handoffHost,()=>document.querySelector('#network-status')?.textContent?.includes('真人 3/4'),'host-handoff guests did not connect')
+  await Promise.all(handoffPages.map(page=>page.locator('#ready-online').waitFor({state:'visible'})))
+  await Promise.all(handoffPages.map(page=>page.locator('#ready-online').click()))
+  await waitFor(handoffHost,()=>{const button=document.querySelector('#start-online');return button&&!button.disabled},'host-handoff room did not become ready')
+  await handoffHost.locator('#start-online').click()
+  await Promise.all(handoffPages.map(page=>page.locator('#battle-info').waitFor({state:'visible'})))
+  await handoffCandidate.waitForFunction(()=>window.__gameNetwork.role==='guest'&&window.__gameDebug.tick()>20,undefined,{timeout:20_000})
+  await handoffGuest.waitForFunction(()=>window.__gameNetwork.connectedCount===1,undefined,{timeout:20_000})
+  await new Promise(resolve=>setTimeout(resolve,1200))
+  const tickBeforeHostExit=await handoffCandidate.evaluate(()=>window.__gameDebug.tick())
+  const hostExitAt=Date.now()
+  await handoffContexts[0].close()
+  await handoffCandidate.waitForFunction(()=>window.__gameNetwork.role==='host'&&document.querySelector('#network-status')?.textContent?.includes('已接手第 2 席成為房主')&&document.querySelector('#battle-gate')?.classList.contains('hidden'),undefined,{timeout:60_000}).catch(async error=>{throw new Error(`ready P2P guest did not take over after host closed; status=${await handoffCandidate.locator('#network-status').textContent()}; cause=${error.message}`)})
+  assert.ok(Date.now()-hostExitAt<60_000,'P2P host handoff must complete within the planned 60-second window')
+  await handoffGuest.waitForFunction(()=>window.__gameNetwork.role==='guest'&&window.__gameNetwork.connectedCount===1,undefined,{timeout:20_000})
+  await handoffCandidate.waitForFunction(tick=>window.__gameDebug.tick()>tick, tickBeforeHostExit,{timeout:20_000})
+  assert.equal(await handoffCandidate.locator('#top-hud').isVisible(),true,'promoted host should continue rendering the restored match')
+  assert.equal(await handoffCandidate.evaluate(()=>window.__gameDebug.roundId()),await handoffGuest.evaluate(()=>window.__gameDebug.roundId()),'promoted host and remaining guest should remain in the same round')
+  assert.equal(await handoffGuest.evaluate(()=>window.__gameDebug.centerOn('barracks',2)),true,'remaining guest should retain its seat buildings after takeover')
+  const guestBarracks=await handoffGuest.evaluate(()=>window.__gameDebug.screenPointFor('barracks',2))
+  assert.ok(guestBarracks,'remaining guest should retain an addressable barracks after takeover')
+  await handoffGuest.mouse.click(guestBarracks.x,guestBarracks.y)
+  await handoffGuest.locator('#selection-name').filter({hasText:'兵營'}).waitFor()
+  const foodBeforeTakeoverCommand=Number(await handoffGuest.locator('#resource-hud .food strong').textContent())
+  await handoffGuest.locator('[data-tab="train"]').click()
+  await clickLiveCommand(handoffGuest,'步兵')
+  await handoffGuest.waitForFunction(food=>Number(document.querySelector('#resource-hud .food strong')?.textContent)<food,foodBeforeTakeoverCommand,{timeout:20_000})
+
+  console.log('V2 MULTI-RTC E2E PASS：relay-only 憑證前置拒絕、八席直連、等待／開戰聊天、準備按鈕、既有玩家重連、開戰拒絕、房主踢人封鎖、AI 接手與 P2P 房主離線續局')
 } catch (error) {
   console.error(error)
   process.exitCode = 1

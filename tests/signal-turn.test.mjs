@@ -6,11 +6,9 @@ import { consumeTurnRateLimit, turnCredentials } from '../server/signal-worker/s
 const origin = 'https://polik18.github.io'
 const makeRequest = (method = 'GET', requestOrigin = origin) => new Request('https://signal.example/turn-credentials', { method, headers: requestOrigin ? { origin: requestOrigin } : {} })
 
-test('public browser clients do not read static TURN credentials from VITE_ICE_SERVERS', async () => {
-  for (const path of ['src/v2/network.ts', 'src/network.ts']) {
-    const source = await readFile(new URL(`../${path}`, import.meta.url), 'utf8')
-    assert.doesNotMatch(source, /import\.meta\.env\.VITE_ICE_SERVERS/, `${path} must not bundle static TURN credentials`)
-  }
+test('V2 browser client does not read static TURN credentials from VITE_ICE_SERVERS', async () => {
+  const source = await readFile(new URL('../src/v2/network.ts', import.meta.url), 'utf8')
+  assert.doesNotMatch(source, /import\.meta\.env\.VITE_ICE_SERVERS/, 'V2 must not bundle static TURN credentials')
 })
 
 test('TURN credential endpoint stays disabled and secret-free until configured', async () => {

@@ -10,8 +10,8 @@ export function tutorialStepComplete(game: RTSGame, step: number, initialInfantr
     return node?.type === 'food' || node?.type === 'wood'
   })
   if (step === 2) return game.buildings.some(building => building.team === team && building.type === 'house' && building.progress > 0)
-  if (step === 3) return game.units.filter(unit => unit.team === team && unit.type === 'infantry').length > initialInfantry || game.buildings.some(building => building.team === team && building.type === 'barracks' && building.queue.some(item => item.type === 'infantry'))
-  if (step === 4) return game.units.some(unit => unit.team === team && unit.type !== 'worker' && unit.attackMove)
+  if (step === 3) return game.units.filter(unit => unit.team === team && unit.type === 'infantry').length >= initialInfantry + 3
+  if (step === 4) return game.units.filter(unit => unit.team === team && unit.type === 'infantry' && unit.attackMove).length >= 3
   if (step === 5) return game.didWin(team)
   // Steps 6–10 are short reference lessons shown after the player wins the
   // hands-on practice; they require reading, not another in-game command.

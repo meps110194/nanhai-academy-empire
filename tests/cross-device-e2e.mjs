@@ -5,7 +5,7 @@ const cdpUrl = process.env.REMOTE_CHROME_CDP_URL
 if (!cdpUrl) throw new Error('Set REMOTE_CHROME_CDP_URL to the remote device Chrome DevTools endpoint')
 const appUrl = process.env.CROSS_DEVICE_APP_URL || 'http://127.0.0.1:5173/'
 const localBrowser = await chromium.launch({
-  executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}),
   headless: true,
   args: ['--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding']
 })

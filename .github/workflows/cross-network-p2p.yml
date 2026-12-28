@@ -39,15 +39,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Set up Chrome
-        id: chrome
-        uses: browser-actions/setup-chrome@v1
       - name: Install dependencies
         run: npm ci
+      - name: Install Playwright Chromium
+        run: node_modules/.bin/playwright-core install --with-deps chromium
       - name: Join public game from the GitHub-hosted network
         run: node tests/cross-network-p2p-guest.mjs "$ROOM_CODE"
         env:
           ROOM_CODE: ${{ inputs.room_code }}
           P2P_NETWORK_PROFILE: ${{ inputs.network_profile }}
           P2P_SOAK_MINUTES: ${{ inputs.soak_minutes }}
-          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
