@@ -1,9 +1,9 @@
-import { MAP_SCALE, MAPS, WORLD, NAVAL_HULL_HALF_LENGTH, coastlineAt, isLandAt, landRegionAt, coastDistance, coastalPoint, coastalPointForIsland, islandBoundaryRadius, hasSafeSeaCorridor, seaMovementPoint, navalApproachMargin, coastNormalAt, navalHullClearance, navalHullTurnClearance, groundPoint } from './movement'
-import type { MapId, Point, UnitType } from './movement'
-import { AI_NUCLEAR_B2_FLEET_TARGET, NUCLEAR_DEFENSE_RESERVATION_SECONDS, aiShouldAssault, aiShouldNavalSortie, aiShouldAirSortie, aiShouldLandOnIsles } from './ai'
-import { calculateFortificationAxes, calculateWallLineSegments, findFortificationDirectNeighbors } from './fortification'
-export { MAPS, WORLD, coastlineAt, isLandAt, landRegionAt, coastDistance, coastalPoint, coastalPointForIsland, islandBoundaryRadius } from './movement'
-export type { MapId, Point, UnitType, Landmass } from './movement'
+import { MAP_SCALE, MAPS, WORLD, NAVAL_HULL_HALF_LENGTH, coastlineAt, isLandAt, landRegionAt, coastDistance, coastalPoint, coastalPointForIsland, islandBoundaryRadius, hasSafeSeaCorridor, seaMovementPoint, navalApproachMargin, coastNormalAt, navalHullClearance, navalHullTurnClearance, groundPoint } from './movement.ts'
+import type { MapId, Point, UnitType } from './movement.ts'
+import { AI_NUCLEAR_B2_FLEET_TARGET, NUCLEAR_DEFENSE_RESERVATION_SECONDS, aiShouldAssault, aiShouldNavalSortie, aiShouldAirSortie, aiShouldLandOnIsles } from './ai.ts'
+import { calculateFortificationAxes, calculateWallLineSegments, findFortificationDirectNeighbors } from './fortification.ts'
+export { MAPS, WORLD, coastlineAt, isLandAt, landRegionAt, coastDistance, coastalPoint, coastalPointForIsland, islandBoundaryRadius } from './movement.ts'
+export type { MapId, Point, UnitType, Landmass } from './movement.ts'
 
 export const NUCLEAR_SHOCK_RADIUS = 1200
 export const NUCLEAR_SHOCK_DURATION = 30
