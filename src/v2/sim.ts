@@ -3817,7 +3817,14 @@ export class RTSGame {
       const navalWoodTargets:Array<[UnitType,number]>=[['transport',this.aiShouldLandOnIsles(team)?2:1],['gunboat',2],['fastboat',2],['warship',3],['destroyer',1],['armoredship',1],['carrier',1]]
       const nextHullWoodNeed=navalWoodTargets.filter(([type,target])=>this.era[team]>=UNIT[type].era&&this.units.filter(unit=>unit.team===team&&unit.type===type&&unit.hp>0).length+this.buildings.filter(building=>building.team===team).reduce((count,building)=>count+building.queue.filter(item=>item.type===type).length,0)<target).reduce((need,[type])=>Math.max(need,UNIT[type].cost.wood),0)
       const woodImportAmount=Math.max(baseWoodImportAmount,nextHullWoodNeed)
-      if(this.wallets[team].wood<tradeReserve.wood+woodImportAmount){
+      const emergencyArmyTransportWood=this.aiNeedsArmyTransport(team)&&this.wallets[team].wood<UNIT.transport.cost.wood
+      if(emergencyArmyTransportWood){
+        // On an island map, the reserve checks can otherwise make a lost
+        // landing fleet impossible to replace: without a ship, workers cannot
+        // reach new wood, and the ordinary market guard reserves even more.
+        if(this.wallets[team].metal>=woodImportCost)this.trade('metal-wood',team)
+        else if(this.wallets[team].food>=(marketUnlocked?300:500))this.trade('food-wood',team)
+      }else if(this.wallets[team].wood<tradeReserve.wood+woodImportAmount){
         if(this.wallets[team].metal-woodImportCost>=Math.max(tradeReserve.metal,metalReserve))this.trade('metal-wood',team)
         else if(this.wallets[team].food-(marketUnlocked?300:500)>=Math.max(420,tradeReserve.food))this.trade('food-wood',team)
       }

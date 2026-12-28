@@ -2640,10 +2640,12 @@ test('四方 AI 混戰能在三張地圖完成主城殲滅勝利',()=>{
         team,
         wallet:g.wallets[team],
         docks:g.buildings.filter(building=>building.team===team&&building.type==='dock').map(building=>({id:building.id,hp:building.hp,progress:building.progress,queue:building.queue.map(item=>({type:item.type,remaining:item.remaining}))})),
-        landByRegion:MAPS[map].islands.map((_,region)=>({region,units:g.units.filter(unit=>unit.team===team&&UNIT[unit.type].domain==='land'&&unit.type!=='worker'&&unit.hp>0&&landRegionAt(map,unit.x,unit.y)===region).map(unit=>({id:unit.id,type:unit.type,x:Math.round(unit.x),y:Math.round(unit.y),targetId:unit.targetId,target:unit.target?{x:Math.round(unit.target.x),y:Math.round(unit.target.y)}:null}))})).filter(group=>group.units.length),
+        workers:g.units.filter(unit=>unit.team===team&&unit.type==='worker'&&unit.hp>0).map(unit=>({region:landRegionAt(map,unit.x,unit.y),harvestId:unit.harvestId,buildingId:unit.buildingId,embarkedOn:unit.embarkedOn})),
+        landByRegion:MAPS[map].islands.map((_,region)=>{const units=g.units.filter(unit=>unit.team===team&&UNIT[unit.type].domain==='land'&&unit.type!=='worker'&&unit.hp>0&&landRegionAt(map,unit.x,unit.y)===region);return{region,count:units.length,types:Object.fromEntries([...new Set(units.map(unit=>unit.type))].map(type=>[type,units.filter(unit=>unit.type===type).length])),targets:Object.fromEntries([...new Set(units.map(unit=>unit.targetId===null?'none':`id-${unit.targetId}`))].map(target=>[target,units.filter(unit=>(unit.targetId===null?'none':`id-${unit.targetId}`)===target).length]))}}).filter(group=>group.count),
         landOrders:landOrders(team),
         hqTargets:g.buildings.filter(building=>building.type==='hq'&&!g.isAlly(team,building.team)).map(building=>({team:building.team,count:g.units.filter(unit=>unit.team===team&&unit.type!=='worker'&&UNIT[unit.type].domain==='land'&&unit.hp>0&&unit.targetId===building.id).length})),
-        naval:g.units.filter(unit=>unit.team===team&&UNIT[unit.type].domain==='sea'&&unit.hp>0).length,
+        naval:g.units.filter(unit=>unit.team===team&&UNIT[unit.type].domain==='sea'&&unit.hp>0).map(unit=>({type:unit.type,id:unit.id,region:landRegionAt(map,unit.x,unit.y),army:unit.aiArmyTransport===true})),
+        queues:g.buildings.filter(building=>building.team===team&&building.queue.length).map(building=>({type:building.type,queue:building.queue.map(item=>({type:item.type,remaining:Math.round(item.remaining)}))})),
         transports:g.units.filter(unit=>unit.team===team&&unit.type==='transport').map(ship=>{const route=g.movementRoutes.get(ship.id),progress=g.movementProgress.get(ship.id),retry=g.movementRetryAt.get(ship.id);return{id:ship.id,hp:ship.hp,alive:ship.hp>0,x:Math.round(ship.x),y:Math.round(ship.y),region:landRegionAt(map,ship.x,ship.y),army:ship.aiArmyTransport===true,destinationRegion:ship.aiTransportDestinationRegion??null,cargo:g.units.filter(unit=>unit.embarkedOn===ship.id).map(unit=>({id:unit.id,type:unit.type})),boarders:g.units.filter(unit=>unit.boardTargetId===ship.id&&unit.embarkedOn===null).length,target:ship.target?{x:Math.round(ship.target.x),y:Math.round(ship.target.y)}:null,route:route?{goal:{x:Math.round(route.goal.x),y:Math.round(route.goal.y)},index:route.index,waypoints:route.waypoints.length,next:route.waypoints[route.index]?{x:Math.round(route.waypoints[route.index].x),y:Math.round(route.waypoints[route.index].y)}:null,openWaterDetour:route.openWaterDetour===true}:null,progress:progress?{bestDistance:Math.round(progress.bestDistance),lastProgressTick:progress.lastProgressTick}:null,retry:retry?{goal:{x:Math.round(retry.goal.x),y:Math.round(retry.goal.y)},tick:retry.tick}:null}}),
         landed:g.units.filter(unit=>unit.team===team&&unit.type!=='worker'&&unit.type!=='transport'&&unit.hp>0&&landRegionAt(map,unit.x,unit.y)!==homeRegion(team)).length
       }))
@@ -2711,6 +2713,7 @@ test('群島 AI 失去運輸船且木材不足時會先補回採集工人',()=>{
 
   assert.ok(g.aiNeedsArmyTransport(2),'沉沒船隊仍應留下重建登陸運輸的需求')
   assert.ok(hq.queue.some(item=>item.type==='worker'),'替代運輸船的木材預留不能阻止 AI 訓練採集工人恢復木材收入')
+  assert.ok(g.wallets[2].wood>55,'重建運輸船時應略過一般金屬儲備門檻，先把金屬換成船用木材')
 })
 
 test('群島 AI 出生島資源耗盡時會以運輸船登陸並建立外島前哨',()=>{
