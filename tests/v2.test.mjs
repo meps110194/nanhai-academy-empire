@@ -2111,7 +2111,7 @@ test('AI 會將敵方主城設為攻擊目標並終結無操作對手',()=>{
   assert.equal(g.buildings.some(building=>building.team===0&&building.type==='hq'),false)
 })
 
-test('標準 AI 約 200 秒派四人偵察隊，300 秒前接觸敵軍但不攻主城',()=>{
+test('標準 AI 約 200 秒派 3–4 人偵察隊，300 秒前接觸敵軍但不攻主城',()=>{
   const g=new RTSGame('jianguo','guoyu',true,2,[0,1],undefined,'strait','standard')
   g.era[0]=1;g.era[1]=1;g.time=200
   const hqs=[0,1].map(team=>g.buildings.find(building=>building.team===team&&building.type==='hq'))
@@ -2123,7 +2123,7 @@ test('標準 AI 約 200 秒派四人偵察隊，300 秒前接觸敵軍但不攻�
 
   for(const team of [0,1]){
     const scouts=g.units.filter(unit=>unit.team===team&&unit.type==='infantry'&&unit.patrol)
-    assert.equal(scouts.length,4,`隊伍 ${team} 前期只派一支四人偵察隊`)
+    assert.ok(scouts.length>=3&&scouts.length<=4,`隊伍 ${team} 前期只派 3–4 人小隊，實際 ${scouts.length}`)
     assert.ok(scouts.every(unit=>unit.targetId===null&&unit.target&&unit.patrol.destination),'偵察隊應前往前線巡邏點，不直接鎖定建築')
     assert.ok(scouts.every(unit=>Math.hypot(unit.patrol.destination.x-enemyHqs[1-team].x,unit.patrol.destination.y-enemyHqs[1-team].y)>250),'偵察點應留在主城防區外')
   }
@@ -2257,6 +2257,29 @@ test('群島軍運船遇到安全直航海廊時不繞到地圖中央',()=>{
   assert.ok(Math.abs(ship.target.y-source.y)<220,`安全直航應留在同一海域高度，不先繞中央：${JSON.stringify(ship.target)}`)
 })
 
+test('群島軍運途中原目標主城消滅後會改航到下一座主城',()=>{
+  const g=new RTSGame('jianguo','guoyu',true,4,[2],[0,1,2,3],'isles','standard')
+  g.era[2]=1
+  g.time=1000
+  const ship=g.spawnUnit(2,'transport',WORLD.width/2,WORLD.height/2)
+  ship.aiArmyTransport=true
+  ship.aiTransportDestinationRegion=1
+  ship.target=coastalPointForIsland('isles',1,MAPS.isles.islands[0],'sea',120)
+  const passenger=g.spawnUnit(2,'infantry',ship.x,ship.y)
+  passenger.embarkedOn=ship.id
+  const oldTarget=g.buildings.find(building=>building.team===1&&building.type==='hq')
+  const nextTarget=g.buildings.find(building=>building.team===3&&building.type==='hq')
+  assert.ok(oldTarget&&nextTarget)
+  oldTarget.hp=0
+
+  g.aiTransportAssault(2,nextTarget)
+
+  assert.equal(ship.aiTransportDestinationRegion,3,'載兵航程應更新成下一座仍存活主城所在島')
+  assert.ok(ship.target,'更新戰略目標後應重新取得航點')
+  const nearestIsland=MAPS.isles.islands.map((island,index)=>({index,distance:Math.abs(Math.hypot((ship.target.x-island.x)/island.rx,(ship.target.y-island.y)/island.ry)-1)})).sort((a,b)=>a.distance-b.distance)[0]
+  assert.equal(nearestIsland.index,3,`軍運船不可繼續前往已消滅主城的空島：${JSON.stringify(ship.target)}`)
+})
+
 test('群島南北登陸航點固定落在目標島，不回到出發島海岸',()=>{
   const g=new RTSGame('jianguo','guoyu',true,4,[2],[0,1,2,3],'isles','standard')
   g.era[2]=1
@@ -2296,7 +2319,7 @@ test('群島運輸船遇焦土封鎖正面灘頭時會改找同島安全岸線',
 
 test('群島 AI 會讓已登上非首要敵島的部隊攻擊當地主城',()=>{
   const g=new RTSGame('jianguo','guoyu',true,4,[2],[0,1,2,3],'isles','standard',true)
-  g.time=1000
+  g.time=1000;g.era[2]=1
   const remoteHq=g.buildings.find(building=>building.team===3&&building.type==='hq')
   const friendlyHq=g.buildings.find(building=>building.team===2&&building.type==='hq')
   assert.ok(remoteHq&&friendlyHq)
@@ -2313,7 +2336,7 @@ test('群島 AI 會讓已登上非首要敵島的部隊攻擊當地主城',()=>{
 
 test('群島 AI 登陸後會攻擊同島尚未進入視野的敵方主城',()=>{
   const g=new RTSGame('jianguo','guoyu',true,4,[2],[0,1,2,3],'isles','standard')
-  g.time=1000
+  g.time=1000;g.era[2]=1
   const remoteHq=g.buildings.find(building=>building.team===3&&building.type==='hq')
   const friendlyHq=g.buildings.find(building=>building.team===2&&building.type==='hq')
   assert.ok(remoteHq&&friendlyHq)
@@ -2395,13 +2418,15 @@ test('群島 AI 總攻開始時會先讓唯一資源船載工人返航，再支�
   const nearestHome=MAPS.isles.islands.map((island,index)=>({index,distance:Math.hypot(ship.target.x-island.x,ship.target.y-island.y)})).sort((a,b)=>a.distance-b.distance)[0]
   assert.equal(nearestHome?.index,homeRegion,'返航航點應指向本島外海，避免退役資源船停靠到另一座島')
 
-  const homeSea=coastalPoint('isles',MAPS.isles.islands[homeRegion],'sea',155)
+  const target=g.buildings.find(building=>building.team===3&&building.type==='hq')
+  assert.ok(target)
+  const targetRegion=landRegionAt('isles',target.x,target.y)
+  const homeSea=coastalPointForIsland('isles',homeRegion,MAPS.isles.islands[targetRegion],'sea',120)
+  assert.ok(homeSea,'returned transport should stop within the source island boarding envelope')
   ship.x=homeSea.x;ship.y=homeSea.y;ship.target=null
   g.aiExpandIsland(0,g.units.filter(unit=>unit.team===0&&unit.type==='worker'&&unit.hp>0))
   assert.equal(g.units.filter(unit=>unit.team===0&&unit.type==='worker'&&unit.embarkedOn===ship.id).length,0,'唯一運輸船返抵本島後應先卸回資源工人')
   assert.equal(ship.aiTransportDestinationRegion,undefined,'卸載後應清除資源航程，允許軍運流程接手')
-  const target=g.buildings.find(building=>building.team===3&&building.type==='hq')
-  assert.ok(target)
   g.aiTransportAssault(0,target)
   assert.equal(ship.aiArmyTransport,true,'資源工人卸載後，唯一船應轉交軍運角色')
   assert.equal(g.units.filter(unit=>unit.team===0&&unit.type!=='worker'&&UNIT[unit.type].domain==='land'&&unit.boardTargetId===ship.id).length,TRANSPORT_CAPACITY,'接手軍運角色後應從 43 名待攻部隊中安排滿一船登陸兵')

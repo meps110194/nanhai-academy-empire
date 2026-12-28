@@ -66,6 +66,7 @@ test('signaling 支援四席 RTC 房間、peer 路由與離席補位，且滿房
   assert.equal(created.capacity, 4)
 
   const peers = []
+  const seatTokens = []
   for (let seat = 1; seat <= 3; seat++) {
     const peerJoined = waitFor(host, msg => msg.type === 'peer-joined' && msg.team === seat)
     const guest = await openClient(port, { type: 'join', code: created.code, ...(seat === 1 ? { clientId: 'reconnect-member-00000001' } : {}) })
@@ -73,8 +74,10 @@ test('signaling 支援四席 RTC 房間、peer 路由與離席補位，且滿房
     const joined = await waitFor(guest, msg => msg.type === 'joined')
     assert.equal(joined.peerId, 'p' + seat)
     assert.equal(joined.capacity, 4)
+    assert.match(joined.seatToken, /^[0-9a-f-]{36}$/i)
     assert.equal((await peerJoined).peerId, 'p' + seat)
     peers.push(guest)
+    seatTokens.push(joined.seatToken)
   }
 
   const rejected = await openClient(port, { type: 'join', code: created.code })
@@ -97,16 +100,18 @@ test('signaling 支援四席 RTC 房間、peer 路由與離席補位，且滿房
   peers[1].close()
   await left
   const replacementNotice = waitFor(host, msg => msg.type === 'peer-joined' && msg.team === 2)
-  const replacement = await openClient(port, { type: 'join', code: created.code })
+  const replacement = await openClient(port, { type: 'join', code: created.code, seatToken: seatTokens[1] })
   sockets.push(replacement)
-  assert.equal((await waitFor(replacement, msg => msg.type === 'joined')).peerId, 'p2')
+  const replacementJoined = await waitFor(replacement, msg => msg.type === 'joined')
+  assert.equal(replacementJoined.peerId, 'p2')
+  assert.equal(replacementJoined.reconnected, true)
   await replacementNotice
 
   host.send(JSON.stringify({ type: 'lock-room' }))
   const firstLeft = waitFor(host, msg => msg.type === 'peer-left' && msg.peerId === 'p1')
   peers[0].close()
   await firstLeft
-  const resumed = await openClient(port, { type: 'join', code: created.code, clientId: 'reconnect-member-00000001' })
+  const resumed = await openClient(port, { type: 'join', code: created.code, clientId: 'reconnect-member-00000001', seatToken: seatTokens[0] })
   sockets.push(resumed)
   assert.equal((await waitFor(resumed, msg => msg.type === 'joined')).peerId, 'p1', 'a player who belonged to the room may reconnect after the match starts')
   const lateGuest = await openClient(port, { type: 'join', code: created.code })
@@ -153,11 +158,13 @@ test('signaling 支援八席房間、p7 訊息路由與離席席位重用', asyn
   const createdWait=waitFor(host,msg=>msg.type==='created');host.send(JSON.stringify({type:'create',capacity:8}));const created=await createdWait
   assert.equal(created.capacity,8)
   const guests=[]
+  const seatTokens=[]
   for(let seat=1;seat<=7;seat++){
     const joinedAtHost=waitFor(host,msg=>msg.type==='peer-joined'&&msg.team===seat)
     const guest=await openClient(port,{type:'join',code:created.code});sockets.push(guest)
     const joined=await waitFor(guest,msg=>msg.type==='joined')
     assert.equal(joined.peerId,'p'+seat);assert.equal(joined.capacity,8);assert.equal((await joinedAtHost).peerId,'p'+seat);guests.push(guest)
+    seatTokens.push(joined.seatToken)
   }
   const rejected=await openClient(port,{type:'join',code:created.code});sockets.push(rejected)
   assert.match((await waitFor(rejected,msg=>msg.type==='error')).message,/已滿/)
@@ -165,8 +172,10 @@ test('signaling 支援八席房間、p7 訊息路由與離席席位重用', asyn
   host.send(JSON.stringify({type:'offer',peerId:'p7',data:{type:'offer',sdp:'eight-seat'}}))
   assert.equal((await offer).data.sdp,'eight-seat')
   const left=waitFor(host,msg=>msg.type==='peer-left'&&msg.peerId==='p4');guests[3].close();await left
-  const rejoined=await openClient(port,{type:'join',code:created.code});sockets.push(rejoined)
-  assert.equal((await waitFor(rejoined,msg=>msg.type==='joined')).peerId,'p4')
+  const rejoined=await openClient(port,{type:'join',code:created.code,seatToken:seatTokens[3]});sockets.push(rejoined)
+  const rejoinedMessage=await waitFor(rejoined,msg=>msg.type==='joined')
+  assert.equal(rejoinedMessage.peerId,'p4')
+  assert.equal(rejoinedMessage.reconnected,true)
 })
 
 test('signaling 支援六席 3v3 房間並依序分配六個席位', async t => {
@@ -223,11 +232,14 @@ test('signaling 23 項：多人同時斷線重連回到原席位、不錯位，�
 
   const clientIds = ['reconnect-a-00000001', 'reconnect-b-00000001', 'reconnect-c-00000001']
   const guests = []
+  const seatTokens = []
   for (let seat = 1; seat <= 3; seat++) {
     const peerJoined = waitFor(host, msg => msg.type === 'peer-joined' && msg.team === seat)
     const guest = await openClient(port, { type: 'join', code: created.code, clientId: clientIds[seat - 1] })
     sockets.push(guest)
-    assert.equal((await waitFor(guest, msg => msg.type === 'joined')).peerId, 'p' + seat)
+    const joined=await waitFor(guest, msg => msg.type === 'joined')
+    assert.equal(joined.peerId, 'p' + seat)
+    seatTokens.push(joined.seatToken)
     await peerJoined
     guests.push(guest)
   }
@@ -242,14 +254,14 @@ test('signaling 23 項：多人同時斷線重連回到原席位、不錯位，�
   await leftP1
 
   const rejoinedP3AtHost = waitFor(host, msg => msg.type === 'peer-joined' && msg.peerId === 'p3')
-  const rejoinedP3 = await openClient(port, { type: 'join', code: created.code, clientId: clientIds[2] })
+  const rejoinedP3 = await openClient(port, { type: 'join', code: created.code, clientId: clientIds[2], seatToken: seatTokens[2] })
   sockets.push(rejoinedP3)
   const rejoinedP3Msg = await waitFor(rejoinedP3, msg => msg.type === 'joined')
   assert.equal(rejoinedP3Msg.peerId, 'p3', '先重連的 p3 必須回到原席位 p3，不可錯位成 p1')
   assert.equal(rejoinedP3Msg.reconnected, true)
   await rejoinedP3AtHost
 
-  const rejoinedP1 = await openClient(port, { type: 'join', code: created.code, clientId: clientIds[0] })
+  const rejoinedP1 = await openClient(port, { type: 'join', code: created.code, clientId: clientIds[0], seatToken: seatTokens[0] })
   sockets.push(rejoinedP1)
   const rejoinedP1Msg = await waitFor(rejoinedP1, msg => msg.type === 'joined')
   assert.equal(rejoinedP1Msg.peerId, 'p1')
@@ -259,7 +271,7 @@ test('signaling 23 項：多人同時斷線重連回到原席位、不錯位，�
   // 同一席位不會出現兩條連線；房主收到 peer-joined 後重新建立直連。
   const replacedJoined = waitFor(host, msg => msg.type === 'peer-joined' && msg.peerId === 'p2')
   const oldP2Closed = once(guests[1], 'close')
-  const replacementP2 = await openClient(port, { type: 'join', code: created.code, clientId: clientIds[1] })
+  const replacementP2 = await openClient(port, { type: 'join', code: created.code, clientId: clientIds[1], seatToken: seatTokens[1] })
   sockets.push(replacementP2)
   assert.equal((await waitFor(replacementP2, msg => msg.type === 'joined')).peerId, 'p2')
   await oldP2Closed

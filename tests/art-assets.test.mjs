@@ -85,7 +85,9 @@ test('一般背景清冊不預載核能、非本局時代或節慶世界素材',
     'nanhai-building-atlas-modern-v1.webp',
     'nanhai-house-modern-v1.webp',
   ],'only the distinct non-nuclear eras in this match enter the warm-up batch')
-  assert.equal(ACTIVE_GAME_ART_URLS.length,ACTIVE_GAME_ART_ASSETS.length,'runtime URL manifest and source inventory stay aligned')
+  const eagerFiles=ACTIVE_GAME_ART_URLS.map(fileOf)
+  assert.equal(new Set(eagerFiles).size,eagerFiles.length,'eager runtime URL manifest cannot contain duplicate files')
+  assert.ok(eagerFiles.every(file=>ACTIVE_GAME_ART_ASSETS.includes(file)),'every eager URL must resolve to an active asset; deferred files stay out of this URL list')
 })
 
 test('主建築圖集載入時不掃描完整像素緩衝區',()=>{

@@ -3106,7 +3106,8 @@ export class RTSGame {
           // 只發射 1 次，殘血 106；截擊機半徑 197＜射程 240 不受影響）。
           // 下限仍取轉彎半徑 ×1.15，達成半徑約為設計值 ×cos(前置角)。
           const post=u.guardPoint!,orbitRadius=Math.min(this.airOrbitRadius(u,Math.max(92,Math.min(170,range*.54))),range),turnRadius=UNIT_TURN_RADIUS[u.type]??230,orbitRate=Math.min(.72,this.movementSpeed(u)*.64/orbitRadius,(UNIT[u.type].speed*MAP_SCALE*this.faction(u.team).mobility)/turnRadius*.68),direction=u.id%2===0?1:-1,angle=this.airOrbitAngle(u,post,direction,(this.time*orbitRate+u.id*.37)*direction),orbitPoint={x:reflectWithinBounds(post.x+Math.cos(angle)*orbitRadius,24,WORLD.width-24),y:reflectWithinBounds(post.y+Math.sin(angle)*orbitRadius,24,WORLD.height-24)}
-          this.move(u,orbitPoint,dt,0)
+          if(D(u,post)>orbitRadius+36)this.move(u,post,dt,orbitRadius)
+          else this.move(u,orbitPoint,dt,0)
           attackPositionReached=D(u,target)<=gap
         }else if(inAttackEnvelope){
           // v1.771（A-7）：有彈 B-2 拆除完工核電廠時，核電廠依 v1.770 共用規則
@@ -3164,7 +3165,8 @@ export class RTSGame {
         // v1.795（A-4）：無目標守點盤旋亦不得超過武器射程（同上，半徑
         // 超過射程時守點上的目標永遠打不到）；下限仍取轉彎半徑 ×1.15。
         const post=u.guardPoint,range=this.attackRange(u),orbitRadius=Math.min(this.airOrbitRadius(u,Math.max(92,Math.min(170,range*.54))),range),turnRadius=UNIT_TURN_RADIUS[u.type]??230,orbitRate=Math.min(.72,this.movementSpeed(u)*.64/orbitRadius,(UNIT[u.type].speed*MAP_SCALE*this.faction(u.team).mobility)/turnRadius*.68),direction=u.id%2===0?1:-1,angle=this.airOrbitAngle(u,post,direction,(this.time*orbitRate+u.id*.37)*direction)
-        this.move(u,{x:reflectWithinBounds(post.x+Math.cos(angle)*orbitRadius,24,WORLD.width-24),y:reflectWithinBounds(post.y+Math.sin(angle)*orbitRadius,24,WORLD.height-24)},dt,0)
+        if(D(u,post)>orbitRadius+36)this.move(u,post,dt,orbitRadius)
+        else this.move(u,{x:reflectWithinBounds(post.x+Math.cos(angle)*orbitRadius,24,WORLD.width-24),y:reflectWithinBounds(post.y+Math.sin(angle)*orbitRadius,24,WORLD.height-24)},dt,0)
         continue
       }
       if(this.tick%4===0&&u.type!=='worker'&&(u.type!=='b2'||u.nuclearBombLoaded)){const radius=u.behavior==='attack'?Math.max(360,range+220):Math.max(130,range+65);const enemy=this.units.filter(v=>v.embarkedOn===null&&(v.shelteredIn===undefined||UNIT[u.type].domain!=='air')&&this.canAttackUnit(u.type,v.type)&&!this.isAlly(v.team,u.team)&&this.isVisible(u.team,v)&&D(v,u)<radius).sort((a,b)=>this.targetScore(u,a)-this.targetScore(u,b)||a.id-b.id)[0];if(enemy)u.targetId=enemy.id}
@@ -3998,7 +4000,7 @@ export class RTSGame {
     // v1.777（A-18）：神父不是作戰單位，aiTurn 不得覆寫其治療命令——神父
     // 的 targetId 一旦被改成威脅／出擊目標，下個 tick 即因找不到教堂而
     // 被治療流程移除，治療中斷。神父的行動只由教堂治療流程驅動。
-    if(target)for(const u of ai.filter(u=>u.type!=='worker'&&u.type!=='priest'&&!u.healer&&u.type!=='transport'&&u.nuclearDefenseTargetId===undefined&&!(u.type==='interceptor'&&u.guardPoint))){
+    if(target)for(const u of ai.filter(u=>u.type!=='worker'&&u.type!=='priest'&&!u.healer&&u.type!=='transport'&&u.nuclearDefenseTargetId===undefined&&!(u.type==='interceptor'&&u.guardPoint)&&!(u.type==='aa-vehicle'&&this.units.some(enemy=>enemy.id===u.targetId&&enemy.hp>0&&enemy.type==='b2'&&enemy.nuclearBombLoaded&&enemy.nuclearCountdown!==undefined&&this.aiNuclearThreatensTeam(team,enemy))))){
       if(u.aiRecoveryBuildingId!==undefined){const recovery=this.buildings.find(building=>building.id===u.aiRecoveryBuildingId&&building.team===team&&building.type==='church'&&building.hp>0);if(recovery&&u.hp/u.maxHp<.72){u.behavior='defense';u.targetId=null;u.target=u.guardPoint&&D(u,u.guardPoint)>32?{...u.guardPoint}:null;u.attackMove=false;delete u.patrol;continue}delete u.aiRecoveryBuildingId;delete u.guardPoint;if(u.behavior==='defense'){u.behavior='attack';u.targetId=null;u.target=null}}
       const assignedThreat=defenseTargets.get(u.id)
       if(assignedThreat){
@@ -4144,12 +4146,31 @@ export class RTSGame {
     const nearestIsland=(point:Point)=>MAPS.isles.islands.map((island,index)=>({index,distance:Math.abs(Math.hypot((point.x-island.x)/island.rx,(point.y-island.y)/island.ry)-1)})).sort((a,b)=>a.distance-b.distance)[0]?.index
     const cargo=this.units.filter(unit=>unit.embarkedOn===ship.id)
     if(cargo.length){
+      // A different enemy HQ can become the strategic target while the
+      // transport is already sailing (for example, the previous HQ was
+      // destroyed by another team). Keep the army ship's destination region
+      // with its route so the next AI turn can replace a now-obsolete island
+      // waypoint instead of unloading the assault force on an empty island.
+      if(ship.aiTransportDestinationRegion!==targetRegion){
+        ship.aiTransportDestinationRegion=targetRegion
+        ship.target=null
+      }
       if(D(ship,landing)<=220&&this.unloadTransport(ship.id,landing.x,landing.y,team)){
+        delete ship.aiTransportDestinationRegion
         for(const passenger of cargo){passenger.targetId=null;passenger.target=null;passenger.behavior='attack'}
         return
       }
       if(ship.target)return
-      if(D(ship,targetSea)>220&&coastDistance(this.mapId,ship.x,ship.y)<150){const region=nearestIsland(ship);ship.target=region===homeRegion?radialSea(homeRegion,ship,180):routePoint(targetSea)}
+      if(D(ship,targetSea)>220&&coastDistance(this.mapId,ship.x,ship.y)<150){
+        const region=nearestIsland(ship)
+        // A hull close to the source island cannot safely take the direct
+        // cross-water leg yet: the corridor check correctly rejects the
+        // shoreline segment, but routing straight to the destination then
+        // falls back to the map center. First clear the source coast into
+        // open water; the facing shoreline point is too close to satisfy this
+        // branch's 150-unit clearance gate and would be assigned repeatedly.
+        ship.target=region===sourceRegion?radialSea(sourceRegion,ship,180):region===homeRegion?radialSea(homeRegion,ship,180):routePoint(targetSea)
+      }
       else if(D(ship,targetSea)>220)ship.target=routePoint(targetSea)
       else ship.target=targetSea
       return
@@ -4160,6 +4181,7 @@ export class RTSGame {
       else ship.target=routePoint(sourceSea)
       return
     }
+    delete ship.aiTransportDestinationRegion
     const pendingBoarders=this.units.filter(unit=>unit.boardTargetId===ship.id&&unit.embarkedOn===null).length
     const availableSeats=Math.max(0,TRANSPORT_CAPACITY-pendingBoarders)
     const passengers=sourceGroup.units.sort((a,b)=>D(ship,a)-D(ship,b)||a.id-b.id).slice(0,availableSeats)

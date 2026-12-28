@@ -52,7 +52,7 @@ test('各難度出擊門檻：困難總攻 480、海軍 240、空軍 360、群�
   assert.equal(easy.at(1201), true, '容易總攻 1201 秒應觸發')
   assert.equal(easy.naval(661), true, '容易海軍 661 秒應出擊')
   assert.equal(easy.air(901), true, '容易空軍 901 秒應出擊')
-  for (const [difficulty, closed, open] of [['hard', 180, 181], ['standard', 300, 301], ['easy', 720, 721]]) {
+  for (const [difficulty, closed, open] of [['hard', 180, 181], ['standard', 200, 201], ['easy', 720, 721]]) {
     const game = makeGame(difficulty, 'isles')
     game.era[1] = 1
     game.time = closed
@@ -60,6 +60,13 @@ test('各難度出擊門檻：困難總攻 480、海軍 240、空軍 360、群�
     game.time = open
     assert.equal(game.aiShouldLandOnIsles(1), true, `${difficulty} 群島登陸 ${open} 秒應觸發`)
   }
+  const nuclearStandard=makeGame('standard','isles')
+  nuclearStandard.nuclearEraEnabled=true
+  nuclearStandard.era[1]=1
+  nuclearStandard.time=300
+  assert.equal(nuclearStandard.aiShouldLandOnIsles(1),false,'核能規則開啟時標準群島 AI 300 秒整不應觸發')
+  nuclearStandard.time=301
+  assert.equal(nuclearStandard.aiShouldLandOnIsles(1),true,'核能規則開啟時標準群島 AI 301 秒應觸發')
 })
 
 test('時代節奏：困難 0.78 係數使升時代早於標準、標準早於容易', () => {
