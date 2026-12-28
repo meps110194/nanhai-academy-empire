@@ -2695,6 +2695,24 @@ test('群島 AI 的第二艘軍用運輸船優先於新能源空軍預算',()=>{
   assert.equal(requested,true,'購買第二艘運輸船時不應被後期空軍的未來預算阻擋')
 })
 
+test('群島 AI 失去運輸船且木材不足時會先補回採集工人',()=>{
+  const g=new RTSGame('jianguo','guoyu',true,4,[2],[0,1,2,3],'isles','standard')
+  g.era[2]=3
+  g.time=1000
+  g.aiTeams=[2]
+  for(const ship of g.units.filter(unit=>unit.team===2&&unit.type==='transport'))ship.hp=0
+  const hq=g.buildings.find(building=>building.team===2&&building.type==='hq')
+  assert.ok(hq)
+  const workers=g.units.filter(unit=>unit.team===2&&unit.type==='worker')
+  for(const worker of workers.slice(5)){const index=g.units.indexOf(worker);if(index>=0)g.units.splice(index,1)}
+  g.wallets[2]={food:500,wood:55,stone:1269,metal:253,fuel:1040}
+
+  g.aiTurn(2)
+
+  assert.ok(g.aiNeedsArmyTransport(2),'沉沒船隊仍應留下重建登陸運輸的需求')
+  assert.ok(hq.queue.some(item=>item.type==='worker'),'替代運輸船的木材預留不能阻止 AI 訓練採集工人恢復木材收入')
+})
+
 test('群島 AI 出生島資源耗盡時會以運輸船登陸並建立外島前哨',()=>{
   const g=new RTSGame('jianguo','guoyu',true,2,undefined,undefined,'isles')
   const hq=g.buildings.find(b=>b.team===1&&b.type==='hq'),home=landRegionAt('isles',hq.x,hq.y)

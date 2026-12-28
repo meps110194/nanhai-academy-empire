@@ -3582,7 +3582,7 @@ export class RTSGame {
       const node=candidates.sort((a,b)=>spreadCost(a)-spreadCost(b)||a.id-b.id)[0];if(node){u.harvestId=node.id;plannedHarvesters.set(node.id,(plannedHarvesters.get(node.id)??0)+1)}
     }
     this.aiExpandIsland(team,workers,workerResourceTargets)
-    const canSpendWithoutBlockingEra=(spend:Wallet,priorityTransport=false,priorityNuclear=false,priorityAirforce=false,emergencyNuclearDefense=false,priorityFuelProduction=false,restoreInterceptorDefense=false,spendNuclearGoal=false)=>{
+    const canSpendWithoutBlockingEra=(spend:Wallet,priorityTransport=false,priorityNuclear=false,priorityAirforce=false,emergencyNuclearDefense=false,priorityFuelProduction=false,restoreInterceptorDefense=false,spendNuclearGoal=false,emergencyWorkerRecovery=false)=>{
       if(!this.canAfford(team,spend))return false
       const purchasingUnit=Object.entries(UNIT).find(([,spec])=>spec.cost===spend)?.[0] as UnitType|undefined
       const populationCost=purchasingUnit?UNIT[purchasingUnit].pop:0
@@ -3599,15 +3599,15 @@ export class RTSGame {
       const nextEra=this.era[team]+1
       const reserve=nextEra<=this.maxEra&&!emergencyNuclearDefense?{...ERA_COST[nextEra]}:empty()
       if(priorityFuelProduction&&this.nuclearEraEnabled&&this.era[team]===3)reserve.fuel=0
-      if(!priorityTransport&&!priorityNuclear&&this.era[team]>=3&&!this.buildings.some(building=>building.team===team&&building.type==='airfield'))for(const resource of Object.keys(BUILDING.airfield.cost) as Resource[])reserve[resource]+=BUILDING.airfield.cost[resource]
-      if(!priorityTransport&&this.aiNeedsArmyTransport(team))for(const resource of Object.keys(UNIT.transport.cost) as Resource[])reserve[resource]+=UNIT.transport.cost[resource]
-      if(this.aiNeedsIslandFoothold(team))for(const resource of Object.keys(BUILDING.outpost.cost) as Resource[])reserve[resource]+=BUILDING.outpost.cost[resource]
+      if(!priorityTransport&&!priorityNuclear&&!emergencyWorkerRecovery&&this.era[team]>=3&&!this.buildings.some(building=>building.team===team&&building.type==='airfield'))for(const resource of Object.keys(BUILDING.airfield.cost) as Resource[])reserve[resource]+=BUILDING.airfield.cost[resource]
+      if(!priorityTransport&&!emergencyWorkerRecovery&&this.aiNeedsArmyTransport(team))for(const resource of Object.keys(UNIT.transport.cost) as Resource[])reserve[resource]+=UNIT.transport.cost[resource]
+      if(!emergencyWorkerRecovery&&this.aiNeedsIslandFoothold(team))for(const resource of Object.keys(BUILDING.outpost.cost) as Resource[])reserve[resource]+=BUILDING.outpost.cost[resource]
       const nuclearGoal=this.aiNuclearGoalReserve(team,true)
       if(!priorityNuclear&&!restoreInterceptorDefense&&nuclearGoal)for(const resource of Object.keys(nuclearGoal) as Resource[]){
         const retainedGoalReserve=spendNuclearGoal?Math.max(0,nuclearGoal[resource]-spend[resource]):nuclearGoal[resource]
         if(!(priorityFuelProduction&&resource==='fuel'))reserve[resource]+=retainedGoalReserve
       }
-      reserve.wood+=this.aiNavalWoodReserve(team,false,purchasingUnit)
+      if(!emergencyWorkerRecovery)reserve.wood+=this.aiNavalWoodReserve(team,false,purchasingUnit)
       if(nextEra>3&&!priorityTransport&&!priorityNuclear&&!priorityAirforce){
         for(const [type,target] of [['aircraft',2],['interceptor',interceptorTarget],['bomber',1],['destroyer',1]] as Array<[UnitType,number]>){
           const current=this.units.filter(unit=>unit.team===team&&unit.type===type).length+this.buildings.filter(building=>building.team===team).reduce((sum,building)=>sum+building.queue.filter(item=>item.type===type).length,0)
@@ -3674,8 +3674,12 @@ export class RTSGame {
     const baseWorkerTarget=this.era[team]>=3?(this.nuclearEraEnabled?10:8):6
     const scarceEconomyResources=[this.wallets[team].food<600,this.wallets[team].wood<navalWoodReserve+280,this.wallets[team].stone<260,this.wallets[team].metal<320,this.era[team]>=2&&this.wallets[team].fuel<180].filter(Boolean).length
     const difficultyWorkerBonus=this.aiDifficulty==='hard'?3:this.aiDifficulty==='easy'?-1:0
-    const workerTarget=Math.max(4,baseWorkerTarget+difficultyWorkerBonus+(scarceEconomyResources>=4?2:scarceEconomyResources>=2?1:0))
-    if(ai.filter(u=>u.type==='worker'&&!u.healer).length+queuedWorkers<workerTarget&&canSpendWithoutBlockingEra(UNIT.worker.cost))this.train('worker',team)
+    const workerTarget=Math.max(4,baseWorkerTarget+difficultyWorkerBonus+(scarceEconomyResources>=4?2:scarceEconomyResources>=2?1:0)),workerCount=ai.filter(u=>u.type==='worker'&&!u.healer).length+queuedWorkers,emergencyWorkerRecovery=this.aiNeedsArmyTransport(team)&&workerCount<Math.min(workerTarget,6)&&canSpendWithoutBlockingEra(UNIT.worker.cost,false,false,false,false,false,false,false,true)
+    // If the army fleet was wiped out, reserving its full replacement cost can
+    // also block the workers needed to gather that wood. Rebuild a small
+    // worker base first when an affordable worker is the only recovery path;
+    // keep era, population, and other strategic reserves intact.
+    if(workerCount<workerTarget&&(canSpendWithoutBlockingEra(UNIT.worker.cost)||emergencyWorkerRecovery))this.train('worker',team)
     const direction=hq.x<WORLD.width/2?1:-1
     const defenseSites=this.buildings.filter(building=>building.team===team&&building.hp>0&&building.progress>=.65&&['hq','outpost','dock','mine','quarry','airfield','nuclear-plant','mech-yard'].includes(building.type))
     const nearbyDefenseThreat=this.units.filter(unit=>unit.hp>0&&unit.type!=='worker'&&unit.type!=='b2'&&unit.embarkedOn===null&&UNIT[unit.type].damage>0&&(UNIT[unit.type].domain==='land'||UNIT[unit.type].domain==='sea'||UNIT[unit.type].domain==='air')&&!this.isAlly(unit.team,team)&&this.isVisible(team,unit)).flatMap(unit=>defenseSites.map(building=>({unit,building,distance:D(building,unit)}))).filter(item=>{
