@@ -34,7 +34,7 @@ const setup = (flightRemaining) => {
   u.nuclearBombLoaded = true
   game.nuclearWarheads[0] = 1
   const target = game.spawnBuilding(1, 'tower', 1000, 1000, true)
-  game.command(target.x, target.y, 0, [u.id])
+  game.command(target.x, target.y, 0, [u.id], 'nuclear-strike')
   if (flightRemaining !== undefined) u.airFlightRemaining = flightRemaining
   return { game, u, target }
 }
@@ -124,7 +124,7 @@ test('無機場倒數跨門檻：倒數完成爆炸，爆炸後待命盤旋、�
   u.nuclearBombLoaded = true
   game.nuclearWarheads[0] = 1
   const target = game.spawnBuilding(1, 'tower', 1000, 1000, true)
-  game.command(target.x, target.y, 0, [u.id])
+  game.command(target.x, target.y, 0, [u.id], 'nuclear-strike')
   u.airFlightRemaining = 25
   let cdStart = -1, boomAt = -1, returnedBeforeBoom = false
   for (let tick = 0; tick < 20 * 60; tick++) {

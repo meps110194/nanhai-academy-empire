@@ -9,11 +9,10 @@ export function tutorialStepComplete(game: RTSGame, step: number, initialInfantr
     const node = game.nodes.find(item => item.id === worker.harvestId)
     return node?.type === 'food' || node?.type === 'wood'
   })
-  if (step === 2) return game.buildings.some(building => building.team === team && building.type === 'house' && building.progress > 0)
+  if (step === 2) return game.buildings.some(building => building.team === team && building.type === 'house' && building.progress >= 1)
   if (step === 3) {
     const infantryCount = game.units.filter(unit => unit.team === team && unit.type === 'infantry').length
-    const queuedInfantry = game.buildings.filter(building => building.team === team).reduce((count, building) => count + building.queue.filter(item => item.type === 'infantry').length, 0)
-    return infantryCount + queuedInfantry > initialInfantry
+    return infantryCount - initialInfantry >= 3
   }
   if (step === 4) return game.units.filter(unit => unit.team === team && unit.type === 'infantry' && unit.attackMove).length >= 3
   if (step === 5) return game.didWin(team)

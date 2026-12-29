@@ -123,6 +123,42 @@ try {
   assert.match(iceChecks.relayWithoutTurn, /relay-only 需要 TURN/)
   assert.match(iceChecks.missingTurnCredentials, /username 與 credential/)
 
+  const protocolHostCode = await pages[0].evaluate(async () => {
+    const { V2Multiplayer } = await import('/src/v2/network.ts')
+    const network = new V2Multiplayer(), state = { ready: [], packets: [] }
+    network.onReady = peerId => state.ready.push(peerId)
+    network.onPacket = (packet, peerId) => state.packets.push({ packet, peerId })
+    window.__protocolRejectState = state
+    window.__protocolRejectHost = network
+    await network.create(2)
+    return network.code
+  })
+  await pages[1].evaluate(async code => {
+    const { V2Multiplayer } = await import('/src/v2/network.ts')
+    const network = new V2Multiplayer(), state = { ready: [], packets: [] }
+    network.onReady = peerId => state.ready.push(peerId)
+    network.onPacket = (packet, peerId) => state.packets.push({ packet, peerId })
+    window.__protocolRejectState = state
+    window.__protocolRejectGuest = network
+    await network.join(code, false, '版本重整訪客')
+  }, protocolHostCode)
+  await Promise.all([
+    pages[0].waitForFunction(() => window.__protocolRejectState?.ready.includes('p1'), undefined, { timeout: 20_000 }),
+    pages[1].waitForFunction(() => window.__protocolRejectState?.ready.includes('host'), undefined, { timeout: 20_000 })
+  ])
+  const protocolRejectFallback = await pages[0].evaluate(() => {
+    const network = window.__protocolRejectHost, socket = network.socket
+    network.socket = null
+    const accepted = network.rejectPeer('p1', '房間遊戲版本不相容；請重新整理後再加入。')
+    network.socket = socket
+    return accepted
+  })
+  assert.equal(protocolRejectFallback, true, 'protocol rejection should still use the live peer data channel when signaling is unavailable')
+  await pages[1].waitForFunction(() => window.__protocolRejectState?.packets.some(entry => entry.packet.type === 'protocol-rejected'), undefined, { timeout: 10_000 })
+  const protocolRejectPacket = await pages[1].evaluate(() => window.__protocolRejectState.packets.find(entry => entry.packet.type === 'protocol-rejected'))
+  assert.deepEqual(protocolRejectPacket, { packet: { type: 'protocol-rejected', message: '房間遊戲版本不相容；請重新整理後再加入。' }, peerId: 'host' })
+  await Promise.all([pages[0].evaluate(() => window.__protocolRejectHost.close()), pages[1].evaluate(() => window.__protocolRejectGuest.close())])
+
   const retryContext = await browser.newContext()
   contexts.push(retryContext)
   const retryPage = await retryContext.newPage()
@@ -183,6 +219,22 @@ try {
   assert.equal(relayPreflight.role, null, 'relay-only must stop before opening signaling when the Worker has no TURN credentials')
   assert.equal(relayPreflight.code, '')
 
+  const directContext = await browser.newContext()
+  contexts.push(directContext)
+  const directPage = await directContext.newPage()
+  await directPage.route('**/turn-credentials', route => route.fulfill({ status: 503, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'cache-control': 'no-store' }, body: JSON.stringify({ error: 'TURN relay is not configured' }) }))
+  await directPage.goto('http://127.0.0.1:' + webPort + '/')
+  const directPreflight = await directPage.evaluate(async () => {
+    const { V2Multiplayer } = await import('/src/v2/network.ts')
+    const network = new V2Multiplayer()
+    await network.create(2)
+    const result = { role: network.role, notice: network.turnConnectionNotice }
+    network.close()
+    return result
+  })
+  assert.equal(directPreflight.role, 'host', 'direct ICE can still create a room when TURN is unavailable')
+  assert.match(directPreflight.notice, /HTTP 503.*STUN 直連.*需要 TURN/, 'normal room creation must preflight TURN and expose the STUN fallback warning')
+
   const host = pages[0]
   await host.evaluate(() => window.__v2Network.create(4))
   await waitFor(host, () => window.__v2Network.code.length === 6, 'host did not create room')
@@ -192,7 +244,7 @@ try {
   for (const page of pages) {
     await waitFor(page, () => window.__v2Network.connectedCount === (window.__v2Network.role === 'host' ? 3 : 1), 'RTC peer mesh did not open')
   }
-  assert.deepEqual(turnCredentialRequests, [0, 0, 0, 0], 'successful initial STUN connections should not request TURN credentials')
+  assert.deepEqual(turnCredentialRequests, [2, 2, 1, 1], 'each host and guest should check TURN before opening each normal P2P room')
   assert.equal(await pages[1].evaluate(() => window.__v2Network.team), 1)
   assert.equal(await pages[2].evaluate(() => window.__v2Network.team), 2)
   assert.equal(await pages[3].evaluate(() => window.__v2Network.team), 3)
@@ -239,6 +291,8 @@ try {
   for(const rejected of [malformedPromotions.duplicateGuests,malformedPromotions.wrongSeat]){assert.equal(rejected.role,null,'a malformed promotion must terminate safely rather than leave client and server in different roles');assert.equal(rejected.restored,false,'an invalid promotion must not invoke the restore callback')}
   assert.match(malformedPromotions.duplicateGuests.statuses.join(' '),/名單格式錯誤.*安全中止/,'a malformed guest roster should explain why the handoff was rejected')
   assert.match(malformedPromotions.wrongSeat.statuses.join(' '),/訊息格式錯誤.*安全中止/,'a promotion for another seat should explain why the handoff was rejected')
+  const handoffAcks=await pages[2].evaluate(async()=>{const {V2Multiplayer}=await import('/src/v2/network.ts'),probe=new V2Multiplayer(),received=[];probe.onHandoffAck=ack=>received.push(ack);for(const packet of [{type:'handoff-position-accepted',roundId:4,tick:900,leaderEpoch:2,successorPeerId:'p2',hash:'0123abcd'},{type:'handoff-ready-accepted',roundId:4,tick:900,leaderEpoch:2,hash:'0123abcd'},{type:'handoff-ready-accepted',roundId:4,tick:900,leaderEpoch:2,hash:'invalid'}])await probe.handleSignal(JSON.stringify(packet),()=>{},()=>{});return received})
+  assert.deepEqual(handoffAcks,[{type:'handoff-position-accepted',roundId:4,tick:900,leaderEpoch:2,hash:'0123abcd',successorPeerId:'p2'},{type:'handoff-ready-accepted',roundId:4,tick:900,leaderEpoch:2,hash:'0123abcd'}],'the client should report structurally valid handoff ACKs and ignore an ACK with an invalid checkpoint hash')
   assert.equal(await host.evaluate(() => window.__v2Network.announceHandoffPosition(0,100,0,'p2','0123abcd')),true)
   await host.evaluate(() => window.__v2Network.send({type:'handoff-checkpoint-probe',tick:100},'p2'))
   await waitFor(pages[2],() => window.__v2State.messages.some(item=>item.packet.type==='handoff-checkpoint-probe'),'handoff checkpoint message did not reach its selected candidate')
@@ -321,6 +375,22 @@ try {
     try { await page.locator('#battle-info').filter({hasText:'我方 24'}).waitFor({timeout:30_000}) }
     catch (error) { throw new Error(`eight-seat HUD did not synchronize on seat ${index}: info=${await page.locator('#battle-info').textContent().catch(()=>'<missing>')}; status=${await page.locator('#network-status').textContent().catch(()=>'<missing>')}; cause=${error.message}`) }
   }))
+  const snapshotFailurePatch=await eightPages[0].evaluate(()=>{
+    const network=window.__gameNetwork
+    if(!network)return false
+    const original=network.send.bind(network)
+    window.__restoreSnapshotFailurePatch=()=>{network.send=original;delete window.__restoreSnapshotFailurePatch}
+    network.send=(packet,peerId)=>packet?.type==='snapshot-delta'&&['p1','p2'].includes(peerId)?false:original(packet,peerId)
+    return true
+  })
+  assert.equal(snapshotFailurePatch,true,'the host test hook should be available for a controlled per-guest snapshot send failure')
+  try{
+    await eightPages[0].locator('#toast').filter({hasText:'的同步封包未送達'}).waitFor({timeout:5_000})
+    const notice=await eightPages[0].locator('#toast').textContent()
+    assert.ok(notice?.includes('南海玩家2')&&notice.includes('南海玩家3'),`simultaneous guest failures should be named in one batched notice: ${notice}`)
+  }finally{
+    await eightPages[0].evaluate(()=>window.__restoreSnapshotFailurePatch?.())
+  }
   const eighthSeatUnitsBefore=await eightPages[7].evaluate(()=>window.__gameDebug.teamUnitCount(7))
   const lateGameCheckpoint=await eightPages[0].evaluate(()=>window.__gameDebug.sendLargeCheckpointFixture('p7',1800))
   assert.ok(lateGameCheckpoint?.sent&&lateGameCheckpoint.checkpointChars>256_000&&lateGameCheckpoint.checkpointChars<1_300_000,`the real eight-seat checkpoint fixture should exceed 256 KB and fit transport bounds: ${JSON.stringify(lateGameCheckpoint)}`)
@@ -454,12 +524,25 @@ try {
   await gamePages[1].locator('#chat-input').fill('這是給第二席的私訊')
   await gamePages[1].locator('#chat-form button').click()
   await gamePages[2].locator('#chat-log .private-message').filter({hasText:'這是給第二席的私訊'}).waitFor()
-  await gamePages[0].locator('#chat-log .private-message').filter({hasText:'這是給第二席的私訊'}).waitFor()
+  assert.equal(await gamePages[0].locator('#chat-log').filter({hasText:'這是給第二席的私訊'}).count(),0,'the P2P host relay must not render a guest-to-guest private message')
   assert.equal(await gamePages[3].locator('#chat-log').filter({hasText:'這是給第二席的私訊'}).count(),0,'a private message must not appear in another guest seat log')
   await gamePages[2].locator('#chat-notice-copy').filter({hasText:'私訊'}).waitFor()
   const privateBattleReport=gamePages[2].locator('#battle-message-log')
   await privateBattleReport.filter({hasText:'收到'}).filter({hasText:'私訊'}).waitFor()
   assert.doesNotMatch(await privateBattleReport.textContent()??'',/這是給第二席的私訊/,'battle reports should announce a private message without exposing its body')
+  const guestPrivateRow=gamePages[1].locator('#chat-log .private-message').filter({hasText:'這是給第二席的私訊'})
+  await guestPrivateRow.locator('.chat-delivery').filter({hasText:'已送達 1/1'}).waitFor()
+  const guestPrivateMessageId=await guestPrivateRow.getAttribute('data-message-id')
+  assert.ok(guestPrivateMessageId,'the guest private message should have a stable retry id')
+  assert.equal(await gamePages[1].evaluate(({messageId})=>window.__gameNetwork.send({type:'chat',messageId,nickname:'重送測例',team:1,text:'這是給第二席的私訊',toTeam:2}),{messageId:guestPrivateMessageId}),true,'a retry for a completed private message should reach the host receipt cache')
+  await guestPrivateRow.locator('.chat-delivery').filter({hasText:'已送達 1/1'}).waitFor()
+  assert.equal(await gamePages[2].locator('#chat-log .private-message').filter({hasText:'這是給第二席的私訊'}).count(),1,'a retry with the same completed message id should not render a duplicate at the recipient')
+  await gamePages[0].locator('#chat-recipient').selectOption('2')
+  await gamePages[0].locator('#chat-input').fill('房主只送給第二席')
+  await gamePages[0].locator('#chat-form button').click()
+  await gamePages[2].locator('#chat-log .private-message').filter({hasText:'房主只送給第二席'}).waitFor()
+  assert.equal(await gamePages[1].locator('#chat-log').filter({hasText:'房主只送給第二席'}).count(),0,'a host-originated private message must not be delivered to another guest')
+  assert.equal(await gamePages[3].locator('#chat-log').filter({hasText:'房主只送給第二席'}).count(),0,'a host-originated private message must not be delivered to an unrelated guest')
   await Promise.all([gamePages[0], gamePages[1]].map(page => waitFor(page, () => {
     const badge = document.querySelector('#network-quality')
     return badge && !badge.classList.contains('hidden') && /p\d+ \d+ ms/.test(badge.textContent)
@@ -545,7 +628,7 @@ try {
     handoffContexts.push(context)
     const page=await context.newPage()
     page.on('pageerror',error=>{throw error})
-    await page.goto('http://127.0.0.1:'+webPort+'/?test-christmas=off')
+    await page.goto('http://127.0.0.1:'+webPort+'/?test-christmas=off&handoff-debug=1')
     handoffPages.push(page)
   }
   const [handoffHost,handoffCandidate,handoffGuest]=handoffPages
@@ -565,11 +648,14 @@ try {
   await Promise.all(handoffPages.map(page=>page.locator('#battle-info').waitFor({state:'visible'})))
   await handoffCandidate.waitForFunction(()=>window.__gameNetwork.role==='guest'&&window.__gameDebug.tick()>20,undefined,{timeout:20_000})
   await handoffGuest.waitForFunction(()=>window.__gameNetwork.connectedCount===1,undefined,{timeout:20_000})
+  await handoffHost.waitForFunction(()=>window.__handoffDiagnostics?.some(entry=>entry.stage==='position-accepted'),undefined,{timeout:10_000})
+  await handoffCandidate.waitForFunction(()=>window.__handoffDiagnostics?.some(entry=>entry.stage==='ready-accepted'),undefined,{timeout:10_000})
   await new Promise(resolve=>setTimeout(resolve,1200))
   const tickBeforeHostExit=await handoffCandidate.evaluate(()=>window.__gameDebug.tick())
+  const hostHandoffTrace=await handoffHost.evaluate(()=>window.__handoffDiagnostics?.slice(-8)??[])
   const hostExitAt=Date.now()
   await handoffContexts[0].close()
-  await handoffCandidate.waitForFunction(()=>window.__gameNetwork.role==='host'&&document.querySelector('#network-status')?.textContent?.includes('已接手第 2 席成為房主')&&document.querySelector('#battle-gate')?.classList.contains('hidden'),undefined,{timeout:60_000}).catch(async error=>{throw new Error(`ready P2P guest did not take over after host closed; status=${await handoffCandidate.locator('#network-status').textContent()}; cause=${error.message}`)})
+  await handoffCandidate.waitForFunction(()=>window.__gameNetwork.role==='host'&&document.querySelector('#network-status')?.textContent?.includes('已接手第 2 席成為房主')&&document.querySelector('#battle-gate')?.classList.contains('hidden'),undefined,{timeout:60_000}).catch(async error=>{const candidateTrace=await handoffCandidate.evaluate(()=>window.__handoffDiagnostics?.slice(-12)??[]),guestTrace=await handoffGuest.evaluate(()=>window.__handoffDiagnostics?.slice(-8)??[]);throw new Error(`ready P2P guest did not take over after host closed; status=${await handoffCandidate.locator('#network-status').textContent()}; candidateRole=${await handoffCandidate.evaluate(()=>window.__gameNetwork.role)}; guestRole=${await handoffGuest.evaluate(()=>window.__gameNetwork.role)}; hostTrace=${JSON.stringify(hostHandoffTrace)}; candidateTrace=${JSON.stringify(candidateTrace)}; guestTrace=${JSON.stringify(guestTrace)}; cause=${error.message}`)})
   assert.ok(Date.now()-hostExitAt<60_000,'P2P host handoff must complete within the planned 60-second window')
   await handoffGuest.waitForFunction(()=>window.__gameNetwork.role==='guest'&&window.__gameNetwork.connectedCount===1,undefined,{timeout:20_000})
   await handoffCandidate.waitForFunction(tick=>window.__gameDebug.tick()>tick, tickBeforeHostExit,{timeout:20_000})

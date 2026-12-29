@@ -1,4 +1,5 @@
 export interface ScreenPoint { x: number; y: number }
+export interface CameraTransform { x: number; y: number; zoom: number }
 export interface PinchState { distance: number; midpoint: ScreenPoint }
 export interface CameraMovementInput {
   keys: ReadonlySet<string>
@@ -12,6 +13,13 @@ export interface CameraMovementInput {
 
 export function screenPoint(clientX: number, clientY: number): ScreenPoint {
   return { x: clientX, y: clientY }
+}
+
+export function screenToWorldPoint(screen: ScreenPoint, camera: CameraTransform, visualOffset: ScreenPoint = { x: 0, y: 0 }): ScreenPoint {
+  return {
+    x: camera.x + (screen.x - visualOffset.x) / camera.zoom,
+    y: camera.y + (screen.y - visualOffset.y) / camera.zoom,
+  }
 }
 
 export function pinchState(first: ScreenPoint, second: ScreenPoint): PinchState {

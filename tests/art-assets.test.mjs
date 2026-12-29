@@ -92,6 +92,7 @@ test('一般背景清冊不預載核能、非本局時代或節慶世界素材',
   const nuclear=new Set(NUCLEAR_GAME_ART_URLS.map(fileOf))
   for(const file of nuclear)assert.equal(core.has(file),false,`${file} belongs to an opt-in nuclear batch`)
   for(const file of [
+    'nanhai-terrain-era-atlas-v1.webp',
     'nanhai-building-atlas-industrial-v1.webp',
     'nanhai-building-atlas-modern-v1.webp',
     'nanhai-building-atlas-renewable-v1.webp',
@@ -100,6 +101,12 @@ test('一般背景清冊不預載核能、非本局時代或節慶世界素材',
     'nanhai-house-renewable-v1.webp',
     'nanhai-christmas-world-atlas-v1.webp',
   ])assert.equal(core.has(file),false,`${file} must be selected by match era or season`)
+  const renderer=readFileSync(new URL('../src/v2/render.ts',import.meta.url),'utf8')
+  const worldBatch=renderer.slice(renderer.indexOf('prepareBackgroundWorldArtImages('),renderer.indexOf('prepareOpeningArtImages('))
+  const painterStart=renderer.indexOf('private paintLandTexture(')
+  const landPainter=renderer.slice(painterStart,renderer.indexOf('private ',painterStart+1))
+  assert.doesNotMatch(worldBatch,/nanhai-terrain-era-atlas-v1\.webp/,'terrain-era art is not part of the per-match world warm-up')
+  assert.match(landPainter,/startLazyArt\(this\.terrainEraAtlas/,'first non-base terrain draw must request the era atlas')
   assert.deepEqual(selectEraWorldArtFiles([0,2,2,4]),[
     'nanhai-building-atlas-modern-v1.webp',
     'nanhai-house-modern-v1.webp',

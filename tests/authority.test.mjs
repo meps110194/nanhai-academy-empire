@@ -17,10 +17,14 @@ async function freePort() {
 
 function packet(socket, predicate, timeout = 60000) {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { cleanup(); reject(new Error(`等待伺服器封包逾時：${predicate.toString()}`)) }, timeout)
+    const observedTypes = []
+    const expectation = String(predicate).replace(/\s+/g, ' ').slice(0, 180)
+    const timer = setTimeout(() => { cleanup(); reject(new Error(`等待封包逾時：${expectation}；最近封包：${observedTypes.join(', ') || '無'}`)) }, timeout)
     const onMessage = raw => {
       let value
       try { value = JSON.parse(raw.toString()) } catch { return }
+      observedTypes.push(typeof value.type === 'string' ? value.type : '(缺少 type)')
+      if (observedTypes.length > 8) observedTypes.shift()
       if (!predicate(value)) return
       cleanup(); resolve(value)
     }
@@ -93,29 +97,29 @@ test('authoritative server runs an eight seat 4v4 match and reclaims a disconnec
   assert.ok(checkpoints.every(checkpoint => checkpoint.state.state.nuclearEraEnabled === true), 'enabled room rule must be copied into every authoritative seat checkpoint')
 
   const rejectedTraining = packet(players[7], p => p.type === 'error' && p.message.includes('轟炸機'))
-  players[7].send(JSON.stringify({ type: 'action', action: { kind: 'train', unit: 'bomber' } }))
+  players[7].send(JSON.stringify({ type: 'action', roundId: 1, requestId: randomUUID(), action: { kind: 'train', unit: 'bomber' } }))
   assert.match((await rejectedTraining).message, /需要進入.*才能訓練轟炸機/)
 
   const trainedSeat = packet(players[7], p => p.type === 'snapshot' && p.state.state.wallets[7].food === 365)
-  players[7].send(JSON.stringify({ type: 'action', action: { kind: 'train', unit: 'infantry' } }))
+  players[7].send(JSON.stringify({ type: 'action', roundId: 1, requestId: randomUUID(), action: { kind: 'train', unit: 'infantry' } }))
   const trainedCheckpoint = await trainedSeat
   assert.equal(trainedCheckpoint.state.state.wallets[7].food, 365, 'authoritative guest training must spend the correct seat resources')
   const infantry = trainedCheckpoint.state.state.units.find(unit => unit.team === 7 && unit.type === 'infantry')
   assert.ok(infantry, '權威伺服器應訓練指定席位的步兵')
   const attackMoveSnapshot = packet(players[7], p => p.type === 'snapshot' && p.state.state.units.some(unit => unit.id === infantry.id && unit.attackMove === true && unit.target))
-  players[7].send(JSON.stringify({ type: 'action', action: { kind: 'command', mode: 'attack-move', x: 1200, y: 850, ids: [infantry.id] } }))
+  players[7].send(JSON.stringify({ type: 'action', roundId: 1, requestId: randomUUID(), action: { kind: 'command', mode: 'attack-move', x: 1200, y: 850, ids: [infantry.id] } }))
   const attackMoveCheckpoint = await attackMoveSnapshot
   assert.equal(attackMoveCheckpoint.state.state.units.find(unit => unit.id === infantry.id).attackMove, true, '權威模式應保留攻擊移動命令狀態')
   const patrolSnapshot = packet(players[7], p => p.type === 'snapshot' && p.state.state.units.some(unit => unit.id === infantry.id && unit.patrol && unit.target))
-  players[7].send(JSON.stringify({ type: 'action', action: { kind: 'command', mode: 'patrol', x: 1250, y: 850, ids: [infantry.id] } }))
+  players[7].send(JSON.stringify({ type: 'action', roundId: 1, requestId: randomUUID(), action: { kind: 'command', mode: 'patrol', x: 1250, y: 850, ids: [infantry.id] } }))
   const patrolCheckpoint = await patrolSnapshot
   assert.equal(patrolCheckpoint.state.state.units.find(unit => unit.id === infantry.id).patrol.towardDestination, true, '權威伺服器應同步巡邏端點與方向')
   const guardSnapshot = packet(players[7], p => p.type === 'snapshot' && p.state.state.units.some(unit => unit.id === infantry.id && unit.guardPoint))
-  players[7].send(JSON.stringify({ type: 'action', action: { kind: 'command', mode: 'guard', x: 1280, y: 820, ids: [infantry.id] } }))
+  players[7].send(JSON.stringify({ type: 'action', roundId: 1, requestId: randomUUID(), action: { kind: 'command', mode: 'guard', x: 1280, y: 820, ids: [infantry.id] } }))
   const guardCheckpoint = await guardSnapshot
   assert.ok(guardCheckpoint.state.state.units.find(unit => unit.id === infantry.id).guardPoint, '權威伺服器應同步守衛位置')
 
-  players[7].send(JSON.stringify({ type: 'action', action: { kind: 'advance' } }))
+  players[7].send(JSON.stringify({ type: 'action', roundId: 1, requestId: randomUUID(), action: { kind: 'advance' } }))
   const advanced = await packet(players[7], p => p.type === 'snapshot' && p.state.state.era[7] > 0)
   assert.equal(advanced.state.state.era[7], 1)
 

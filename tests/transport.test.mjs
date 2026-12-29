@@ -30,11 +30,23 @@ test('共用傳輸重組忽略重複片段、過期清除並拒絕衝突片段',
   const expiring = new TransportPacketAssembler()
   assert.equal(expiring.accept(fragments[0], 0), null)
   assert.equal(expiring.accept(fragments[1], 16_000), null, 'expired partial packet must not join a later fragment')
+  assert.deepEqual(expiring.drainFailures(), [{ id: fragments[0].id, reason: 'expired' }], 'expiry must be observable by the network layer')
+  const quietExpiry = new TransportPacketAssembler()
+  assert.equal(quietExpiry.accept(fragments[0], 0), null)
+  assert.deepEqual(quietExpiry.sweep(15_001), [{ id: fragments[0].id, reason: 'expired' }], 'a packet that never receives another fragment must still expire observably')
 
   const conflicting = new TransportPacketAssembler()
   assert.equal(conflicting.accept(fragments[0], 0), null)
   assert.equal(conflicting.accept({ ...fragments[0], payload: 'different' }, 1), null)
   assert.equal(conflicting.accept(fragments[1], 2), null, 'conflicting duplicate must discard the partial packet')
+  assert.deepEqual(conflicting.drainFailures(), [{ id: fragments[0].id, reason: 'conflicting-duplicate' }], 'conflicting fragments must not be silently discarded')
+})
+
+test('分片重組佇列擠出舊封包時提供可處理的失敗通知', () => {
+  const fragments = ['transport-test-packet-evict-01', 'transport-test-packet-evict-02', 'transport-test-packet-evict-03'].map(id => ({ type: 'transport-fragment', id, index: 0, total: 2, payload: 'part' }))
+  const assembler = new TransportPacketAssembler()
+  for (const fragment of fragments) assert.equal(assembler.accept(fragment, 0), null)
+  assert.deepEqual(assembler.drainFailures(), [{ id: fragments[0].id, reason: 'pending-limit' }], 'bounded pending storage must report which partial packet was evicted')
 })
 
 test('共用傳輸會在重組界限之外拒絕封包', () => {

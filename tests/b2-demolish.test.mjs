@@ -133,7 +133,7 @@ test('核倒數中的 B-2 拒收拆除令：命令退回、旗標不殘留，倒
   const b2 = game.spawnUnit(0, 'b2', 400, 1000)
   b2.nuclearBombLoaded = true
   game.nuclearWarheads[0] = 2
-  game.command(foe.x, foe.y, 0, [b2.id], 'move')
+  game.command(foe.x, foe.y, 0, [b2.id], 'nuclear-strike')
   for (let tick = 0; tick < 20 * 120; tick++) {
     game.update(.05)
     if (b2.nuclearCountdown !== undefined) break
@@ -167,7 +167,7 @@ test('倒數中的 B-2 與拓荒者同選：拓荒者照常拆除，B-2 被排�
   const b2 = game.spawnUnit(0, 'b2', 400, 1000)
   b2.nuclearBombLoaded = true
   const worker = game.spawnUnit(0, 'worker', 1400, 1000)
-  game.command(foe.x, foe.y, 0, [b2.id], 'move')
+  game.command(foe.x, foe.y, 0, [b2.id], 'nuclear-strike')
   for (let tick = 0; tick < 20 * 120; tick++) {
     game.update(.05)
     if (b2.nuclearCountdown !== undefined) break
@@ -183,7 +183,7 @@ test('有彈 B-2 正常攻擊敵方建築：仍走核武分支、觸發核倒數
   const target = game.spawnBuilding(1, 'barracks', 1450, 1000, true)
   const b2 = game.spawnUnit(0, 'b2', 400, 1000)
   b2.nuclearBombLoaded = true
-  game.command(target.x, target.y, 0, [b2.id], 'move')
+  game.command(target.x, target.y, 0, [b2.id], 'nuclear-strike')
   let countdownAt = -1, exploded = false
   for (let tick = 0; tick < 20 * 120; tick++) {
     game.update(.05)

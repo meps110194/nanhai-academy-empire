@@ -7,7 +7,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "test": "node scripts/update-faction-balance-docs.mjs --check && node --test --test-concurrency=1 tests/*.test.mjs",
     "docs:balance": "node scripts/update-faction-balance-docs.mjs",
     "test:e2e": "node tests/v2-e2e.mjs",
     "test:v2-e2e": "node tests/v2-e2e.mjs",

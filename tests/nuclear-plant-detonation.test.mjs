@@ -149,7 +149,7 @@ test('B-2 核倒數引爆：爆心旁的完工核電廠被炸毀並連鎖引爆'
   const b2 = game.spawnUnit(0, 'b2', 400, 1000)
   b2.nuclearBombLoaded = true
   game.nuclearWarheads[0] = 2
-  game.command(plant.x, plant.y, 0, [b2.id], 'attack-move')
+  game.command(plant.x, plant.y, 0, [b2.id], 'nuclear-strike')
   let countdownSeen = false, destroyedAt = -1
   for (let tick = 0; tick < 300 * 20; tick++) {
     game.update(.05)

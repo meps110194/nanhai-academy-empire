@@ -29,9 +29,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Verify generated faction balance docs
-        run: |
-          npm run docs:balance
-          git diff --exit-code -- README.md docs/balance-report.md
+        run: npm run docs:balance -- --check
       - name: Build website
         run: npm run build
         env:

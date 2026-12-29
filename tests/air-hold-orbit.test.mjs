@@ -23,16 +23,20 @@ for (const type of ['aircraft', 'interceptor', 'b2']) {
     step(game, 20)
     assert.ok(u.airHoldPoint, '無命令的固定翼應進入待命盤旋')
     const radii = []
-    let moved = 0, prev = { x: u.x, y: u.y }
+    let moved = 0, stoppedTicks = 0, prev = { x: u.x, y: u.y }
     for (let tick = 0; tick < 20 * 20; tick++) {
       game.update(.05)
       radii.push(D(u, u.airHoldPoint))
-      moved += D(u, prev); prev = { x: u.x, y: u.y }
+      const stepDistance = D(u, prev)
+      moved += stepDistance
+      if (stepDistance < .001) stoppedTicks++
+      prev = { x: u.x, y: u.y }
       if (tick % 400 === 0) drain(game)
     }
     assert.ok(Math.min(...radii) > 150, `穩定後的待命盤旋不應再穿過待命中心附近大幅擺動，最小半徑 ${Math.min(...radii).toFixed(0)}`)
     assert.ok(Math.max(...radii) < 260, `穩定後的待命盤旋應收斂在設計半徑附近，不應越繞越遠，最大半徑 ${Math.max(...radii).toFixed(0)}`)
     assert.ok(moved > 500, `待命盤旋應持續飛行，20 秒移動距離 ${moved.toFixed(0)} 過短`)
+    assert.equal(stoppedTicks, 0, `固定翼待命盤旋每 tick 都應前進，觀察到 ${stoppedTicks} 個停頓 tick`)
   })
 
   test(`${type === 'aircraft' ? '偵察機' : type === 'interceptor' ? '截擊機' : 'B-2'}待命後仍可接受移動命令並抵達目的地`, () => {
@@ -64,6 +68,25 @@ test('偵察機攻擊單位目標：射程內按冷卻開火，應擊殺步兵',
   }
   assert.ok(firstHit >= 0 && firstHit <= 5, `攻擊盤旋應在數秒內首傷，實際 ${firstHit < 0 ? '無首傷' : firstHit.toFixed(1) + 's'}`)
   assert.ok(target.hp <= 0, '偵察機應在 40 秒內擊殺步兵，否則攻擊盤旋開火被卡住')
+})
+
+test('偵察機在射程內攻擊時每個有效 tick 都持續飛行', () => {
+  const game = makeGame()
+  game.spawnBuilding(0, 'airfield', 600, 600, true)
+  const target = game.spawnUnit(1, 'infantry', 1000, 1000)
+  const plane = game.spawnUnit(0, 'aircraft', 1000, 900)
+  game.command(target.x, target.y, 0, [plane.id])
+  let stoppedTicks = 0, observedTicks = 0, previous = { x: plane.x, y: plane.y }
+  for (let tick = 0; tick < 200 && target.hp > 0; tick++) {
+    game.update(.05)
+    if (Math.hypot(plane.x - target.x, plane.y - target.y) <= 180) {
+      observedTicks++
+      if (D(plane, previous) < .001) stoppedTicks++
+    }
+    previous = { x: plane.x, y: plane.y }
+  }
+  assert.ok(observedTicks >= 100, `偵察機應多次飛入射程開火，實際 ${observedTicks} tick`)
+  assert.equal(stoppedTicks, 0, `射程內交戰時不得停在空中，觀察到 ${stoppedTicks} 個停頓 tick`)
 })
 
 test('截擊機攻擊建築：射程內按冷卻開火，應摧毀兵營', () => {
@@ -109,7 +132,7 @@ test('B-2 核倒數期間保持單倍速撤離飛行，不穿過整補點、不�
   u.nuclearBombLoaded = true
   game.nuclearWarheads[0] = 1
   const target = game.spawnBuilding(1, 'tower', 1000, 1000, true)
-  game.command(target.x, target.y, 0, [u.id])
+  game.command(target.x, target.y, 0, [u.id], 'nuclear-strike')
   let moved = 0, prev = null, detonated = false
   for (let tick = 0; tick < 30 * 20; tick++) {
     u.airFlightRemaining = 9999

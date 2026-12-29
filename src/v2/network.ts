@@ -1,11 +1,12 @@
 import { classifyRoomError, RECONNECT_STATE_COPY, type ReconnectState } from './reconnect.ts'
-import { encodeSerializedTransportPacket, encodeTransportPacket, TransportPacketAssembler } from './transport.ts'
+import { encodeSerializedTransportPacket, encodeTransportPacket, TransportPacketAssembler, type TransportPacketFailure } from './transport.ts'
 export type V2NetworkRole = 'host' | 'guest'
-export type V2SignalType = 'created' | 'joined' | 'peer-joining' | 'peer-join-failed' | 'peer-joined' | 'peer-left' | 'offer' | 'answer' | 'candidate' | 'restart-request' | 'lock-room' | 'end-room' | 'reject-peer' | 'ping' | 'pong' | 'error' | 'invite-status' | 'match-recorded' | 'room-ended' | 'host-promoted' | 'host-changed' | 'pre-join-chat' | 'pre-join-chat-started' | 'pre-join-chat-left' | 'pre-join-chat-ended' | 'pre-join-chat-opened' | 'pre-join-chat-rate-limited' | 'pre-join-chat-report' | 'pre-join-chat-report-received'
+export type V2SignalType = 'created' | 'joined' | 'peer-joining' | 'peer-join-failed' | 'peer-joined' | 'peer-left' | 'offer' | 'answer' | 'candidate' | 'restart-request' | 'lock-room' | 'end-room' | 'reject-peer' | 'ping' | 'pong' | 'handoff-position-accepted' | 'handoff-ready-accepted' | 'error' | 'invite-status' | 'match-recorded' | 'room-ended' | 'host-promoted' | 'host-changed' | 'pre-join-chat' | 'pre-join-chat-started' | 'pre-join-chat-left' | 'pre-join-chat-ended' | 'pre-join-chat-opened' | 'pre-join-chat-rate-limited' | 'pre-join-chat-report' | 'pre-join-chat-report-received'
 // 23 項：斷線狀態回呼。transient 為短暫中斷（仍可重連）、timed-out 為重連逾時
 //（空席已由 AI 接手）、room-ended 為房間已結束（不可重連）、duplicate 為重複加入。
 export type V2ConnectionState = { kind: ReconnectState; peerId?: string; message: string; retryable: boolean }
-export type V2SignalMessage = { type: V2SignalType; code?: string; data?: RTCSessionDescriptionInit | RTCIceCandidateInit; message?: string; retryAfterMs?: number; peerId?: string; team?: number; capacity?: number; nonce?: number; text?: string; nickname?: string; visitorId?: string; messageId?: string; seatToken?: string; publicMatch?: boolean; leaderEpoch?: number; roundId?: number; tick?: number; guests?: string[]; handoffEvidence?: { positionTick: number; readyTick: number; positionHash: string; readyHash: string; positionAgeMs: number; readyAgeMs: number; readyAfterPositionMs: number } }
+export type V2SignalMessage = { type: V2SignalType; code?: string; data?: RTCSessionDescriptionInit | RTCIceCandidateInit; message?: string; retryAfterMs?: number; peerId?: string; successorPeerId?: string; team?: number; capacity?: number; nonce?: number; text?: string; nickname?: string; visitorId?: string; messageId?: string; seatToken?: string; publicMatch?: boolean; hash?: string; leaderEpoch?: number; roundId?: number; tick?: number; guests?: string[]; handoffEvidence?: { positionTick: number; readyTick: number; positionHash: string; readyHash: string; positionAgeMs: number; readyAgeMs: number; readyAfterPositionMs: number } }
+export type V2HandoffAck = { type: 'handoff-position-accepted' | 'handoff-ready-accepted'; roundId: number; tick: number; leaderEpoch: number; hash: string; successorPeerId?: string }
 export type V2LobbyPlayer = { team: number; connected: boolean; ready: boolean; faction: string; nickname?: string; latency?: number | null; /** v1.813（A-22）：入房後仍在洽談、尚未接受應戰。 */ inConversation?: boolean }
 export type V2LobbyMode = 'ffa' | '2v2' | '3v3' | '4v4'
 // v1.813（A-22）：加入前洽談的客戶端事件。opened／message（fromHost）是訪客端
@@ -93,11 +94,13 @@ export class V2Multiplayer {
   onReady: (peerId: string) => void = () => {}
   onLobby: (players: V2LobbyPlayer[], mode?: V2LobbyMode, nuclearEraEnabled?: boolean) => void = () => {}
   onPacket: (packet: unknown, peerId: string) => void = () => {}
+  onTransportPacketFailure: (peerId: string, failures: TransportPacketFailure[]) => void = () => {}
   onDisconnect: (peerId?: string) => void = () => {}
   onConnectionState: (state: V2ConnectionState) => void = () => {}
   onLatency: (peerId: string, milliseconds: number) => void = () => {}
   onInviteStatus: (result: { ok: boolean; published?: boolean; expiresAt?: number; message: string }) => void = () => {}
   onMatchStatus: (result: { ok: boolean; message: string }) => void = () => {}
+  onHandoffAck: (ack: V2HandoffAck) => void = () => {}
   onPreJoinChat: (event: PreJoinChatEvent) => void = () => {}
   onHostPromoted: (handoff: { peerId: string; team: number; leaderEpoch: number; roundId: number; tick: number; guests: string[]; evidence?: { positionTick: number; readyTick: number; positionHash: string; readyHash: string; positionAgeMs: number; readyAgeMs: number; readyAfterPositionMs: number } }) => boolean | Promise<boolean> = () => false
   private socket: WebSocket | null = null
@@ -105,6 +108,21 @@ export class V2Multiplayer {
   private preJoinVisitorId: string | null = null
   private preJoinIntentionalClose = false
   private roomLocked = false
+
+  private acceptTransportFragment(assembler: TransportPacketAssembler, peerId: string, packet: unknown) {
+    if (!this.transportAssemblySweep) this.transportAssemblySweep = setInterval(() => {
+      const authorityFailures = this.authorityPacketAssembler.sweep()
+      if (authorityFailures.length) this.onTransportPacketFailure('authority', authorityFailures)
+      for (const [id, pendingAssembler] of this.peerPacketAssemblers) {
+        const failures = pendingAssembler.sweep()
+        if (failures.length) this.onTransportPacketFailure(id, failures)
+      }
+    }, 1000)
+    const encoded = assembler.accept(packet)
+    const failures = assembler.drainFailures()
+    if (failures.length) this.onTransportPacketFailure(peerId, failures)
+    return encoded
+  }
   publicMatch = false
   seatNickname = ''
   private admittedPeerIds = new Set<string>()
@@ -119,6 +137,7 @@ export class V2Multiplayer {
   private authorityPacketAssembler = new TransportPacketAssembler()
   private peers = new Map<string, Peer>()
   private peerPacketAssemblers = new Map<string, TransportPacketAssembler>()
+  private transportAssemblySweep: ReturnType<typeof setInterval> | null = null
   private peerDisconnectTimers = new Map<string, ReturnType<typeof setTimeout>>()
   private peerLeaveProbes = new Map<string, { nonce: string; timer: ReturnType<typeof setTimeout> }>()
   private intentionalClose = false
@@ -245,7 +264,7 @@ export class V2Multiplayer {
         let message: Record<string, unknown>
         try { message = JSON.parse(data) } catch { return }
         if (message.type === 'transport-fragment') {
-          const encoded = this.authorityPacketAssembler.accept(message)
+          const encoded = this.acceptTransportFragment(this.authorityPacketAssembler, 'authority', message)
           if (encoded === null) return
           try { message = JSON.parse(encoded) } catch { return }
         }
@@ -358,7 +377,7 @@ export class V2Multiplayer {
         let message: Record<string, unknown>
         try { message = JSON.parse(event.data) } catch { return }
         if (message.type === 'transport-fragment') {
-          const encoded = this.authorityPacketAssembler.accept(message)
+          const encoded = this.acceptTransportFragment(this.authorityPacketAssembler, 'authority', message)
           if (encoded === null) return
           try { message = JSON.parse(encoded) } catch { return }
         }
@@ -464,7 +483,10 @@ export class V2Multiplayer {
   async create(capacity: 2 | 4 | 6 | 8 = 2, shareCity = false, mode: V2LobbyMode = 'ffa') {
     return this.runSignalExclusive(async () => {
       this.resetPeerIceServers()
-      if (rtcConfiguration().iceTransportPolicy === 'relay') await this.preparePeerIceServers()
+      // Check the Worker before opening a room even when direct ICE is allowed.
+      // If TURN is unavailable, STUN remains usable, but turnConnectionNotice
+      // lets the lobby explain that restricted networks may still fail.
+      await this.preparePeerIceServers()
       await this.openSignal('host', '', capacity, shareCity, '', mode)
     })
   }
@@ -472,7 +494,9 @@ export class V2Multiplayer {
   async join(code: string, shareCity = false, nickname = '') {
     return this.runSignalExclusive(async () => {
       this.resetPeerIceServers()
-      if (rtcConfiguration().iceTransportPolicy === 'relay') await this.preparePeerIceServers()
+      // Do the same preflight as the host so both sides know whether relay is
+      // available before signaling / ICE negotiation starts.
+      await this.preparePeerIceServers()
       await this.openSignal('guest', code, 2, shareCity, nickname)
     })
   }
@@ -712,6 +736,13 @@ export class V2Multiplayer {
     return true
   }
 
+  rejectPeer(peerId:string,message:string){
+    if(this.role!=='host'||this.authoritative||!/^p[1-7]$/.test(peerId))return false
+    const copy=message.slice(0,180),notified=this.send({type:'protocol-rejected',message:copy},peerId),signalled=this.socket?.readyState===WebSocket.OPEN
+    if(signalled)this.socket!.send(JSON.stringify({type:'reject-peer',peerId,data:{message:copy}}))
+    return notified||signalled
+  }
+
   lockRoom() {
     if (this.role !== 'host' || this.authoritative) return
     this.roomLocked = true
@@ -798,6 +829,12 @@ export class V2Multiplayer {
     try {
       if (typeof raw !== 'string') return
       const message = JSON.parse(raw) as V2SignalMessage
+      if (message.type === 'handoff-position-accepted' || message.type === 'handoff-ready-accepted') {
+        const valid = Number.isSafeInteger(message.roundId) && Number(message.roundId) >= 0 && Number.isSafeInteger(message.tick) && Number(message.tick) >= 0 && Number.isSafeInteger(message.leaderEpoch) && Number(message.leaderEpoch) >= 0 && typeof message.hash === 'string' && /^[a-f0-9]{8,128}$/i.test(message.hash) && (message.type !== 'handoff-position-accepted' || typeof message.successorPeerId === 'string' && /^p[1-7]$/.test(message.successorPeerId))
+        if (!valid) return
+        this.onHandoffAck({ type: message.type, roundId: Number(message.roundId), tick: Number(message.tick), leaderEpoch: Number(message.leaderEpoch), hash: message.hash!, ...(message.type === 'handoff-position-accepted' ? { successorPeerId: message.successorPeerId } : {}) })
+        return
+      }
       if ((message as V2SignalMessage & { type: string }).type === 'invite-status') { this.onInviteStatus(message as V2SignalMessage & { ok: boolean; published?: boolean; expiresAt?: number; message: string }); return }
       if ((message as V2SignalMessage & { type: string }).type === 'match-recorded') { this.onMatchStatus(message as V2SignalMessage & { ok: boolean; message: string }); return }
       if (message.type === 'pre-join-chat-report-received') { this.onPreJoinChat({ kind: 'report-received', visitorId: String(message.visitorId || ''), message: String(message.message || '檢舉已送達訊號服務。') }); return }
@@ -1036,7 +1073,7 @@ export class V2Multiplayer {
         if (packet?.type === 'transport-fragment') {
           let assembler = this.peerPacketAssemblers.get(peerId)
           if (!assembler) { assembler = new TransportPacketAssembler(); this.peerPacketAssemblers.set(peerId, assembler) }
-          const encoded = assembler.accept(packet)
+          const encoded = this.acceptTransportFragment(assembler, peerId, packet)
           if (encoded === null) return
           packet = JSON.parse(encoded)
         }
@@ -1210,6 +1247,8 @@ export class V2Multiplayer {
 
   close() {
     this.intentionalClose = true
+    if (this.transportAssemblySweep) clearInterval(this.transportAssemblySweep)
+    this.transportAssemblySweep = null
     this.closePreJoinChat()
     for (const timer of this.peerDisconnectTimers.values()) clearTimeout(timer)
     this.peerDisconnectTimers.clear()

@@ -82,7 +82,6 @@ export interface ResearchBlockerInput {
   requiredEraName: string
   currentEraName: string
   eraMet: boolean
-  eraQueue: QueuedWork | null
   /** 進行中的其他研究（不含本項自身）；沒有時為 null。 */
   researchQueue: QueuedWork | null
   facilityName: string
@@ -103,7 +102,6 @@ export function researchBlockerSummary(input: ResearchBlockerInput): string {
   if (input.gameEnded) return '戰局已結束，不能開始研究。'
   const parts: string[] = []
   if (!input.eraMet) parts.push(`需要${input.requiredEraName}（目前${input.currentEraName}）`)
-  if (input.eraQueue) parts.push(`請等待「${input.eraQueue.name}」升級完成（約剩 ${Math.ceil(input.eraQueue.remainingSeconds)} 秒）`)
   if (input.researchQueue) parts.push(`請等待「${input.researchQueue.name}」研究完成（約剩 ${Math.ceil(input.researchQueue.remainingSeconds)} 秒）`)
   if (input.facility === 'missing') parts.push(`需要先建造${input.facilityName}`)
   else if (input.facility === 'building') parts.push(`${input.facilityName}施工中 ${Math.floor(input.facilityProgressPercent ?? 0)}%`)

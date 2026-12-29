@@ -114,7 +114,7 @@ try {
     window.__challengeObserver=new MutationObserver(()=>{if(document.getElementById('challenge-prompt').classList.contains('hidden'))window.__challengeHiddenCount++})
     window.__challengeObserver.observe(document.getElementById('challenge-prompt'),{attributes:true,attributeFilter:['class']})
   })
-  await acceptedPlayer.evaluate(()=>{for(let i=0;i<8;i++){document.getElementById('join-room').dispatchEvent(new MouseEvent('click',{bubbles:true}));window.__gameNetwork.send({type:'hello',faction:'jianguo',nickname:'應戰玩家'})}})
+  await acceptedPlayer.evaluate(()=>{for(let i=0;i<8;i++){document.getElementById('join-room').dispatchEvent(new MouseEvent('click',{bubbles:true}));window.__gameNetwork.send({type:'hello',protocolVersion:10,faction:'jianguo',nickname:'應戰玩家'})}})
   await acceptedPlayer.waitForTimeout(1200)
   assert.equal(await hostPage.locator('#challenge-prompt').isVisible(),true,'repeated send attempts must keep one persistent challenge prompt')
   assert.equal(await hostPage.evaluate(()=>window.__challengeHiddenCount),0,'the host challenge prompt must never flash closed during repeated requests')

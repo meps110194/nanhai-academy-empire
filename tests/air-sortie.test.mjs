@@ -200,7 +200,7 @@ test('B-2 核爆後返航：進場點落在焦土裡時改直飛整補點，35 �
   bomber.nuclearBombLoaded = true
   game.nuclearWarheads[0] = 1
   const target = game.spawnBuilding(1, 'tower', 1350, 950, true)
-  bomber.targetId = target.id
+  game.command(target.x, target.y, 0, [bomber.id], 'nuclear-strike')
   const detonatedAt = waitUntil(game, () => game.events.some(e => e.type === 'nuclear-explosion'), 30)
   assert.ok(detonatedAt >= 0, 'B-2 應引爆核彈')
   step(game, 35)

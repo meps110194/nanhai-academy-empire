@@ -16,7 +16,7 @@
 
 `tests/balance-matrix.mjs` 已改為預設 10 個可重現的資源庫存種子，每個種子跑完整 18 組勢力／地圖／席位場景，總計 180 場。可用 `--nuclear=true`／`--nuclear=false` 明確指定房規，輸出首行會列出實際條件；預設 true 對齊新單人局，指定 false 可量四時代基準。各資源節點目前與再生庫存依 seed 在 ±8% 內獨立變動；AI、地圖幾何、勢力數值和資源採集規則不變。每勢力先算每個 seed 的勝率，再以 seed 為群組做 10,000 次 bootstrap，輸出 95% 信賴區間，避免把同一 seed 的 18 場當成 18 個獨立樣本。
 
-例如 `npm run evaluate:balance -- --nuclear=true --replicates=10 --seed=202701 --output=reports/balance-nuclear-seed-202701.json` 可量新單人局預設房規並保存版本化 JSON，內含 seed 清單、參數、逐局結果、每 seed 勝率及 CI；以另一個 `--seed` 和輸出路徑保存第二組作穩定性比較。指定 `--nuclear=false` 可保留四時代基準。同一組 `--seed`／`--replicates` 會重現相同場景；換起始 seed 可抽取另一組資源情境。這是資源庫存敏感度矩陣，不涵蓋地形改變、AI 策略隨機性或真人操作。候選未執行，尚無新的勝率或區間可供調整勢力數值。
+例如 `npm run evaluate:balance -- --nuclear=true --replicates=10 --seed=202701 --output=reports/balance-nuclear-seed-202701.json` 可量新單人局預設房規並保存版本化 JSON，內含來源 Git SHA、工作樹是否有未提交修改、seed 清單、參數、逐局結果、每 seed 勝率及 CI；以另一個 `--seed` 和輸出路徑保存第二組作穩定性比較。指定 `--nuclear=false` 可保留四時代基準。同一組 `--seed`／`--replicates` 會重現相同場景；換起始 seed 可抽取另一組資源情境。這是資源庫存敏感度矩陣，不涵蓋地形改變、AI 策略隨機性或真人操作。候選未執行，尚無新的勝率或區間可供調整勢力數值。
 
 ## 2026-12-23｜船機轉向修正後的固定矩陣
 

@@ -17,10 +17,14 @@ async function freePort() {
 
 function packet(socket, predicate, timeout = 60_000) {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { cleanup(); reject(new Error('等待伺服器封包逾時')) }, timeout)
+    const observedTypes = []
+    const expectation = String(predicate).replace(/\s+/g, ' ').slice(0, 180)
+    const timer = setTimeout(() => { cleanup(); reject(new Error(`等待封包逾時：${expectation}；最近封包：${observedTypes.join(', ') || '無'}`)) }, timeout)
     const onMessage = raw => {
       let value
       try { value = JSON.parse(raw.toString()) } catch { return }
+      observedTypes.push(typeof value.type === 'string' ? value.type : '(缺少 type)')
+      if (observedTypes.length > 8) observedTypes.shift()
       if (!predicate(value)) return
       cleanup(); resolve(value)
     }
@@ -84,7 +88,7 @@ test('authority 23 項：快照帶 roundId、token 重連回原席、重複加�
   assert.equal(guestCheckpoint.roundId, 1)
 
   const trained = packet(guest, p => p.type === 'snapshot' && p.state.state.wallets[1].food === 365)
-  guest.send(JSON.stringify({ type: 'action', action: { kind: 'train', unit: 'infantry' } }))
+  guest.send(JSON.stringify({ type: 'action', roundId: 1, requestId: randomUUID(), action: { kind: 'train', unit: 'infantry' } }))
   const trainedCheckpoint = await trained
   assert.equal(trainedCheckpoint.roundId, 1, '戰局快照必須帶同一 roundId')
   const trainedTick = trainedCheckpoint.state.state.tick

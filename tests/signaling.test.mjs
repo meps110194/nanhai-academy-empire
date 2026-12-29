@@ -16,10 +16,17 @@ async function freePort() {
 
 function waitFor(socket, predicate, timeout = 4000) {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { cleanup(); reject(new Error('signaling message timeout')) }, timeout)
+    const observedTypes = []
+    const expectation = String(predicate).replace(/\s+/g, ' ').slice(0, 180)
+    const timer = setTimeout(() => {
+      cleanup()
+      reject(new Error(`signaling message timeout waiting for ${expectation}; last packet types: ${observedTypes.join(', ') || '(none)'}`))
+    }, timeout)
     const onMessage = data => {
       let message
       try { message = JSON.parse(data.toString()) } catch { return }
+      observedTypes.push(typeof message.type === 'string' ? message.type : '(missing type)')
+      if (observedTypes.length > 8) observedTypes.shift()
       if (!predicate(message)) return
       cleanup()
       resolve(message)
@@ -151,13 +158,11 @@ test('signaling 房主離線時只提升已確認完整快照的接手席位', a
   const promotedWait = waitFor(guests[0], msg => msg.type === 'host-promoted')
   const changedWait = waitFor(guests[1], msg => msg.type === 'host-changed')
   const hash = 'a'.repeat(64)
-  const positionAck = waitFor(host, msg => msg.type === 'pong' && msg.nonce === 76)
+  const positionAck = waitFor(host, msg => msg.type === 'handoff-position-accepted' && msg.roundId === 4 && msg.tick === 900 && msg.leaderEpoch === 0 && msg.successorPeerId === 'p1' && msg.hash === hash)
   host.send(JSON.stringify({ type: 'handoff-position', successorPeerId: 'p1', leaderEpoch: 0, roundId: 4, tick: 900, hash }))
-  host.send(JSON.stringify({ type: 'ping', nonce: 76 }))
   await positionAck
-  const readyAck = waitFor(guests[0], msg => msg.type === 'pong' && msg.nonce === 77)
+  const readyAck = waitFor(guests[0], msg => msg.type === 'handoff-ready-accepted' && msg.roundId === 4 && msg.tick === 900 && msg.leaderEpoch === 0 && msg.hash === hash)
   guests[0].send(JSON.stringify({ type: 'handoff-ready', leaderEpoch: 0, roundId: 4, tick: 900, hash }))
-  guests[0].send(JSON.stringify({ type: 'ping', nonce: 77 }))
   await readyAck
   host.close()
   const promoted = await promotedWait
@@ -190,6 +195,28 @@ test('signaling 房主可踢出等待中的玩家，該玩家同一房間不可�
   await left
   const returned = await openClient(port, { type: 'join', code, clientId }); sockets.push(returned)
   assert.match((await waitFor(returned, msg => msg.type === 'error')).message, /無法重新加入/)
+})
+
+test('signaling 協定不相容拒絕不會永久封鎖訪客', async t => {
+  const port = await freePort()
+  const child = spawn(process.execPath, ['server/signaling.mjs'], { cwd: process.cwd(), env: { ...process.env, PORT: String(port), HOST: '127.0.0.1' }, stdio: 'ignore' })
+  const sockets = []
+  t.after(async () => { for (const socket of sockets) socket.close(); child.kill(); await once(child, 'exit').catch(() => {}) })
+  let healthy = false
+  for (let i = 0; i < 50; i++) { try { healthy = (await fetch(`http://127.0.0.1:${port}/health`)).ok; if (healthy) break } catch {}; await new Promise(resolve => setTimeout(resolve, 80)) }
+  assert.equal(healthy, true)
+  const host = new WebSocket(`ws://127.0.0.1:${port}`); sockets.push(host); await once(host, 'open')
+  const createdWait = waitFor(host, msg => msg.type === 'created'); host.send(JSON.stringify({ type: 'create', capacity: 2 })); const { code } = await createdWait
+  const clientId = 'protocol-reject-client-0001'
+  const guest = await openClient(port, { type: 'join', code, clientId }); sockets.push(guest)
+  assert.equal((await waitFor(guest, msg => msg.type === 'joined')).peerId, 'p1')
+  const rejected = waitFor(guest, msg => msg.type === 'error' && /版本不相容/.test(msg.message))
+  const left = waitFor(host, msg => msg.type === 'peer-left' && msg.peerId === 'p1')
+  host.send(JSON.stringify({ type: 'reject-peer', peerId: 'p1', data: { message: '房間遊戲版本不相容；請重新整理後再加入。' } }))
+  assert.match((await rejected).message, /版本不相容/)
+  await left
+  const returned = await openClient(port, { type: 'join', code, clientId }); sockets.push(returned)
+  assert.equal((await waitFor(returned, msg => msg.type === 'joined')).peerId, 'p1', 'temporary version rejection must not add the visitor to the permanent kick list')
 })
 
 test('signaling 支援八席房間、p7 訊息路由與離席席位重用', async t => {

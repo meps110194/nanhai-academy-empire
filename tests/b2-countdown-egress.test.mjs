@@ -50,7 +50,7 @@ const setup = (towerX, towerY, opts = {}) => {
   u.nuclearBombLoaded = true
   game.nuclearWarheads[0] = 1
   const target = game.spawnBuilding(1, 'tower', towerX, towerY, true)
-  game.command(towerX, towerY, 0, [u.id])
+  game.command(towerX, towerY, 0, [u.id], 'nuclear-strike')
   u.airFlightRemaining = 108
   return { game, u, target }
 }
@@ -188,7 +188,7 @@ test('第二次核打擊：整補裝回核彈後再次出擊，引爆時存活',
   game.nuclearWarheads[0] = 2
   const t1 = game.spawnBuilding(1, 'tower', 1000, 1000, true)
   const t2 = game.spawnBuilding(1, 'tower', 1400, 1200, true)
-  game.command(t1.x, t1.y, 0, [u.id])
+  game.command(t1.x, t1.y, 0, [u.id], 'nuclear-strike')
   u.airFlightRemaining = 108
   let booms = 0, secondCd = -1, secondBoomAt = -1, dAim2 = null, reloaded = false, secondOrdered = false
   for (let tick = 0; tick < 20 * 600; tick++) {
@@ -201,7 +201,7 @@ test('第二次核打擊：整補裝回核彈後再次出擊，引爆時存活',
     }
     if (booms === 1 && u.nuclearBombLoaded === true && u.nuclearReloadRemaining === undefined && !reloaded) {
       reloaded = true
-      game.command(t2.x, t2.y, 0, [u.id])
+      game.command(t2.x, t2.y, 0, [u.id], 'nuclear-strike')
       secondOrdered = true
     }
     if (u.nuclearCountdown !== undefined && booms === 1 && secondCd < 0) secondCd = tick / 20

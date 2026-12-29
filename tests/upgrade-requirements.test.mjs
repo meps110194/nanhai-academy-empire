@@ -88,7 +88,7 @@ test('研究多重阻擋：時代、設施、每項資源缺額全部列出，�
   assert.match(simReason, /需要進入核能時代/)
   assert.ok(!simReason.includes('核電廠') && !simReason.includes('資源不足'), 'sim 本來只回第一項阻擋（對照用，不改 sim）')
   const summary = researchBlockerSummary({
-    requiredEraName: ERAS[4], currentEraName: ERAS[0], eraMet: false, eraQueue: null, researchQueue: null,
+    requiredEraName: ERAS[4], currentEraName: ERAS[0], eraMet: false, researchQueue: null,
     facilityName: BUILDING_NAMES['nuclear-plant'], facility: 'missing',
     resources: [{ name: '食物', current: 420, required: 440 }, { name: '石材', current: 240, required: 280 }, { name: '金屬', current: 220, required: 620 }, { name: '能源', current: 0, required: 520 }],
     gameEnded: false,
@@ -102,7 +102,7 @@ test('研究多重阻擋：時代、設施、每項資源缺額全部列出，�
 
 test('研究設施施工中：列出施工進度，而非只說需要建造', () => {
   const summary = researchBlockerSummary({
-    requiredEraName: ERAS[2], currentEraName: ERAS[2], eraMet: true, eraQueue: null, researchQueue: null,
+    requiredEraName: ERAS[2], currentEraName: ERAS[2], eraMet: true, researchQueue: null,
     facilityName: '港口', facility: 'building', facilityProgressPercent: 45,
     resources: [{ name: '木材', current: 480, required: 100 }], gameEnded: false,
   })
@@ -110,13 +110,12 @@ test('研究設施施工中：列出施工進度，而非只說需要建造', ()
   assert.ok(!summary.includes('還差'), '資源足額時不應列缺額')
 })
 
-test('研究條件齊全：摘要為空；時代佇列與其他研究佇列阻擋皆附剩餘秒數', () => {
+test('研究條件齊全：時代升級期間仍可開始研究，只有另一項研究會阻擋', () => {
   const ready = {
-    requiredEraName: ERAS[1], currentEraName: ERAS[1], eraMet: true, eraQueue: null, researchQueue: null,
+    requiredEraName: ERAS[1], currentEraName: ERAS[1], eraMet: true, researchQueue: null,
     facilityName: '兵營', facility: 'ready', resources: [{ name: '食物', current: 420, required: 100 }], gameEnded: false,
   }
   assert.equal(researchBlockerSummary(ready), '')
-  assert.match(researchBlockerSummary({ ...ready, eraQueue: { name: ERAS[1], remainingSeconds: 9.1 } }), /請等待「工業時代」升級完成（約剩 10 秒）/)
   assert.match(researchBlockerSummary({ ...ready, researchQueue: { name: '補給網', remainingSeconds: 3.4 } }), /請等待「補給網」研究完成（約剩 4 秒）/)
   assert.equal(researchBlockerSummary({ ...ready, gameEnded: true }), '戰局已結束，不能開始研究。')
 })
@@ -127,7 +126,7 @@ test('與 sim 交叉檢查：條件齊全的研究在 sim 也可開始；被擋�
   game.era[0] = 1
   assert.equal(game.researchFailureReason('weapons', 0), '')
   assert.equal(researchBlockerSummary({
-    requiredEraName: ERAS[1], currentEraName: ERAS[1], eraMet: true, eraQueue: null, researchQueue: null,
+    requiredEraName: ERAS[1], currentEraName: ERAS[1], eraMet: true, researchQueue: null,
     facilityName: BUILDING_NAMES.barracks, facility: 'ready',
     resources: [{ name: '食物', current: game.wallets[0].food, required: TECHNOLOGIES.weapons.cost.food }],
     gameEnded: false,
@@ -136,7 +135,7 @@ test('與 sim 交叉檢查：條件齊全的研究在 sim 也可開始；被擋�
   assert.equal(game.research('logistics', 0), true)
   assert.match(game.researchFailureReason('weapons', 0), /請等待/)
   assert.match(researchBlockerSummary({
-    requiredEraName: ERAS[1], currentEraName: ERAS[1], eraMet: true, eraQueue: null,
+    requiredEraName: ERAS[1], currentEraName: ERAS[1], eraMet: true,
     researchQueue: { name: TECHNOLOGIES.logistics.name, remainingSeconds: game.researchQueue[0].remaining },
     facilityName: BUILDING_NAMES.barracks, facility: 'ready',
     resources: [{ name: '食物', current: game.wallets[0].food, required: TECHNOLOGIES.weapons.cost.food }],

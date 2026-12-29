@@ -275,11 +275,13 @@ wss.on('connection', ws => {
         const previous = room.handoffPosition
         if (previous && (msg.roundId < previous.roundId || msg.roundId === previous.roundId && msg.tick < previous.tick)) return
         room.handoffPosition = { roundId: msg.roundId, tick: msg.tick, leaderEpoch: msg.leaderEpoch, successorPeerId: msg.successorPeerId, hash: msg.hash, receivedAt: now }
+        send(ws, { type: 'handoff-position-accepted', roundId: msg.roundId, tick: msg.tick, leaderEpoch: msg.leaderEpoch, successorPeerId: msg.successorPeerId, hash: msg.hash })
       } else if (msg.type === 'handoff-ready') {
         const state = clients.get(ws)
         const room = state?.role === 'guest' ? rooms.get(state.code) : null
         if (!room?.started || !Number.isSafeInteger(msg.roundId) || msg.roundId < 0 || !Number.isSafeInteger(msg.tick) || msg.tick < 0 || !Number.isSafeInteger(msg.leaderEpoch) || msg.leaderEpoch !== room.handoffEpoch || typeof msg.hash !== 'string' || !/^[a-f0-9]{8,128}$/i.test(msg.hash)) return
         room.handoffReady.set(state.peerId, { roundId: msg.roundId, tick: msg.tick, leaderEpoch: msg.leaderEpoch, hash: msg.hash, receivedAt: now })
+        send(ws, { type: 'handoff-ready-accepted', roundId: msg.roundId, tick: msg.tick, leaderEpoch: msg.leaderEpoch, hash: msg.hash })
       } else if (msg.type === 'reject-peer') {
         const state = clients.get(ws)
         const room = state?.role === 'host' ? rooms.get(state.code) : null

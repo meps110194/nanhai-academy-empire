@@ -364,6 +364,7 @@ const LAZY_UNIT_ART_FILES=new Set([
   'nanhai-sea-early-topdown-v2.webp',
 ])
 const ERA_WORLD_ART_FILES=new Set([
+  'nanhai-terrain-era-atlas-v1.webp',
   'nanhai-building-atlas-industrial-v1.webp',
   'nanhai-building-atlas-modern-v1.webp',
   'nanhai-building-atlas-renewable-v1.webp',
@@ -391,10 +392,16 @@ const OPENING_CORE_GAME_ART_FILES=new Set([
   'nanhai-landscape-atlas-v1.webp',
   'nanhai-terrain-texture-v1.webp',
 ])
+// The faction portrait sheet is loaded by the opening menu's <img> elements.
+// It is not used by battlefield rendering, so keep it out of the common
+// background batch instead of creating and decoding a second Image for it.
+const MENU_ONLY_GAME_ART_FILES=new Set([
+  'nanhai-faction-portraits-v3.webp',
+])
 export const OPENING_CORE_GAME_ART_URLS=ACTIVE_GAME_ART_URLS.filter(url=>OPENING_CORE_GAME_ART_FILES.has(url.split('/').pop()??''))
 
 /** Shared images that can finish loading after the first battlefield frame. */
-function isBackgroundGameArt(file:string){return !OPENING_CORE_GAME_ART_FILES.has(file)&&!isDeferredGameArt(file)&&!isLazyUnitArt(file)&&!isNuclearGameArt(file)&&!ERA_WORLD_ART_FILES.has(file)&&!SEASONAL_WORLD_ART_FILES.has(file)}
+function isBackgroundGameArt(file:string){return !MENU_ONLY_GAME_ART_FILES.has(file)&&!OPENING_CORE_GAME_ART_FILES.has(file)&&!isDeferredGameArt(file)&&!isLazyUnitArt(file)&&!isNuclearGameArt(file)&&!ERA_WORLD_ART_FILES.has(file)&&!SEASONAL_WORLD_ART_FILES.has(file)}
 export const CORE_GAME_ART_ASSETS = ACTIVE_GAME_ART_ASSETS.filter(asset=>isBackgroundGameArt(asset))
 export const CORE_GAME_ART_URLS = ACTIVE_GAME_ART_URLS.filter(url=>isBackgroundGameArt(url.split('/').pop()??''))
 

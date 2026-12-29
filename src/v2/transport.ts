@@ -22,6 +22,11 @@ type PendingTransportPacket = {
   createdAt: number
 }
 
+export type TransportPacketFailure = {
+  id: string
+  reason: 'expired' | 'pending-limit' | 'inconsistent-total' | 'conflicting-duplicate' | 'oversized-assembly'
+}
+
 /** Split oversized JSON packets into bounded strings for P2P and authority transports. */
 export function encodeTransportPacket(packet: unknown, id?: string): string[] | null {
   let encoded: string | undefined
@@ -54,6 +59,23 @@ export function encodeSerializedTransportPacket(encoded: string, id?: string): s
 /** Reassemble transport packets with bounded memory, duplicate handling and expiry. */
 export class TransportPacketAssembler {
   private pending = new Map<string, PendingTransportPacket>()
+  private failures: TransportPacketFailure[] = []
+
+  drainFailures(): TransportPacketFailure[] {
+    const failures = this.failures
+    this.failures = []
+    return failures
+  }
+
+  sweep(now = Date.now()): TransportPacketFailure[] {
+    this.expire(now)
+    return this.drainFailures()
+  }
+
+  private recordFailure(id: string, reason: TransportPacketFailure['reason']) {
+    this.failures.push({ id, reason })
+    if (this.failures.length > 16) this.failures.shift()
+  }
 
   accept(value: unknown, now = Date.now()): string | null {
     this.expire(now)
@@ -69,12 +91,16 @@ export class TransportPacketAssembler {
     let pending = this.pending.get(fragment.id)
     if (pending && pending.total !== total) {
       this.pending.delete(fragment.id)
+      this.recordFailure(fragment.id, 'inconsistent-total')
       return null
     }
     if (!pending) {
       if (this.pending.size >= TRANSPORT_PACKET_MAX_PENDING) {
         const oldest = [...this.pending.entries()].sort((a, b) => a[1].createdAt - b[1].createdAt)[0]
-        if (oldest) this.pending.delete(oldest[0])
+        if (oldest) {
+          this.pending.delete(oldest[0])
+          this.recordFailure(oldest[0], 'pending-limit')
+        }
       }
       pending = { total, parts: Array.from({ length: total }), received: 0, chars: 0, createdAt: now }
       this.pending.set(fragment.id, pending)
@@ -82,7 +108,10 @@ export class TransportPacketAssembler {
 
     const previous = pending.parts[index]
     if (previous !== undefined) {
-      if (previous !== payload) this.pending.delete(fragment.id)
+      if (previous !== payload) {
+        this.pending.delete(fragment.id)
+        this.recordFailure(fragment.id, 'conflicting-duplicate')
+      }
       return null
     }
     pending.parts[index] = payload
@@ -90,6 +119,7 @@ export class TransportPacketAssembler {
     pending.chars += payload.length
     if (pending.chars > TRANSPORT_PACKET_MAX_CHARS) {
       this.pending.delete(fragment.id)
+      this.recordFailure(fragment.id, 'oversized-assembly')
       return null
     }
     if (pending.received !== pending.total) return null
@@ -100,6 +130,9 @@ export class TransportPacketAssembler {
   clear() { this.pending.clear() }
 
   private expire(now: number) {
-    for (const [id, pending] of this.pending) if (now - pending.createdAt > TRANSPORT_PACKET_TTL_MS) this.pending.delete(id)
+    for (const [id, pending] of this.pending) if (now - pending.createdAt > TRANSPORT_PACKET_TTL_MS) {
+      this.pending.delete(id)
+      this.recordFailure(id, 'expired')
+    }
   }
 }

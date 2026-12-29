@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { FACTIONS } from '../src/v2/sim.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
+const checkOnly = process.argv.includes('--check')
 const fraction = value => `${Number(((value - 1) * 100).toFixed(1))}%`
 const rows = Object.entries(FACTIONS)
 const description = rows.map(([id, faction]) => {
@@ -24,6 +25,7 @@ const blocks = new Map([
   }).join('\n')}\n\n勢力被動的唯一數值來源為 \`src/v2/sim.ts\` 的 \`FACTIONS\`；執行 \`npm run docs:balance\` 同步本表與 README。`]
 ])
 
+const updates = []
 for (const [relativePath, body] of blocks) {
   const path = new URL(relativePath, `file://${root}/`)
   const source = await readFile(path, 'utf8')
@@ -31,5 +33,8 @@ for (const [relativePath, body] of blocks) {
   const matches = source.match(marker) ?? []
   if (matches.length !== 1) throw new Error(`${relativePath}: expected exactly one faction-balance marker block`)
   const next = source.replace(marker, `<!-- faction-balance:start -->\n${body}\n<!-- faction-balance:end -->`)
-  await writeFile(path, next)
+  if (checkOnly && next !== source) throw new Error(`${relativePath}: faction balance docs are out of date; run npm run docs:balance`)
+  updates.push([path, next])
 }
+
+if (!checkOnly) for (const [path, next] of updates) await writeFile(path, next)

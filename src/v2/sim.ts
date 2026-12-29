@@ -7,11 +7,14 @@ export type { MapId, Point, UnitType, Landmass } from './movement.ts'
 
 export const NUCLEAR_SHOCK_RADIUS = 1200
 export const NUCLEAR_SHOCK_DURATION = 30
+export const NUCLEAR_QUAKE_DURATION_SECONDS = 8
+const NUCLEAR_DESTROYED_BUILDING_MEMORY_CAP=10000
 export const NUCLEAR_SHOCK_EFFICIENCY = .5
 export const NUCLEAR_LETHAL_RADIUS = 260
 export const NUCLEAR_FALLOUT_RADIUS = 200
 const NUCLEAR_FALLOUT_ESCAPE_REFERENCE_RADIUS = 150
-export const NUCLEAR_BLAST_DURATION_SECONDS = 7.2
+export const NUCLEAR_BLAST_DURATION_SECONDS = 12
+export const GAME_PROTOCOL_VERSION = 10
 export type Faction = 'jianguo' | 'guoyu' | 'shiyou'
 export type Team = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7
 export type Resource = 'food' | 'wood' | 'stone' | 'metal' | 'fuel'
@@ -75,6 +78,17 @@ export const UNIT: Record<UnitType, { era: number; domain: Domain; home: Buildin
   b2: { era: 4, domain: 'air', home: 'airfield', cost: cost({ metal: 720, fuel: 620 }), hp: 840, damage: 0, range: 320, speed: 110, cooldown: 1, pop: 11 }
 }
 const NAVAL_COMBAT_TYPES: UnitType[] = ['gunboat', 'fastboat', 'warship', 'destroyer', 'armoredship', 'carrier']
+export function unitVisionRadius(type:UnitType,faction:Faction,tidewing:boolean){
+  if(type==='aircraft')return 480*(faction==='shiyou'&&tidewing?1.35:1)
+  if(UNIT[type].domain==='air')return 360
+  if(type==='archer')return 260
+  if(NAVAL_COMBAT_TYPES.includes(type))return 280
+  if(type==='worker')return 190
+  return 220
+}
+export function buildingVisionRadius(type:BuildingType){
+  return type==='hq'?380:type==='outpost'?300:type==='tower'?260:160
+}
 const LAND_ANTI_AIR_TYPES:ReadonlySet<UnitType>=new Set(['aa-vehicle'])
 const UNIT_TURN_RADIUS:Partial<Record<UnitType,number>>={
   // Smaller craft answer the helm more closely; large hulls retain a wider
@@ -226,12 +240,12 @@ export type MovementProgressSnapshot = { id: number; goal: Point; bestDistance: 
 export type MovementRetrySnapshot = { id: number; goal: Point; tick: number }
 export type MovementCoastEscapeSnapshot = { id: number; heading: number; tick: number }
 export type CarrierWingService = { slot: number; remaining: number }
-export type FalloutZone = Point & { radius: number }
+export type FalloutZone = Point & { radius: number; sourceTeam?: Team; knownTo?: Team[] }
 export type UnitState = Point & { id: number; type: UnitType; team: Team; hp: number; maxHp: number; heading?: number; target: Point | null; targetId: number | null; harvestId: number | null; attackTimer: number; carrying: number; carryResource: Resource | null; embarkedOn: number | null; boardTargetId: number | null; buildingId?: number; shelteredIn?: number; healer?: boolean; aiResourceTarget?: Resource; healingTargetId?: number; aiRecoveryBuildingId?: number; repairBuildingId?: number; behavior?: CombatBehavior; demolishTarget?: boolean; aiArmyTransport?: boolean; aiTransportDestinationRegion?: number; attackMove?: boolean; patrol?: PatrolOrder; guardPoint?: Point; airFlightRemaining?: number; airReturning?: boolean; airServiceRemaining?: number; airReturnTarget?: Point | null; airReturnTargetId?: number | null; airHoldPoint?: Point; airParked?: boolean; nuclearStrikeOrder?: boolean; nuclearBombLoaded?: boolean; nuclearReloadRemaining?: number; nuclearReloadTotal?: number; nuclearCountdown?: number; nuclearTargetTeam?: Team; nuclearAim?: Point; nuclearDefenseGroupCommitted?: boolean; nuclearDefenseTargetId?: number; nuclearDefenseTargetUntil?: number; carrierId?: number; carrierSlot?: number; carrierState?: 'sortie' | 'returning'; carrierWingReady?: number; carrierWingServicing?: CarrierWingService[] }
 export type BuildingState = Point & { id: number; type: BuildingType; team: Team; hp: number; maxHp: number; progress: number; queue: BuildingQueueItem[]; rallyPoint?: Point; demolishStartHp?: number; demolishWork?: number }
 export type ResourceNode = Point & { id: number; type: Resource; amount: number; maxAmount: number; regrowthRate?: number; sourceBuildingId?: number; starterFor?: Team; ruinId?: number; ruinBuildingType?: BuildingType }
-export type NuclearShockZone = Point & { radius: number; remaining: number; duration: number }
-export type Effect = Point & { type: 'hit' | 'blast' | 'dust' | 'splash' | 'build' | 'damage' | 'heal' | 'muzzle' | 'swing'; time: number; maxTime: number; color: string; size: number; label?: string; heading?: number }
+export type NuclearShockZone = Point & { radius: number; remaining: number; duration: number; sourceTeam?: Team; knownTo?: Team[] }
+export type Effect = Point & { type: 'hit' | 'blast' | 'dust' | 'splash' | 'build' | 'damage' | 'heal' | 'muzzle' | 'swing'; time: number; maxTime: number; color: string; size: number; label?: string; heading?: number; nuclearTeam?: Team }
 export type Projectile = Point & { targetId: number; fromTeam: Team; damage: number; speed: number; type: UnitType | 'tower'; color: string; height?:number; demolish?:boolean }
 export type BattleEvent = { type: 'hit' | 'blast' | 'build' | 'heal' | 'air-raid' | 'air-raid-clear' | 'train' | 'advance' | 'research' | 'warning' | 'nuclear-warning' | 'nuclear-global-alert' | 'nuclear-explosion' | 'win' | 'work' | 'shot' | 'hoof' | 'recycle'; x?: number; y?: number; team?: Team; message?: string; countdownSeconds?: number; tech?: TechId; unitType?: UnitType | 'tower'; targetDomain?: Domain; targetId?: number; targetTeam?: Team; targetType?: UnitType | BuildingType; targetKind?: 'unit' | 'building'; producerId?: number; workKind?: 'build' | 'gather' }
 export type GameSnapshot = {
@@ -248,6 +262,10 @@ export type GameSnapshot = {
   nuclearBombQueue?: Array<NuclearBombQueueItem | null>
   falloutZones?: FalloutZone[]
   nuclearShockZones?: NuclearShockZone[]
+  /** Position-free nuclear quake timing sent to every seat; geometry stays fog-scoped. */
+  nuclearQuakePulses?: number[]
+  /** Opaque building IDs let each renderer erase remembered nuclear casualties without exposing their locations. */
+  nuclearDestroyedBuildingIds?: number[]
   // v1.816（A-25）：移動路徑表。move() 的 A* 航線、停滯追蹤、重試
   // 視窗與沿岸脫困方向只存在這四張表裡，快照漏掉它們時，中途還原
   // 的船艦會直接朝目標直航、不再沿原航線走（實測：戰艦航線進行中
@@ -298,7 +316,7 @@ type OptionalSnapshotKeys=Exclude<keyof GameSnapshot,RequiredSnapshotKeys>
  */
 export const SNAPSHOT_FIELD_REGISTRY={
   required:{factions:true,alliances:true,mapId:true,technologies:true,era:true,wallets:true,units:true,buildings:true,nodes:true,effects:true,projectiles:true,events:true,selected:true,tick:true,time:true,winner:true,id:true,aiClock:true,aiEnabled:true,aiTeams:true,warnings:true},
-  optional:{playerNames:true,researchQueue:true,eraQueue:true,nuclearEraEnabled:true,nuclearWarheads:true,nuclearBombQueue:true,falloutZones:true,nuclearShockZones:true,movementRoutes:true,movementProgress:true,movementRetryAt:true,movementCoastEscape:true,draw:true,aiDifficulty:true,alarmClock:true,alarmClearClock:true,airRaidActive:true,airRaidTeams:true,ceasefire:true,aiLostBuildings:true},
+  optional:{playerNames:true,researchQueue:true,eraQueue:true,nuclearEraEnabled:true,nuclearWarheads:true,nuclearBombQueue:true,falloutZones:true,nuclearShockZones:true,nuclearQuakePulses:true,nuclearDestroyedBuildingIds:true,movementRoutes:true,movementProgress:true,movementRetryAt:true,movementCoastEscape:true,draw:true,aiDifficulty:true,alarmClock:true,alarmClearClock:true,airRaidActive:true,airRaidTeams:true,ceasefire:true,aiLostBuildings:true},
   unit:{x:true,y:true,id:true,type:true,team:true,hp:true,maxHp:true,heading:true,target:true,targetId:true,harvestId:true,attackTimer:true,carrying:true,carryResource:true,embarkedOn:true,boardTargetId:true,buildingId:true,shelteredIn:true,healer:true,aiResourceTarget:true,healingTargetId:true,aiRecoveryBuildingId:true,repairBuildingId:true,behavior:true,demolishTarget:true,aiArmyTransport:true,aiTransportDestinationRegion:true,attackMove:true,patrol:true,guardPoint:true,airFlightRemaining:true,airReturning:true,airServiceRemaining:true,airReturnTarget:true,airReturnTargetId:true,airHoldPoint:true,airParked:true,nuclearStrikeOrder:true,nuclearBombLoaded:true,nuclearReloadRemaining:true,nuclearReloadTotal:true,nuclearCountdown:true,nuclearTargetTeam:true,nuclearAim:true,nuclearDefenseGroupCommitted:true,nuclearDefenseTargetId:true,nuclearDefenseTargetUntil:true,carrierId:true,carrierSlot:true,carrierState:true,carrierWingReady:true,carrierWingServicing:true},
   building:{x:true,y:true,id:true,type:true,team:true,hp:true,maxHp:true,progress:true,queue:true,rallyPoint:true,demolishStartHp:true,demolishWork:true},
   buildingQueueItem:{type:true,remaining:true,nuclearBombLoaded:true},
@@ -312,11 +330,11 @@ export const SNAPSHOT_FIELD_REGISTRY={
   carrierWingService:{slot:true,remaining:true},
   node:{x:true,y:true,id:true,type:true,amount:true,maxAmount:true,regrowthRate:true,sourceBuildingId:true,starterFor:true,ruinId:true,ruinBuildingType:true},
   wallet:{food:true,wood:true,stone:true,metal:true,fuel:true},
-  effect:{x:true,y:true,type:true,time:true,maxTime:true,color:true,size:true,label:true,heading:true},
+  effect:{x:true,y:true,type:true,time:true,maxTime:true,color:true,size:true,label:true,heading:true,nuclearTeam:true},
   projectile:{x:true,y:true,targetId:true,fromTeam:true,damage:true,speed:true,type:true,color:true,height:true,demolish:true},
   event:{type:true,x:true,y:true,team:true,message:true,countdownSeconds:true,tech:true,unitType:true,targetDomain:true,targetId:true,targetTeam:true,targetType:true,targetKind:true,producerId:true,workKind:true},
-  falloutZone:{x:true,y:true,radius:true},
-  nuclearShockZone:{x:true,y:true,radius:true,remaining:true,duration:true},
+  falloutZone:{x:true,y:true,radius:true,sourceTeam:true,knownTo:true},
+  nuclearShockZone:{x:true,y:true,radius:true,remaining:true,duration:true,sourceTeam:true,knownTo:true},
   ceasefire:{startTick:true,endTick:true,durationSeconds:true,proposer:true},
 } satisfies {
   required:Record<RequiredSnapshotKeys,true>
@@ -341,9 +359,9 @@ export const SNAPSHOT_FIELD_REGISTRY={
   nuclearShockZone:Record<keyof NuclearShockZone,true>
   ceasefire:Record<keyof NonNullable<GameSnapshot['ceasefire']>,true>
 }
-export type GameCheckpoint = { version: 8 | 9; hash: string; state: GameSnapshot }
+export type GameCheckpoint = { version: 8 | 9 | 10; hash: string; state: GameSnapshot }
 export type GameCheckpointDelta = {
-  version: 9
+  version: 10
   baseHash: string
   hash: string
   fields: Record<string, unknown>
@@ -353,23 +371,23 @@ export type GameCheckpointTransfer =
   | { kind: 'full'; state: GameCheckpoint }
   | { kind: 'delta'; delta: GameCheckpointDelta }
 const ENTITY_KEYS = ['units', 'buildings', 'nodes'] as const
-// v1.816（A-25）：快照裡的移動表欄位。快照只在表非空時寫入，所以航線
-// 生滅會改變欄位集合；差量把「缺欄位」視為空表，才能以差量傳送航線
-// 出現／消失，否則每次航線生滅都退回完整快照（航母編隊測試即因此
-// 拿不到差量）。套用差量時，空陣列代表刪欄位、非空陣列代表寫入。
-const MOVEMENT_SNAPSHOT_KEYS = ['movementRoutes', 'movementProgress', 'movementRetryAt', 'movementCoastEscape'] as const
+// Sparse arrays are omitted from full snapshots while empty. Treating a
+// missing field as an empty array lets deltas add or remove movement tables,
+// global quake pulses, and opaque destroyed-building IDs without falling back
+// to a full snapshot. Applying an empty array deletes the field.
+const OPTIONAL_ARRAY_SNAPSHOT_KEYS = ['movementRoutes', 'movementProgress', 'movementRetryAt', 'movementCoastEscape', 'nuclearQuakePulses', 'nuclearDestroyedBuildingIds'] as const
 export function diffCheckpoint(previous: GameCheckpoint, next: GameCheckpoint): GameCheckpointDelta | null {
-  if (previous.version !== 9 || next.version !== 9) return null
+  if (previous.version !== 10 || next.version !== 10) return null
   const previousFields = Object.keys(previous.state).filter(key => !(ENTITY_KEYS as readonly string[]).includes(key)).sort()
   const nextFields = Object.keys(next.state).filter(key => !(ENTITY_KEYS as readonly string[]).includes(key)).sort()
   const fieldDiff = [...previousFields.filter(key => !nextFields.includes(key)), ...nextFields.filter(key => !previousFields.includes(key))]
-  if (fieldDiff.some(key => !(MOVEMENT_SNAPSHOT_KEYS as readonly string[]).includes(key))) return null
+  if (fieldDiff.some(key => !(OPTIONAL_ARRAY_SNAPSHOT_KEYS as readonly string[]).includes(key))) return null
   const fields: Record<string, unknown> = {}
   for (const key of [...new Set([...Object.keys(previous.state), ...Object.keys(next.state)])] as Array<keyof GameSnapshot>) {
     if ((ENTITY_KEYS as readonly string[]).includes(key)) continue
-    const isMovement = (MOVEMENT_SNAPSHOT_KEYS as readonly string[]).includes(key)
-    const previousValue = previous.state[key] === undefined && isMovement ? [] : previous.state[key]
-    const nextValue = next.state[key] === undefined && isMovement ? [] : next.state[key]
+    const isOptionalArray = (OPTIONAL_ARRAY_SNAPSHOT_KEYS as readonly string[]).includes(key)
+    const previousValue = previous.state[key] === undefined && isOptionalArray ? [] : previous.state[key]
+    const nextValue = next.state[key] === undefined && isOptionalArray ? [] : next.state[key]
     if (stableStringify(previousValue) !== stableStringify(nextValue)) fields[key] = structuredClone(nextValue)
   }
   const entities: GameCheckpointDelta['entities'] = {}
@@ -393,7 +411,7 @@ export function diffCheckpoint(previous: GameCheckpoint, next: GameCheckpoint): 
     if (remove.length || upsert.length) entities[key] = { remove, upsert }
   }
   if (!Object.keys(fields).length && !Object.keys(entities).length && previous.hash === next.hash) return null
-  const delta = { version: 9 as const, baseHash: previous.hash, hash: next.hash, fields, entities }
+  const delta = { version: 10 as const, baseHash: previous.hash, hash: next.hash, fields, entities }
   return applyCheckpointDelta(previous, delta) ? delta : null
 }
 export function checkpointTransfer(previous: GameCheckpoint | undefined, next: GameCheckpoint, forceFull = false): GameCheckpointTransfer | null {
@@ -405,7 +423,7 @@ export function checkpointTransfer(previous: GameCheckpoint | undefined, next: G
 export function applyCheckpointDelta(previous: GameCheckpoint, input: unknown): GameCheckpoint | null {
   if (!input || typeof input !== 'object') return null
   const delta = input as Partial<GameCheckpointDelta>
-  if (delta.version !== 9 || delta.baseHash !== previous.hash || typeof delta.hash !== 'string' || !delta.fields || typeof delta.fields !== 'object' || !delta.entities || typeof delta.entities !== 'object') return null
+  if (delta.version !== 10 || previous.version !== 10 || delta.baseHash !== previous.hash || typeof delta.hash !== 'string' || !delta.fields || typeof delta.fields !== 'object' || !delta.entities || typeof delta.entities !== 'object') return null
   const state = structuredClone(previous.state)
   for (const [key, value] of Object.entries(delta.fields)) {
     if ((ENTITY_KEYS as readonly string[]).includes(key)) return null
@@ -415,10 +433,12 @@ export function applyCheckpointDelta(previous: GameCheckpoint, input: unknown): 
       else delete state.draw
       continue
     }
-    // v1.816（A-25）：移動表欄位可由差量新增或刪除（空陣列＝刪欄位，
-    // 與快照「非空才寫入」對齊）。其他欄位仍不接受憑空新增，沿用舊
-    // 規則；最終雜湊會再驗證整份狀態，形狀不合法的差量在還原時拒絕。
-    if ((MOVEMENT_SNAPSHOT_KEYS as readonly string[]).includes(key)) {
+    // Sparse array state (movement tables, global nuclear-quake pulses, and
+    // opaque nuclear-destruction tombstones) can be added or removed by a
+    // delta: a nonempty array writes the field and an empty array deletes it.
+    // Other fields still cannot be introduced implicitly; the final hash
+    // verifies the complete state shape.
+    if ((OPTIONAL_ARRAY_SNAPSHOT_KEYS as readonly string[]).includes(key)) {
       if (!Array.isArray(value)) return null
       if (value.length) (state as unknown as Record<string, unknown>)[key] = structuredClone(value)
       else delete (state as unknown as Record<string, unknown>)[key]
@@ -450,7 +470,7 @@ export function applyCheckpointDelta(previous: GameCheckpoint, input: unknown): 
     ;(state as unknown as Record<string, unknown>)[key] = [...entities.values()]
   }
   if (hashText(stableStringify(state)) !== delta.hash) return null
-  return { version: 9, hash: delta.hash, state }
+  return { version: 10, hash: delta.hash, state }
 }
 type ReplayCommand =
   | { kind: 'command'; x: number; y: number; team: Team; ids: number[]; mode?: 'move' | 'attack-move' | 'patrol' | 'guard' | 'rally' | 'behavior-attack' | 'behavior-defense' | 'demolish' | 'takeoff' | 'nuclear-strike' }
@@ -470,7 +490,7 @@ type ReplayCommand =
   | { kind: 'ceasefire'; team: Team; durationSeconds: number }
   | { kind: 'set-ai-teams'; team: Team; teams: Team[] }
 export type ReplayAction = ReplayCommand & { tick: number }
-export type GameReplay = { version: 1 | 2; initial: GameCheckpoint; endTick: number; actions: ReplayAction[]; finalHash: string }
+export type GameReplay = { version: 1 | 2 | 3; initial: GameCheckpoint; endTick: number; actions: ReplayAction[]; finalHash: string }
 const D = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 // v1.766（A-14）：牆／門連接軸的唯一算法。渲染（render.ts building()）與
 // 模擬碰撞（structureAxes／structureDistance／structureNormal，逐步碰撞與
@@ -509,6 +529,32 @@ function segmentDistance(point: Point, start: Point, end: Point) {
   const t = length ? clamp(((point.x - start.x) * dx + (point.y - start.y) * dy) / length, 0, 1) : 0
   return D(point, { x: start.x + dx * t, y: start.y + dy * t })
 }
+const NUCLEAR_RELEASE_CORRIDOR_RADIUS=24
+const B2_FLIGHT_WORLD_MARGIN=20
+function b2PassClearance(point:Point,dx:number,dy:number){
+  const rayDistance=(x:number,y:number)=>Math.min(x>1e-6?(WORLD.width-B2_FLIGHT_WORLD_MARGIN-point.x)/x:x< -1e-6?(point.x-B2_FLIGHT_WORLD_MARGIN)/-x:Infinity,y>1e-6?(WORLD.height-B2_FLIGHT_WORLD_MARGIN-point.y)/y:y< -1e-6?(point.y-B2_FLIGHT_WORLD_MARGIN)/-y:Infinity)
+  return Math.min(rayDistance(dx,dy),rayDistance(-dx,-dy))
+}
+function b2BestPass(point:Point,heading=0){
+  const horizontal=Math.max(0,Math.min(point.x-B2_FLIGHT_WORLD_MARGIN,WORLD.width-B2_FLIGHT_WORLD_MARGIN-point.x)),vertical=Math.max(0,Math.min(point.y-B2_FLIGHT_WORLD_MARGIN,WORLD.height-B2_FLIGHT_WORLD_MARGIN-point.y)),base=Math.atan2(vertical,horizontal)
+  const angles=[base,Math.PI-base,Math.PI+base,Math.PI*2-base]
+  const candidates=angles.map((angle,index)=>{const dx=Math.cos(angle),dy=Math.sin(angle),available=b2PassClearance(point,dx,dy),turn=Math.abs(Math.atan2(Math.sin(angle-heading),Math.cos(angle-heading)));return{angle,dx,dy,available,turn,index}}),bestClearance=Math.max(...candidates.map(candidate=>candidate.available))
+  return candidates.filter(candidate=>bestClearance-candidate.available<1e-6).sort((a,b)=>a.turn-b.turn||a.index-b.index)[0]
+}
+function b2BestPassClearance(point:Point){
+  return b2BestPass(point).available
+}
+export function segmentCrossesPoint(start:Point,end:Point,point:Point,radius:number){
+  const dx=end.x-start.x,dy=end.y-start.y,lengthSq=dx*dx+dy*dy
+  if(lengthSq<1e-8)return false
+  const startAlong=(start.x-point.x)*dx+(start.y-point.y)*dy,endAlong=(end.x-point.x)*dx+(end.y-point.y)*dy
+  // A touch at the release plane is not a flyover yet. Keep the order armed
+  // until a later position is strictly past the commanded point's plane.
+  // A prior tick may have ended exactly on the release plane. Treat that
+  // boundary as the start of the next segment so a valid fly-through cannot
+  // become permanently unarmed after touching the plane on a tick boundary.
+  return startAlong<=1e-6&&endAlong>1e-6&&segmentDistance(point,start,end)<=radius
+}
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 const reflectWithinBounds=(value:number,min:number,max:number)=>{const span=max-min,cycle=((value-min)%(span*2)+span*2)%(span*2);return cycle<=span?min+cycle:max-(cycle-span)}
 const alive = (v: { hp: number }) => v.hp > 0
@@ -523,7 +569,7 @@ function stableStringify(value: unknown): string {
 }
 // Checkpoint v8 was the four-seat snapshot schema before optional fields were added.
 const CHECKPOINT_V8_FIELDS=new Set(['factions','alliances','mapId','technologies','era','wallets','units','buildings','nodes','effects','projectiles','events','selected','tick','time','winner','id','aiClock','aiEnabled','aiTeams','warnings'])
-const CHECKPOINT_V9_FIELDS=new Set([...Object.keys(SNAPSHOT_FIELD_REGISTRY.required),...Object.keys(SNAPSHOT_FIELD_REGISTRY.optional)])
+const CHECKPOINT_V9_FIELDS=new Set([...Object.keys(SNAPSHOT_FIELD_REGISTRY.required),...Object.keys(SNAPSHOT_FIELD_REGISTRY.optional)].filter(key=>key!=='nuclearQuakePulses'&&key!=='nuclearDestroyedBuildingIds'))
 const CHECKPOINT_RECORD_FIELDS={
   unit:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.unit)),building:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.building)),
   node:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.node)),wallet:new Set(Object.keys(SNAPSHOT_FIELD_REGISTRY.wallet)),
@@ -564,6 +610,8 @@ export class RTSGame {
   nuclearBombQueue: Array<NuclearBombQueueItem | null> = []
   falloutZones: FalloutZone[] = []
   nuclearShockZones: NuclearShockZone[] = []
+  nuclearQuakePulses: number[] = []
+  nuclearDestroyedBuildingIds: number[] = []
   wallets: Wallet[]
   units: UnitState[] = []
   buildings: BuildingState[] = []
@@ -601,13 +649,13 @@ export class RTSGame {
   private replayActions: ReplayAction[] = []
   private replayActionBytes = 0
   private replayRecordingOverflow = false
-  private replayPlayback: { actions: ReplayAction[]; index: number; endTick: number; finalHash: string } | null = null
-  private replaySource: { initial: GameCheckpoint; actions: ReplayAction[]; endTick: number; finalHash: string } | null = null
+  private replayPlayback: { actions: ReplayAction[]; index: number; endTick: number; finalHash: string; legacyEffectHash: boolean } | null = null
+  private replaySource: { initial: GameCheckpoint; actions: ReplayAction[]; endTick: number; finalHash: string; legacyEffectHash: boolean } | null = null
   replayComplete = false
   replayVerified: boolean | null = null
   get replayEndTick() { return this.replayPlayback?.endTick ?? this.replaySource?.endTick ?? this.tick }
   get replayStartTick() { return this.replaySource?.initial.state.tick ?? this.replayStart?.state.tick ?? 0 }
-  private pendingReplayHash: string | null = null
+  private pendingReplayHash: { hash:string; legacyEffectHash:boolean } | null = null
   private runningAi = false
   private suppressReplayRecord = false
   private unitBuckets = new Map<string, UnitState[]>()
@@ -699,7 +747,7 @@ export class RTSGame {
   enableReplayRecording() { this.suppressReplayRecord = false; this.replayStart = this.checkpoint(); this.replayActions = [];this.replayActionBytes=0;this.replayRecordingOverflow=false }
   replayData(): GameReplay | null {
     if (!this.replayStart || this.replayPlayback || this.replayRecordingOverflow) return null
-    return { version: 2, initial: structuredClone(this.replayStart), endTick: this.tick, actions: structuredClone(this.replayActions), finalHash: this.replayHash() }
+    return { version: 3, initial: structuredClone(this.replayStart), endTick: this.tick, actions: structuredClone(this.replayActions), finalHash: this.replayHash() }
   }
   restoreReplayRecording(value: unknown, overflowed = false): boolean {
     if (overflowed) {
@@ -730,13 +778,13 @@ export class RTSGame {
     this.suppressReplayRecord = false
     return true
   }
-  private replayHash() { const state = this.snapshotState(); state.selected = []; return hashText(stableStringify(state)) }
-  beginReplay(actions: ReplayAction[], endTick: number, finalHash: string) {
+  private replayHash(legacyEffectHash=false) { const state = this.snapshotState(); state.selected = []; if(legacyEffectHash){for(const effect of state.effects)delete effect.nuclearTeam;delete state.nuclearQuakePulses;delete state.nuclearDestroyedBuildingIds;for(const zone of state.falloutZones??[]){delete zone.sourceTeam;delete zone.knownTo}for(const zone of state.nuclearShockZones??[]){delete zone.sourceTeam;delete zone.knownTo}} return hashText(stableStringify(state)) }
+  beginReplay(actions: ReplayAction[], endTick: number, finalHash: string, legacyEffectHash=false) {
     this.replayActions = []
     this.replayActionBytes=0;this.replayRecordingOverflow=false
     const copy = structuredClone(actions)
-    this.replaySource = { initial: structuredClone(this.replayStart ?? this.checkpoint()), actions: copy, endTick, finalHash }
-    this.replayPlayback = { actions: copy, index: 0, endTick, finalHash }
+    this.replaySource = { initial: structuredClone(this.replayStart ?? this.checkpoint()), actions: copy, endTick, finalHash, legacyEffectHash }
+    this.replayPlayback = { actions: copy, index: 0, endTick, finalHash, legacyEffectHash }
     this.suppressReplayRecord = true
     this.replayComplete = false
     this.replayVerified = null
@@ -748,7 +796,7 @@ export class RTSGame {
     const target = clamp(Math.trunc(targetTick), source.initial.state.tick, source.endTick)
     if (!this.restoreCheckpoint(source.initial, true)) return false
     this.replaySource = source
-    this.beginReplay(source.actions, source.endTick, source.finalHash)
+    this.beginReplay(source.actions, source.endTick, source.finalHash, source.legacyEffectHash)
     this.replaySource = source
     let steps = 0
     while (this.tick < target && !this.replayComplete && this.winner === null && !this.draw && steps < source.endTick - source.initial.state.tick + 1) {
@@ -768,7 +816,7 @@ export class RTSGame {
     const target = clamp(Math.trunc(targetTick), source.initial.state.tick, source.endTick)
     if (!this.restoreCheckpoint(source.initial, true)) return false
     this.replaySource = source
-    this.beginReplay(source.actions, source.endTick, source.finalHash)
+    this.beginReplay(source.actions, source.endTick, source.finalHash, source.legacyEffectHash)
     this.replaySource = source
     let steps = 0
     const maxSteps = source.endTick - source.initial.state.tick + 1
@@ -802,6 +850,8 @@ export class RTSGame {
     if(this.nuclearBombQueue.some(queue=>queue!==null))state.nuclearBombQueue=structuredClone(this.nuclearBombQueue)
     if(this.falloutZones.length)state.falloutZones=structuredClone(this.falloutZones)
     if(this.nuclearShockZones.length)state.nuclearShockZones=structuredClone(this.nuclearShockZones)
+    if(this.nuclearQuakePulses.length)state.nuclearQuakePulses=[...this.nuclearQuakePulses]
+    if(this.nuclearDestroyedBuildingIds.length)state.nuclearDestroyedBuildingIds=[...this.nuclearDestroyedBuildingIds]
     if(this.alarmClock)state.alarmClock=this.alarmClock
     if(this.alarmClearClock)state.alarmClearClock=this.alarmClearClock
     if(this.airRaidActive)state.airRaidActive=true
@@ -818,10 +868,13 @@ export class RTSGame {
   }
   checkpoint(): GameCheckpoint {
     const state = this.snapshotState()
-    return { version: 9, hash: hashText(stableStringify(state)), state }
+    return { version: 10, hash: hashText(stableStringify(state)), state }
   }
   checkpointFor(team: Team): GameCheckpoint {
     const state = this.snapshotState()
+    const knowsNuclearZone=(zone:FalloutZone|NuclearShockZone)=>this.isVisible(team,zone)||zone.sourceTeam!==undefined&&this.isAlly(team,zone.sourceTeam)||zone.knownTo?.some(knownTeam=>this.isAlly(team,knownTeam))===true
+    if(state.falloutZones)state.falloutZones=state.falloutZones.filter(knowsNuclearZone)
+    if(state.nuclearShockZones)state.nuclearShockZones=state.nuclearShockZones.filter(knowsNuclearZone)
     state.units = state.units.filter(unit => this.isAlly(team, unit.team) || this.isVisible(team, unit) || unit.type==='b2'&&unit.nuclearCountdown!==undefined&&unit.nuclearTargetTeam!==undefined&&this.isAlly(team,unit.nuclearTargetTeam))
     // v1.816（A-25）：分席快照的移動表只留己方單位——航線目標與
     // 脫困方向會洩漏敵艦去向。己方航線照常帶回，還原後己方船艦不
@@ -841,7 +894,7 @@ export class RTSGame {
     for(const unit of state.units)if(!this.isAlly(team,unit.team)){delete unit.aiResourceTarget;if(unit.nuclearTargetTeam===undefined||!this.isAlly(team,unit.nuclearTargetTeam))delete unit.nuclearTargetTeam}
     state.buildings = state.buildings.filter(building => this.isAlly(team, building.team) || this.isVisible(team, building))
     state.nodes = state.nodes.filter(node => this.isVisible(team, node))
-    state.effects = state.effects.filter(effect => this.isVisible(team, effect))
+    state.effects = state.effects.filter(effect => (effect.nuclearTeam!==undefined&&this.isAlly(team,effect.nuclearTeam))||this.isVisible(team,effect))
     state.projectiles = state.projectiles.filter(projectile => projectile.fromTeam === team || this.isVisible(team, projectile))
     state.events = state.events.filter(event => {
       if (event.type === 'nuclear-global-alert') return true
@@ -859,15 +912,17 @@ export class RTSGame {
     state.airRaidTeams=state.airRaidTeams?.filter(value=>this.isAlly(team,value))
     state.aiEnabled = false
     state.aiTeams = []
-    return { version: 9, hash: hashText(stableStringify(state)), state }
+    return { version: 10, hash: hashText(stableStringify(state)), state }
   }
   restoreCheckpoint(value: unknown, preserveReplaySource = false): boolean {
     if (!value || typeof value !== 'object') return false
     const checkpoint = value as Partial<GameCheckpoint>
-    if ((checkpoint.version !== 8&&checkpoint.version !== 9) || typeof checkpoint.hash !== 'string' || !checkpoint.state || typeof checkpoint.state !== 'object') return false
+    if ((checkpoint.version !== 8&&checkpoint.version !== 9&&checkpoint.version !== 10) || typeof checkpoint.hash !== 'string' || !checkpoint.state || typeof checkpoint.state !== 'object') return false
     const state = checkpoint.state as GameSnapshot
     if(checkpoint.version===8&&Object.keys(state).some(key=>!CHECKPOINT_V8_FIELDS.has(key)))return false
     if(checkpoint.version===9&&Object.keys(state).some(key=>!CHECKPOINT_V9_FIELDS.has(key)))return false
+    if(checkpoint.version===9&&Array.isArray(state.effects)&&state.effects.some(effect=>effect?.nuclearTeam!==undefined))return false
+    if(checkpoint.version===9&&[...(state.falloutZones??[]),...(state.nuclearShockZones??[])].some(zone=>zone.sourceTeam!==undefined||zone.knownTo!==undefined))return false
     if(checkpoint.version===8&&Array.isArray(state.factions)&&state.factions.length>4)return false
     const owns = (table: object, key: unknown) => typeof key === 'string' && Object.hasOwn(table, key)
     if (!Array.isArray(state.factions) || state.factions.length < 2 || state.factions.length > 8 || state.factions.some(f => !owns(FACTIONS, f))) return false
@@ -879,8 +934,12 @@ export class RTSGame {
     if (state.nuclearEraEnabled !== undefined && typeof state.nuclearEraEnabled !== 'boolean') return false
     if (state.nuclearWarheads !== undefined && (!Array.isArray(state.nuclearWarheads) || state.nuclearWarheads.length !== state.factions.length || state.nuclearWarheads.some(value=>!Number.isInteger(value)||value<0||value>99))) return false
     if (state.nuclearBombQueue !== undefined && (!Array.isArray(state.nuclearBombQueue) || state.nuclearBombQueue.length !== state.factions.length || state.nuclearBombQueue.some(queue=>queue!==null&&(!queue||!Number.isFinite(queue.remaining)||!Number.isFinite(queue.total)||queue.remaining<0||queue.total<=0||queue.remaining>queue.total)))) return false
-    if(state.falloutZones!==undefined&&(!Array.isArray(state.falloutZones)||state.falloutZones.length>64||state.falloutZones.some(zone=>!zone||!Number.isFinite(zone.x)||!Number.isFinite(zone.y)||zone.x<0||zone.x>WORLD.width||zone.y<0||zone.y>WORLD.height||!Number.isFinite(zone.radius)||zone.radius<40||zone.radius>400)))return false
-    if(state.nuclearShockZones!==undefined&&(!Array.isArray(state.nuclearShockZones)||state.nuclearShockZones.length>64||state.nuclearShockZones.some(zone=>!zone||!Number.isFinite(zone.x)||!Number.isFinite(zone.y)||zone.x<0||zone.x>WORLD.width||zone.y<0||zone.y>WORLD.height||zone.radius!==NUCLEAR_SHOCK_RADIUS||zone.duration!==NUCLEAR_SHOCK_DURATION||!Number.isFinite(zone.remaining)||zone.remaining<=0||zone.remaining>zone.duration)))return false
+    const validZoneKnowledge=(zone:FalloutZone|NuclearShockZone)=>zone.sourceTeam===undefined||Number.isInteger(zone.sourceTeam)&&zone.sourceTeam>=0&&zone.sourceTeam<state.factions.length
+    const validKnownTo=(zone:FalloutZone|NuclearShockZone)=>zone.knownTo===undefined||Array.isArray(zone.knownTo)&&zone.knownTo.length<=8&&zone.knownTo.every(team=>Number.isInteger(team)&&team>=0&&team<state.factions.length)&&new Set(zone.knownTo).size===zone.knownTo.length
+    if(state.falloutZones!==undefined&&(!Array.isArray(state.falloutZones)||state.falloutZones.length>64||state.falloutZones.some(zone=>!zone||!Number.isFinite(zone.x)||!Number.isFinite(zone.y)||zone.x<0||zone.x>WORLD.width||zone.y<0||zone.y>WORLD.height||!Number.isFinite(zone.radius)||zone.radius<40||zone.radius>400||!validZoneKnowledge(zone)||!validKnownTo(zone))))return false
+    if(state.nuclearShockZones!==undefined&&(!Array.isArray(state.nuclearShockZones)||state.nuclearShockZones.length>64||state.nuclearShockZones.some(zone=>!zone||!Number.isFinite(zone.x)||!Number.isFinite(zone.y)||zone.x<0||zone.x>WORLD.width||zone.y<0||zone.y>WORLD.height||zone.radius!==NUCLEAR_SHOCK_RADIUS||zone.duration!==NUCLEAR_SHOCK_DURATION||!Number.isFinite(zone.remaining)||zone.remaining<=0||zone.remaining>zone.duration||!validZoneKnowledge(zone)||!validKnownTo(zone))))return false
+    if(state.nuclearQuakePulses!==undefined&&(!Array.isArray(state.nuclearQuakePulses)||state.nuclearQuakePulses.length>64||state.nuclearQuakePulses.some((startedAt,index)=>!Number.isFinite(startedAt)||startedAt<0||startedAt>state.time||state.time-startedAt>NUCLEAR_QUAKE_DURATION_SECONDS||index>0&&startedAt<state.nuclearQuakePulses![index-1])))return false
+    if(state.nuclearDestroyedBuildingIds!==undefined&&(!Array.isArray(state.nuclearDestroyedBuildingIds)||state.nuclearDestroyedBuildingIds.length>10000||state.nuclearDestroyedBuildingIds.some((id,index)=>!Number.isInteger(id)||id<1||index>0&&id<=state.nuclearDestroyedBuildingIds![index-1])))return false
     const maxEra=state.nuclearEraEnabled===true?4:3
     if (state.eraQueue !== undefined && (!Array.isArray(state.eraQueue) || state.eraQueue.length !== state.factions.length || state.eraQueue.some(queue => queue !== null && (!queue || !Number.isInteger(queue.target) || queue.target < 1 || queue.target > maxEra || !Number.isFinite(queue.remaining) || !Number.isFinite(queue.total) || queue.remaining < 0 || queue.total <= 0 || queue.remaining > queue.total)))) return false
     if (!Array.isArray(state.era) || state.era.length !== state.factions.length || state.era.some(v => !Number.isInteger(v) || v < 0 || v > maxEra)) return false
@@ -934,7 +993,7 @@ export class RTSGame {
     if(state.units.some(unit=>unit.repairBuildingId!==undefined&&(!Number.isInteger(unit.repairBuildingId)||unit.repairBuildingId<1||unit.type!=='giant-mech')))return false
     if (state.units.some(unit=>unit.aiTransportDestinationRegion!==undefined&&(!Number.isInteger(unit.aiTransportDestinationRegion)||unit.aiTransportDestinationRegion<0||unit.aiTransportDestinationRegion>=MAPS.isles.islands.length||state.mapId!=='isles'||unit.type!=='transport'))) return false
     if (state.nodes.some(node => !node || !Number.isInteger(node.id) || node.id < 1 || !['food','wood','stone','metal','fuel'].includes(node.type) || !Number.isFinite(node.x) || !Number.isFinite(node.y) || !Number.isFinite(node.amount) || node.amount < 0 || !Number.isFinite(node.maxAmount) || node.maxAmount <= 0 || node.maxAmount < node.amount || (node.regrowthRate !== undefined && (!Number.isFinite(node.regrowthRate) || node.regrowthRate < 0)))) return false
-    if (state.effects.some(effect => !effect || !['hit','blast','dust','splash','build','damage','heal','muzzle','swing'].includes(effect.type) || !Number.isFinite(effect.x) || !Number.isFinite(effect.y) || !Number.isFinite(effect.time) || !Number.isFinite(effect.maxTime) || effect.maxTime <= 0 || !Number.isFinite(effect.size) || effect.size < 0 || typeof effect.color !== 'string' || (effect.label !== undefined && typeof effect.label !== 'string') || (effect.heading !== undefined && !Number.isFinite(effect.heading)))) return false
+    if (state.effects.some(effect => !effect || !['hit','blast','dust','splash','build','damage','heal','muzzle','swing'].includes(effect.type) || !Number.isFinite(effect.x) || !Number.isFinite(effect.y) || !Number.isFinite(effect.time) || !Number.isFinite(effect.maxTime) || effect.maxTime <= 0 || !Number.isFinite(effect.size) || effect.size < 0 || typeof effect.color !== 'string' || (effect.label !== undefined && typeof effect.label !== 'string') || (effect.heading !== undefined && !Number.isFinite(effect.heading)) || (effect.nuclearTeam!==undefined&&(!Number.isInteger(effect.nuclearTeam)||effect.nuclearTeam<0||effect.nuclearTeam>=state.factions.length)))) return false
     if (state.projectiles.some(projectile => !projectile || !Number.isInteger(projectile.targetId) || projectile.targetId < 1 || !Number.isInteger(projectile.fromTeam) || projectile.fromTeam < 0 || projectile.fromTeam >= state.factions.length || !Number.isFinite(projectile.x) || !Number.isFinite(projectile.y) || !Number.isFinite(projectile.damage) || !Number.isFinite(projectile.speed) || projectile.speed <= 0 || !(projectile.type === 'tower' || owns(UNIT, projectile.type)) || typeof projectile.color !== 'string' || (projectile.height !== undefined && (!Number.isFinite(projectile.height) || projectile.height < 0 || projectile.height > 10000)))) return false
     const eventTypes = ['hit','blast','build','heal','air-raid','air-raid-clear','train','advance','research','warning','nuclear-warning','nuclear-global-alert','nuclear-explosion','win','work','shot','hoof','recycle']
     if (state.events.some(event => !event || !eventTypes.includes(event.type) || (event.x !== undefined && !Number.isFinite(event.x)) || (event.y !== undefined && !Number.isFinite(event.y)) || (event.team !== undefined && (!Number.isInteger(event.team) || event.team < 0 || event.team >= state.factions.length)) || (event.message !== undefined && typeof event.message !== 'string') || (event.countdownSeconds !== undefined && (!Number.isInteger(event.countdownSeconds) || event.countdownSeconds < 0 || event.countdownSeconds > 10 || event.type !== 'nuclear-global-alert')) || (event.tech !== undefined && !owns(TECHNOLOGIES, event.tech)) || (event.unitType !== undefined && event.unitType !== 'tower' && !owns(UNIT, event.unitType)) || (event.targetDomain !== undefined && !['land','sea','air'].includes(event.targetDomain)) || (event.producerId !== undefined && (!Number.isInteger(event.producerId) || event.producerId < 1)) || (event.workKind !== undefined && !['build','gather'].includes(event.workKind)))) return false
@@ -991,6 +1050,8 @@ export class RTSGame {
     candidate.nuclearBombQueue = structuredClone(state.nuclearBombQueue ?? candidate.factions.map(()=>null))
     candidate.falloutZones = structuredClone(state.falloutZones ?? [])
     candidate.nuclearShockZones = structuredClone(state.nuclearShockZones ?? [])
+    candidate.nuclearQuakePulses = structuredClone(state.nuclearQuakePulses ?? state.nuclearShockZones?.map(zone=>state.time-(zone.duration-zone.remaining)) ?? [])
+    candidate.nuclearDestroyedBuildingIds = structuredClone(state.nuclearDestroyedBuildingIds ?? [])
     candidate.wallets = structuredClone(state.wallets)
     candidate.units = structuredClone(state.units)
     candidate.buildings = structuredClone(state.buildings)
@@ -1016,9 +1077,9 @@ export class RTSGame {
     candidate.aiLostBuildings = new Set(state.aiLostBuildings??[])
     candidate.warnings = new Set(state.warnings)
     const migratedHash=candidate.stateHash()
-    if(checkpoint.version===8?hashText(stableStringify(state))!==checkpoint.hash:migratedHash!==checkpoint.hash)return false
+    if(checkpoint.version<10?hashText(stableStringify(state))!==checkpoint.hash:migratedHash!==checkpoint.hash)return false
     if(!preserveReplaySource)candidate.replaySource=null
-    candidate.replayStart={version:9,hash:migratedHash,state:candidate.snapshotState()}
+    candidate.replayStart={version:10,hash:migratedHash,state:candidate.snapshotState()}
     candidate.replayActions=[]
     candidate.replayActionBytes=0
     candidate.replayRecordingOverflow=false
@@ -1050,7 +1111,6 @@ export class RTSGame {
     if(this.hasTech(team,tech))return `「${spec.name}」已研發完成。`
     if(spec.faction&&spec.faction!==this.factions[team])return `「${spec.name}」僅限指定勢力研究。`
     if(this.era[team]<spec.era)return `需要進入${ERAS[spec.era]}才能研究「${spec.name}」。`
-    if(this.eraQueue[team])return `請等待${ERAS[this.eraQueue[team]!.target]}升級完成。`
     if(this.researchQueue[team])return `請等待「${TECHNOLOGIES[this.researchQueue[team]!.tech].name}」研究完成。`
     const site=this.buildings.find(building=>building.team===team&&building.type===spec.building&&building.hp>0)
     if(!site)return `需要先建造${BUILDING_NAMES[spec.building]}。`
@@ -1178,18 +1238,19 @@ export class RTSGame {
   isVisible(team: Team, point: Point) {
     for (const unit of this.units) {
       if (!this.isAlly(team, unit.team) || unit.embarkedOn !== null) continue
-      const radius = unit.type === 'aircraft' ? 480 * (this.factions[team] === 'shiyou' && this.hasTech(team, 'tidewing') ? 1.35 : 1) : UNIT[unit.type].domain === 'air' ? 360 : unit.type === 'archer' ? 260 : NAVAL_COMBAT_TYPES.includes(unit.type) ? 280 : unit.type === 'worker' ? 190 : 220
+      const radius=unitVisionRadius(unit.type,this.factions[team],this.hasTech(team,'tidewing'))
       if (D(unit, point) <= radius) return true
     }
     for (const building of this.buildings) {
       if (!this.isAlly(team, building.team) || building.hp <= 0 || building.progress < 1) continue
-      const radius = building.type === 'hq' ? 380 : building.type === 'outpost' ? 300 : building.type === 'tower' ? 260 : 160
+      const radius=buildingVisionRadius(building.type)
       if (D(building, point) <= radius) return true
     }
     return false
   }
   private faction(team: Team) { return FACTIONS[this.factions[team]] }
   private inFallout(point:Point){return this.falloutZones.some(zone=>D(zone,point)<zone.radius)}
+  private canTraverseFallout(unit:Pick<UnitState,'type'>){return unit.type==='giant-mech'||UNIT[unit.type].domain==='air'}
   isInFallout(point:Point){return this.inFallout(point)}
   naturalNodeRegrowthRate(node:ResourceNode){
     if(node.sourceBuildingId!==undefined||node.ruinId!==undefined)return 0
@@ -1275,7 +1336,7 @@ export class RTSGame {
     return unit.x>=left&&unit.x<=right&&unit.y>=top&&unit.y<=bottom
   }
   private emit(type: BattleEvent['type'], x?: number, y?: number, team?: Team) { this.events.push({ type, x, y, team }) }
-  drainEvents() { const e = this.events; this.events = []; if (this.pendingReplayHash) { this.replayVerified = this.replayHash() === this.pendingReplayHash; this.pendingReplayHash = null } return e }
+  drainEvents() { const e = this.events; this.events = []; if (this.pendingReplayHash) { this.replayVerified = this.replayHash(this.pendingReplayHash.legacyEffectHash) === this.pendingReplayHash.hash; this.pendingReplayHash = null } return e }
   private safeSpawnPoint(type:UnitType,origin:Point):Point{
     if(!this.inFallout(origin))return origin
     const domain=UNIT[type].domain,hasIslands=MAPS[this.mapId].islands.length>0,shipClearance=navalApproachMargin(type)
@@ -1526,23 +1587,35 @@ export class RTSGame {
       this.recordReplay({kind:'command',x,y,team,ids:parked.map(unit=>unit.id),mode:'takeoff'})
       return true
     }
-    if(mode!=='behavior-attack'&&mode!=='behavior-defense'&&this.inFallout({x,y})){this.alertOnce('command-fallout','永久核災焦土是禁區，部隊無法進入。');return false}
     if(mode==='rally'){
       const producers=this.buildings.filter(building=>building.team===team&&building.progress>=1&&unitIds.includes(building.id))
+      if(this.inFallout({x,y})){this.alertOnce('command-fallout','永久核災焦土是禁區；生產集結點不能設在焦土內。');return false}
       if(!producers.length)return false
       const point={x:clamp(x,0,WORLD.width),y:clamp(y,0,WORLD.height)}
       for(const building of producers)building.rallyPoint={...point}
       this.recordReplay({kind:'command',x:point.x,y:point.y,team,ids:producers.map(building=>building.id),mode:'rally'})
       return true
     }
-    const validIds = unitIds.filter(id => this.units.some(unit => unit.id === id && unit.team === team && unit.type!=='priest'&&!unit.healer&&unit.embarkedOn === null && !unit.buildingId))
-    if(!validIds.length){if(unitIds.some(id=>this.units.some(unit=>unit.id===id&&unit.team===team&&unit.buildingId!==undefined)))this.alertOnce('builder-working','拓荒者正在施工，建築完成後才能下達其他命令。');return false}
+    let validIds = unitIds.filter(id => this.units.some(unit => unit.id === id && unit.team === team && unit.type!=='priest'&&!unit.healer&&unit.embarkedOn === null && !unit.buildingId))
+    const countdownLockedIds=validIds.filter(id=>{const unit=this.units.find(value=>value.id===id);return unit?.type==='b2'&&unit.nuclearCountdown!==undefined})
+    if(countdownLockedIds.length){this.alertOnce(mode==='demolish'?'demolish-countdown':'nuclear-countdown-locked',mode==='demolish'?'B-2 核打擊倒數中，無法改派拆除任務。':'B-2 已投下核彈並進入倒數，任務航線已鎖定；其他可命令單位仍可照常接令。');validIds=validIds.filter(id=>!countdownLockedIds.includes(id))}
+    if(!validIds.length){if(countdownLockedIds.length){if(mode==='demolish')this.recordReplay({kind:'command',x,y,team,ids:countdownLockedIds.filter(id=>this.units.some(unit=>unit.id===id&&unit.type!=='transport')),mode});return false}if(unitIds.some(id=>this.units.some(unit=>unit.id===id&&unit.team===team&&unit.buildingId!==undefined)))this.alertOnce('builder-working','拓荒者正在施工，建築完成後才能下達其他命令。');return false}
+    if(mode!=='behavior-attack'&&mode!=='behavior-defense'&&this.inFallout({x,y})){
+      const selectedUnits=validIds.map(id=>this.units.find(unit=>unit.id===id)).filter((unit):unit is UnitState=>!!unit)
+      const blocked=selectedUnits.some(unit=>!this.canTraverseFallout(unit))
+      if(blocked){
+        const mixed=selectedUnits.some(unit=>this.canTraverseFallout(unit))
+        this.alertOnce(mixed?'command-fallout-mixed':'command-fallout',mixed?'混合編隊含地面部隊；本次命令已整批拒絕，任何單位都未移動。請分開下令，空軍與巨神兵可穿越焦土。':'永久核災焦土會阻擋地面部隊；本次命令未執行，請改選安全地點。空軍與巨神兵可穿越焦土。')
+        return false
+      }
+    }
     if(validIds.some(id=>this.units.some(unit=>unit.id===id&&unit.airParked===true))){this.alertOnce('b2-parked','B-2 仍停在機場旁；請先下達起飛命令。');return false}
     if(mode==='nuclear-strike'){
       const bombers=this.units.filter(unit=>validIds.includes(unit.id)&&unit.type==='b2'&&unit.nuclearBombLoaded===true&&unit.nuclearCountdown===undefined)
       if(!bombers.length){this.alertOnce('nuclear-strike-unavailable','核打擊需要已起飛且裝載核彈的 B-2。');return false}
       const point={x:clamp(x,0,WORLD.width),y:clamp(y,0,WORLD.height)}
-      for(const unit of bombers){this.movementRoutes.delete(unit.id);this.movementProgress.delete(unit.id);this.movementRetryAt.delete(unit.id);this.movementCoastEscape.delete(unit.id);unit.behavior='attack';unit.target={...point};unit.targetId=null;unit.attackMove=false;unit.nuclearStrikeOrder=true;delete unit.patrol;delete unit.guardPoint;delete unit.demolishTarget}
+      if(b2BestPassClearance(point)<NUCLEAR_RELEASE_CORRIDOR_RADIUS+1){this.alertOnce('nuclear-aim-no-flyover','此爆心太靠近地圖角落，B-2 沒有足夠空間飛越；請把目標移向地圖內側。');return false}
+      for(const unit of bombers){this.movementRoutes.delete(unit.id);this.movementProgress.delete(unit.id);this.movementRetryAt.delete(unit.id);this.movementCoastEscape.delete(unit.id);unit.behavior='attack';unit.target={...point};unit.targetId=null;unit.attackMove=false;unit.nuclearStrikeOrder=true;delete unit.nuclearAim;delete unit.patrol;delete unit.guardPoint;delete unit.demolishTarget}
       this.recordReplay({kind:'command',x:point.x,y:point.y,team,ids:bombers.map(unit=>unit.id),mode:'nuclear-strike'})
       return true
     }
@@ -1550,21 +1623,15 @@ export class RTSGame {
     // within the old route's 48-unit tolerance or a stall retry is pending.
     // Otherwise ships can keep following a stale A* corner after the player
     // has redirected them to a nearby safe point.
-    for(const id of validIds){this.movementRoutes.delete(id);this.movementProgress.delete(id);this.movementRetryAt.delete(id);this.movementCoastEscape.delete(id);const unit=this.units.find(value=>value.id===id);if(unit){delete unit.nuclearDefenseTargetId;delete unit.nuclearDefenseTargetUntil;delete unit.nuclearStrikeOrder;if(AIR_SORTIE_SECONDS[unit.type])delete unit.airHoldPoint}}
+    for(const id of validIds){this.movementRoutes.delete(id);this.movementProgress.delete(id);this.movementRetryAt.delete(id);this.movementCoastEscape.delete(id);const unit=this.units.find(value=>value.id===id);if(unit){delete unit.nuclearDefenseTargetId;delete unit.nuclearDefenseTargetUntil;delete unit.nuclearStrikeOrder;if(unit.nuclearCountdown===undefined)delete unit.nuclearAim;if(AIR_SORTIE_SECONDS[unit.type])delete unit.airHoldPoint}}
     if(mode==='demolish'){
       const nearestOwnedBuilding=this.buildings.filter(value=>value.team===team).map(value=>({building:value,distance:D(value,{x,y})})).filter(value=>value.distance<=buildingCommandPickRadius(value.building.type)||demolishPickHit(value.building,x,y)).sort((a,b)=>a.distance-b.distance||a.building.id-b.building.id)[0]?.building
       const building=nearestOwnedBuilding?.type==='hq'?undefined:nearestOwnedBuilding
       const attackers=this.units.filter(unit=>validIds.includes(unit.id)&&unit.type!=='transport')
-      // v1.771（A-7）：核倒數中的 B-2 已鎖定核打擊，拆除令不可能生效；
-      // 直接排除，不讓它掛上拆除旗標——倒數結束後旗標殘留（targetId
-      // 已清空）會擋住無彈 B-2 的返場補彈判斷。其他部隊照常執行拆除。
-      const countdownBombers=attackers.filter(unit=>unit.type==='b2'&&unit.nuclearCountdown!==undefined)
-      if(countdownBombers.length)this.alertOnce('demolish-countdown','B-2 核打擊倒數中，無法改派拆除任務。')
-      const effectiveAttackers=attackers.filter(unit=>!(unit.type==='b2'&&unit.nuclearCountdown!==undefined))
-      if(!building||!effectiveAttackers.length){if(countdownBombers.length&&building)this.alertOnce('demolish-countdown','B-2 核打擊倒數中，無法改派拆除任務。');else if(nearestOwnedBuilding?.type==='hq')this.alertOnce('demolish-hq','拆除模式只能指定非主城的己方建築。');else this.alertOnce('demolish-invalid','拆除模式需選取拓荒者或作戰部隊，再指定一座非主城的己方建築。');this.recordReplay({kind:'command',x,y,team,ids:validIds.filter(id=>this.units.some(unit=>unit.id===id&&unit.type!=='transport')),mode});return false}
+      if(!building||!attackers.length){if(nearestOwnedBuilding?.type==='hq')this.alertOnce('demolish-hq','拆除模式只能指定非主城的己方建築。');else this.alertOnce('demolish-invalid','拆除模式需選取拓荒者或作戰部隊，再指定一座非主城的己方建築。');this.recordReplay({kind:'command',x,y,team,ids:validIds.filter(id=>this.units.some(unit=>unit.id===id&&unit.type!=='transport')),mode});return false}
       if(!this.units.some(unit=>unit.demolishTarget&&(unit.targetId===building.id||unit.airReturnTargetId===building.id))){building.demolishStartHp=building.hp;building.demolishWork=0}
-      for(const unit of effectiveAttackers){unit.targetId=building.id;unit.target=null;unit.harvestId=null;unit.demolishTarget=true;unit.attackMove=false;if(unit.airReturning){unit.airReturnTarget=null;unit.airReturnTargetId=building.id;unit.targetId=null}this.clearStandingOrder(unit)}
-      this.recordReplay({kind:'command',x,y,team,ids:effectiveAttackers.map(unit=>unit.id),mode})
+      for(const unit of attackers){unit.targetId=building.id;unit.target=null;unit.harvestId=null;unit.demolishTarget=true;unit.attackMove=false;if(unit.airReturning){unit.airReturnTarget=null;unit.airReturnTargetId=building.id;unit.targetId=null}this.clearStandingOrder(unit)}
+      this.recordReplay({kind:'command',x,y,team,ids:attackers.map(unit=>unit.id),mode})
       return true
     }
     if(mode==='behavior-attack'||mode==='behavior-defense'){
@@ -1633,14 +1700,28 @@ export class RTSGame {
     if(!ship||!passengers.length||!Number.isFinite(x)||!Number.isFinite(y)||D(ship,{x,y})>220||!isLandAt(this.mapId,x,y)||coastDistance(this.mapId,x,y)<35||(region!==undefined&&landRegionAt(this.mapId,x,y)!==region))return false
     if(this.inFallout({x,y})){this.alertOnce('unload-fallout','永久核災焦土不可進入，無法在此登陸。');return false}
     const offsets:Point[]=[{x:-24,y:0},{x:24,y:0},{x:0,y:25},{x:0,y:-25}]
-    const landings:Point[]=[]
-    for(let index=0;index<passengers.length;index++){
+    const candidateLandings=passengers.map((_,index)=>{
       const offset=offsets[index%offsets.length],base={x:clamp(x+offset.x,25,WORLD.width-25),y:clamp(y+offset.y,25,WORLD.height-25)},fallback=region===undefined?coastalPoint(this.mapId,base,'land',40):coastalPointForIsland(this.mapId,region,base,'land',40),candidates:Point[]=[base,...(fallback?[fallback]:[])]
-      for(let ring=1;ring<=5;ring++)for(let spoke=0;spoke<8;spoke++){const angle=spoke*Math.PI/4,distance=ring*12;candidates.push({x:clamp(base.x+Math.cos(angle)*distance,25,WORLD.width-25),y:clamp(base.y+Math.sin(angle)*distance,25,WORLD.height-25)})}
-      const landing=candidates.find(point=>isLandAt(this.mapId,point.x,point.y)&&(region===undefined||landRegionAt(this.mapId,point.x,point.y)===region)&&coastDistance(this.mapId,point.x,point.y)>=35&&!this.inFallout(point)&&landings.every(other=>D(other,point)>=18))
-      if(!landing){this.alertOnce('unload-fallout','永久核災焦土不可進入，無法在此登陸。');return false}
-      landings.push(landing)
+      for(let ring=1;ring<=10;ring++)for(let spoke=0;spoke<16;spoke++){const angle=spoke*Math.PI/8,distance=ring*12;candidates.push({x:clamp(base.x+Math.cos(angle)*distance,25,WORLD.width-25),y:clamp(base.y+Math.sin(angle)*distance,25,WORLD.height-25)})}
+      const unique=new Map<string,Point>()
+      for(const point of candidates){
+        if(!isLandAt(this.mapId,point.x,point.y)||(region!==undefined&&landRegionAt(this.mapId,point.x,point.y)!==region)||coastDistance(this.mapId,point.x,point.y)<35||this.inFallout(point))continue
+        unique.set(`${Math.round(point.x*10)},${Math.round(point.y*10)}`,point)
+      }
+      return [...unique.values()]
+    })
+    const landings:Point[]=[]
+    const assignLanding=(index:number):boolean=>{
+      if(index>=candidateLandings.length)return true
+      for(const point of candidateLandings[index]){
+        if(landings.some(other=>D(other,point)<18))continue
+        landings.push(point)
+        if(assignLanding(index+1))return true
+        landings.pop()
+      }
+      return false
     }
+    if(!assignLanding(0)){this.alertOnce('unload-fallout','永久核災焦土不可進入，無法在此登陸。');return false}
     passengers.forEach((unit,index)=>{const landing=landings[index];unit.x=landing.x;unit.y=landing.y;unit.embarkedOn=null;unit.boardTargetId=null;unit.target=null;unit.targetId=null;unit.harvestId=null})
     ship.target=null
     return true
@@ -1810,7 +1891,7 @@ export class RTSGame {
     const stat=UNIT[u.type],wading=u.type==='giant-mech'&&!isLandAt(this.mapId,u.x,u.y),shockFactor=this.nuclearShockFactor(u,timeOffset),urgentShockCompensation=speedMultiplier>1?speedMultiplier/shockFactor:speedMultiplier
     return stat.speed*MAP_SCALE*this.faction(u.team).mobility*(NAVAL_COMBAT_TYPES.includes(u.type)&&this.hasTech(u.team,'naval')?1.2:1)*(u.type==='cavalry'&&this.factions[u.team]==='guoyu'&&this.hasTech(u.team,'swiftcavalry')?1.25:1)*urgentShockCompensation*(wading?.48:1)*shockFactor
   }
-  private move(u: UnitState,p:Point,dt:number,gap:number,speedMultiplier=1) {
+  private move(u: UnitState,p:Point,dt:number,gap:number,speedMultiplier=1,continuousFlight=false) {
     const outsideWorld=p.x<20||p.x>WORLD.width-20||p.y<20||p.y>WORLD.height-20
     if(outsideWorld){
       p={x:clamp(p.x,20,WORLD.width-20),y:clamp(p.y,20,WORLD.height-20)}
@@ -1819,12 +1900,15 @@ export class RTSGame {
     const previousRetry=this.movementRetryAt.get(u.id)
     if(previousRetry&&D(previousRetry.goal,p)>48)this.movementRetryAt.delete(u.id)
     const destinationDistance=D(u,p),stat=UNIT[u.type],speed=this.movementSpeed(u,speedMultiplier),turnRadius=UNIT_TURN_RADIUS[u.type]??(stat.domain==='sea'?190:230),arrivalGap=stat.domain==='sea'?gap+(gap<60?Math.min(34,Math.max(20,this.collisionRadius(u)*.9)):1):gap+1
-    if(destinationDistance<=arrivalGap){this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id);return true}
+    // Fixed-wing orbit waypoints advance every tick. The normal arrival deadband
+    // can otherwise turn one close pass into a zero-motion hover for that tick.
+    if(destinationDistance<=arrivalGap&&!continuousFlight){this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id);return true}
     const start={x:u.x,y:u.y}
     const approachBuildingId=this.buildings.find(building=>building.type!=='wall'&&building.type!=='gate'&&D(building,p)<=gap+this.collisionRadius(u)+1)?.id
     const hasIslands=MAPS[this.mapId].islands.length>0
     const obstacleSearchReach=stat.domain==='sea'?(NAVAL_HULL_HALF_LENGTH[u.type]??28)+this.collisionRadius(u)+Math.max(...Object.values(BUILDING).map(building=>building.radius*1.9))+10:78
     const blockedByFallout=(point:Point)=>{
+      if(this.canTraverseFallout(u))return false
       const containing=this.falloutZones.filter(zone=>D(start,zone)<zone.radius)
       if(!containing.length)return this.inFallout(point)
       const startPenetration=containing.reduce((total,zone)=>total+zone.radius-D(start,zone),0)
@@ -1891,6 +1975,15 @@ export class RTSGame {
     }
     const blockedByBuilding=(point:Point,from=start,hullHeading?:number)=>blockingBuilding(from,point,hullHeading)!==null
     const clearDirectSegment=(from:Point,to:Point)=>{
+      // Fallout is permanent ground-only terrain. Point sampling below is
+      // still needed for buildings and map geometry, but it can miss a very
+      // shallow circle crossing between samples. Reject any segment that
+      // enters a new fallout zone using the exact closest-point distance;
+      // units already inside a zone keep the sampled monotonic escape rule.
+      if(!this.canTraverseFallout(u)){
+        const containing=this.falloutZones.filter(zone=>D(from,zone)<zone.radius)
+        if(this.falloutZones.some(zone=>!containing.includes(zone)&&segmentDistance(zone,from,to)<zone.radius))return false
+      }
       const distance=D(from,to),samples=Math.max(1,Math.ceil(distance/(stat.domain==='sea'?12:24)))
       let previous=from
       for(let sample=1;sample<=samples;sample++){
@@ -2419,10 +2512,10 @@ export class RTSGame {
     if(demolish&&'queue'in target){const demolitionStart=target.demolishStartHp??previousHp;target.demolishStartHp=demolitionStart;target.demolishWork=Math.min(demolitionStart,(target.demolishWork??0)+Math.min(previousHp,dealt))}
     target.hp-=dealt
     if(previousHp>0&&target.hp<=0&&demolish&&'queue'in target)this.events.push({type:'warning',team:target.team,message:`${BUILDING_NAMES[target.type]}已拆除完成。`})
-    if(previousHp>0&&target.hp<=0&&'type'in target&&target.type==='b2'&&target.nuclearBombLoaded){target.nuclearBombLoaded=false;this.explodeNuclear(target.x,target.y,target.team)}
+    if(previousHp>0&&target.hp<=0&&'type'in target&&target.type==='b2'&&target.nuclearBombLoaded){target.nuclearBombLoaded=false;this.explodeNuclear(target.x,target.y,target.team,[team,...(target.nuclearTargetTeam===undefined?[]:[target.nuclearTargetTeam])])}
     // A completed nuclear plant detonates whenever its final HP reaches zero,
     // regardless of whether a worker demolition order or military damage did it.
-    if(previousHp>0&&target.hp<=0&&'queue'in target&&target.type==='nuclear-plant'&&target.progress>=1)this.explodeNuclear(target.x,target.y,target.team)
+    if(previousHp>0&&target.hp<=0&&'queue'in target&&target.type==='nuclear-plant'&&target.progress>=1){this.rememberNuclearBuildingDestruction(target.id);this.explodeNuclear(target.x,target.y,target.team,[team,target.team])}
     if(previousHp>0&&target.hp<=0&&this.hasTech(target.team,'recycling')&&!('queue'in target)){
       const materials=UNIT[target.type].cost
       const recovered=(Object.keys(materials) as Resource[]).filter(resource=>resource!=='food').reduce((sum,resource)=>{const amount=Math.floor(materials[resource]*.2);this.wallets[target.team][resource]+=amount;return sum+amount},0)
@@ -2564,27 +2657,41 @@ export class RTSGame {
       defender.targetId=target.id;defender.target=null;defender.attackMove=false;aaAssignments.set(target.id,(aaAssignments.get(target.id)??0)+1)
     }
   }
-  private explodeNuclear(x:number,y:number,team:Team){
+  private rememberNuclearBuildingDestruction(id:number){
+    if(this.nuclearDestroyedBuildingIds.includes(id))return
+    this.nuclearDestroyedBuildingIds.push(id);this.nuclearDestroyedBuildingIds.sort((a,b)=>a-b)
+    if(this.nuclearDestroyedBuildingIds.length>NUCLEAR_DESTROYED_BUILDING_MEMORY_CAP)this.nuclearDestroyedBuildingIds.shift()
+  }
+  private explodeNuclear(x:number,y:number,team:Team,knownTo:Team[]=[]){
     // v1.787（26 項）：停戰期間核爆不發生、不扣血、不留焦土（B-2 核倒數同時凍結）。
     if(this.isCeasefireActive())return
-    const pending:Array<{x:number;y:number;team:Team}>=[{x,y,team}]
+    // Store the global quake pulse on a synchronized zone entry, refreshing the
+    // newest entry when the gameplay-zone cap is full. The pulse stays global.
+    const pending:Array<{x:number;y:number;team:Team;knownTo:Team[]}>=[{x,y,team,knownTo:[...new Set([team,...knownTo])]}]
     for(let index=0;index<pending.length&&index<16;index++){
       const blast=pending[index]
-      if(this.falloutZones.length<64&&!this.falloutZones.some(zone=>D(zone,blast)<zone.radius*.6))this.falloutZones.push({x:blast.x,y:blast.y,radius:NUCLEAR_FALLOUT_RADIUS})
-      if(this.nuclearShockZones.length<64)this.nuclearShockZones.push({x:blast.x,y:blast.y,radius:NUCLEAR_SHOCK_RADIUS,remaining:NUCLEAR_SHOCK_DURATION,duration:NUCLEAR_SHOCK_DURATION})
-      this.effects.push({x:blast.x,y:blast.y,type:'blast',time:NUCLEAR_BLAST_DURATION_SECONDS,maxTime:NUCLEAR_BLAST_DURATION_SECONDS,color:'#fff4cb',size:480})
-      this.effects.push({x:blast.x,y:blast.y,type:'dust',time:5,maxTime:5,color:'#493a34',size:330})
+      const existingFallout=this.falloutZones.find(zone=>D(zone,blast)<zone.radius*.6)
+      if(existingFallout){existingFallout.sourceTeam??=blast.team;existingFallout.knownTo=[...new Set([...(existingFallout.knownTo??[]),...blast.knownTo])].sort((a,b)=>a-b)}
+      else if(this.falloutZones.length<64)this.falloutZones.push({x:blast.x,y:blast.y,radius:NUCLEAR_FALLOUT_RADIUS,sourceTeam:blast.team,knownTo:[...blast.knownTo]})
+      const shock={x:blast.x,y:blast.y,radius:NUCLEAR_SHOCK_RADIUS,remaining:NUCLEAR_SHOCK_DURATION,duration:NUCLEAR_SHOCK_DURATION,sourceTeam:blast.team,knownTo:[...blast.knownTo]}
+      if(this.nuclearShockZones.length<64)this.nuclearShockZones.push(shock)
+      else if(this.nuclearShockZones.length)this.nuclearShockZones[this.nuclearShockZones.length-1]=shock
+      if(this.nuclearQuakePulses.length<64)this.nuclearQuakePulses.push(this.time)
+      else if(this.nuclearQuakePulses.length)this.nuclearQuakePulses[this.nuclearQuakePulses.length-1]=this.time
+      this.effects.push({x:blast.x,y:blast.y,type:'blast',time:NUCLEAR_BLAST_DURATION_SECONDS,maxTime:NUCLEAR_BLAST_DURATION_SECONDS,color:'#fff4cb',size:480,nuclearTeam:blast.team})
+      this.effects.push({x:blast.x,y:blast.y,type:'dust',time:5,maxTime:5,color:'#493a34',size:330,nuclearTeam:blast.team})
       this.events.push({type:'nuclear-explosion',team:blast.team,x:blast.x,y:blast.y,message:'核爆發生：爆心周圍遭毀滅性打擊；廣域衝擊持續 30 秒，區內移動、攻擊、採集與生產效率減半。'})
       const victims=[...this.units.filter(unit=>unit.hp>0&&D(unit,blast)<=NUCLEAR_LETHAL_RADIUS),...this.buildings.filter(building=>building.hp>0&&D(building,blast)<=NUCLEAR_LETHAL_RADIUS)]
       for(const victim of victims){
-        if('type'in victim&&victim.type==='b2'&&victim.nuclearBombLoaded){victim.nuclearBombLoaded=false;pending.push({x:victim.x,y:victim.y,team:victim.team})}
+        if('type'in victim&&victim.type==='b2'&&victim.nuclearBombLoaded){victim.nuclearBombLoaded=false;pending.push({x:victim.x,y:victim.y,team:victim.team,knownTo:[...blast.knownTo]})}
         const previousHp=victim.hp
         victim.hp-='type'in victim&&victim.type==='giant-mech'?1600:Math.max(victim.hp,1600)
         if('type'in victim&&victim.type==='giant-mech'&&victim.hp>0&&this.inFallout(victim)){
           const escape=this.giantMechEscapePoint(victim,blast)
           if(escape){victim.target={...escape};victim.targetId=null;victim.attackMove=false;delete victim.demolishTarget;this.clearStandingOrder(victim);this.movementRoutes.delete(victim.id);this.movementProgress.delete(victim.id);this.movementRetryAt.delete(victim.id)}
         }
-        if('queue'in victim&&victim.type==='nuclear-plant'&&victim.progress>=1&&previousHp>0&&victim.hp<=0)pending.push({x:victim.x,y:victim.y,team:victim.team})
+        if('queue'in victim&&victim.type==='nuclear-plant'&&victim.progress>=1&&previousHp>0&&victim.hp<=0)pending.push({x:victim.x,y:victim.y,team:victim.team,knownTo:[...blast.knownTo]})
+        if('queue'in victim&&previousHp>0&&victim.hp<=0)this.rememberNuclearBuildingDestruction(victim.id)
         this.effects.push({x:victim.x,y:victim.y,type:'damage',time:.85,maxTime:.85,color:'#fff0c6',size:22,label:'核爆'})
       }
     }
@@ -2652,7 +2759,7 @@ export class RTSGame {
     while (replay.index < replay.actions.length) this.applyReplayAction(replay.actions[replay.index++])
     this.replayPlayback = null
     this.replayComplete = true
-    this.pendingReplayHash = replay.finalHash
+    this.pendingReplayHash = {hash:replay.finalHash,legacyEffectHash:replay.legacyEffectHash}
   }
   update(dt:number) {
     if (this.replayComplete) return
@@ -2661,7 +2768,7 @@ export class RTSGame {
       if (this.tick >= this.replayPlayback.endTick) { this.finishReplay(); return }
     }
     if(this.winner!==null||this.draw)return
-    dt=Math.min(dt,.1);this.tick++;this.time+=dt;for(const zone of this.nuclearShockZones)zone.remaining=Math.max(0,zone.remaining-dt);this.nuclearShockZones=this.nuclearShockZones.filter(zone=>zone.remaining>0);this.rebuildUnitBuckets()
+    dt=Math.min(dt,.1);this.tick++;this.time+=dt;for(const zone of this.nuclearShockZones)zone.remaining=Math.max(0,zone.remaining-dt);this.nuclearShockZones=this.nuclearShockZones.filter(zone=>zone.remaining>0);this.nuclearQuakePulses=this.nuclearQuakePulses.filter(startedAt=>this.time-startedAt<=NUCLEAR_QUAKE_DURATION_SECONDS);this.rebuildUnitBuckets()
     // v1.787（26 項）：停戰到 tick 即自動結束（勝負判定在同一個 update 後段照常跑，
     // 所以停戰期間投降的主城 HP 歸零仍會在倒數內判定勝負，不被停戰擋下）。
     if(this.ceasefire&&this.tick>=this.ceasefire.endTick){const ended=this.ceasefire;this.ceasefire=null;this.events.push({type:'warning',team:ended.proposer,message:'停戰結束，恢復交戰。'})}
@@ -2828,7 +2935,7 @@ export class RTSGame {
       const holdWithoutAirfield=(centreOverride?:Point)=>{
         u.targetId=null;u.target=null;u.airHoldPoint??={x:u.x,y:u.y}
         const hold=centreOverride??u.airHoldPoint,orbitRadius=this.airOrbitRadius(u,126),turnRadius=UNIT_TURN_RADIUS[u.type]??230,orbitRate=Math.min(.52,this.movementSpeed(u)*.68/orbitRadius,(UNIT[u.type].speed*MAP_SCALE*this.faction(u.team).mobility)/turnRadius*.7),direction=u.id%2===0?1:-1,angle=this.nuclearEgressOrbitAngle(u,hold,orbitRadius,direction,(this.time*orbitRate+u.id*.37)*direction)
-        this.move(u,{x:reflectWithinBounds(hold.x+Math.cos(angle)*orbitRadius,30,WORLD.width-30),y:reflectWithinBounds(hold.y+Math.sin(angle)*orbitRadius,30,WORLD.height-30)},dt,0)
+        this.move(u,{x:reflectWithinBounds(hold.x+Math.cos(angle)*orbitRadius,30,WORLD.width-30),y:reflectWithinBounds(hold.y+Math.sin(angle)*orbitRadius,30,WORLD.height-30)},dt,0,1,true)
       }
       // v1.797（A-6）：倒數期間的撤離軌道圓心必須防爆偏移。舊軌道以整
       // 補點（或待命中心）為圓心、半徑 230；落點離圓心不到 490 時軌
@@ -2863,7 +2970,7 @@ export class RTSGame {
         const orbitRadius=this.airOrbitRadius(u,126),turnRadius=UNIT_TURN_RADIUS[u.type]??230,centre=egressCentre(airfieldServicePoint)
         if(D(u,centre)>orbitRadius*1.25){this.move(u,centre,dt,orbitRadius*.72);return}
         const orbitRate=Math.min(.52,this.movementSpeed(u)*.68/orbitRadius,(UNIT[u.type].speed*MAP_SCALE*this.faction(u.team).mobility)/turnRadius*.7),direction=u.id%2===0?1:-1,angle=this.nuclearEgressOrbitAngle(u,centre,orbitRadius,direction,(this.time*orbitRate+u.id*.37)*direction)
-        this.move(u,{x:reflectWithinBounds(centre.x+Math.cos(angle)*orbitRadius,30,WORLD.width-30),y:reflectWithinBounds(centre.y+Math.sin(angle)*orbitRadius,30,WORLD.height-30)},dt,0)
+        this.move(u,{x:reflectWithinBounds(centre.x+Math.cos(angle)*orbitRadius,30,WORLD.width-30),y:reflectWithinBounds(centre.y+Math.sin(angle)*orbitRadius,30,WORLD.height-30)},dt,0,1,true)
       }
       // v1.788（20 項）：返艦中的艦載機不走機場返航流程，改回航母；
       // 靠近甲板就降落（單位移除，進航母整補佇列 6 秒）。航母已沉
@@ -2949,13 +3056,48 @@ export class RTSGame {
       }
       if(u.type==='b2'&&!u.nuclearBombLoaded&&u.nuclearReloadRemaining===undefined&&ownAirfield&&this.nuclearWarheads[u.team]>0&&D(u,ownAirfield)<=BUILDING.airfield.radius+45){this.nuclearWarheads[u.team]--;u.nuclearReloadTotal=12;u.nuclearReloadRemaining=12;u.target=null;this.events.push({type:'warning',team:u.team,message:'B-2 已開始補彈，約需 12 秒。'})}
       let target=this.units.find(v=>v.id===u.targetId&&v.embarkedOn===null&&(v.shelteredIn===undefined||UNIT[u.type].domain!=='air')&&this.canAttackUnit(u.type,v.type)&&!this.isAlly(v.team,u.team))??this.buildings.find(v=>v.id===u.targetId&&(!this.isAlly(v.team,u.team)||u.demolishTarget))
-      if(u.type==='b2'&&!this.aiTeams.includes(u.team)&&u.nuclearStrikeOrder!==true&&target){u.targetId=null;u.target??={x:target.x,y:target.y};target=undefined}
+      if(target&&this.mapId==='isles'&&UNIT[u.type].domain==='land'){
+        const unitRegion=landRegionAt(this.mapId,u.x,u.y),targetRegion=landRegionAt(this.mapId,target.x,target.y)
+        if(unitRegion>=0&&targetRegion>=0&&unitRegion!==targetRegion){u.targetId=null;target=undefined}
+      }
+      if(u.type==='b2'&&!this.aiTeams.includes(u.team)&&u.nuclearStrikeOrder!==true&&!u.demolishTarget&&target){u.targetId=null;u.target??={x:target.x,y:target.y};target=undefined}
       if(u.type==='b2'&&!u.nuclearBombLoaded&&!u.demolishTarget){target=undefined;u.targetId=null;if(ownAirfield&&airfieldServicePoint&&D(u,ownAirfield)>BUILDING.airfield.radius+45)u.target=this.airServiceApproachPoint(u,ownAirfield,airfieldServicePoint)}
       // Human B-2s only launch a nuclear mission through the explicit ground
       // strike order. A right-click target or standing attack behavior must
       // never discover a target and start a nuclear countdown on its own.
       if(u.type==='b2'&&u.nuclearBombLoaded&&!this.aiTeams.includes(u.team)&&!u.demolishTarget){target=undefined;u.targetId=null}
-      if(u.type==='b2'&&u.nuclearBombLoaded&&u.nuclearCountdown!==undefined){if(!this.isCeasefireActive()){u.nuclearCountdown=Math.max(0,u.nuclearCountdown-dt);if(u.nuclearCountdown===0){const aim=u.nuclearAim??u;u.nuclearBombLoaded=false;u.airReturning=true;u.airReturnTarget=null;u.airReturnTargetId=null;delete u.airHoldPoint;u.target=airfieldServicePoint??null;u.nuclearCountdown=undefined;delete u.nuclearTargetTeam;delete u.nuclearAim;delete u.nuclearDefenseGroupCommitted;delete u.demolishTarget;this.explodeNuclear(aim.x,aim.y,u.team)}}
+      if(u.type==='b2'&&u.nuclearBombLoaded&&this.aiTeams.includes(u.team)&&!u.demolishTarget&&target&&u.nuclearStrikeOrder!==true){u.nuclearStrikeOrder=true;u.target={x:target.x,y:target.y};u.targetId=null}
+      if(u.type==='b2'&&u.nuclearBombLoaded&&u.nuclearStrikeOrder===true&&u.target&&u.nuclearCountdown===undefined){
+        // An order issued inside the release corridor must still produce a
+        // real pass over the commanded blast point. First move to an ingress
+        // point on the opposite side of the bomber's current heading, then
+        // fly through the point toward a waypoint beyond it. `nuclearAim` is
+        // already part of the checkpoint schema and temporarily holds the
+        // commanded point while `target` holds the ingress / fly-through leg.
+        const aim={...(u.nuclearAim??u.target)}
+        if(!u.nuclearAim&&D(u,aim)<=NUCLEAR_RELEASE_CORRIDOR_RADIUS){
+          const heading=u.heading??(u.id%2===0?0:Math.PI),pass=b2BestPass(aim,heading),desiredDistance=Math.max(NUCLEAR_RELEASE_CORRIDOR_RADIUS+96,(UNIT_TURN_RADIUS.b2??200)*2.5),passDistance=Math.min(desiredDistance,Math.max(NUCLEAR_RELEASE_CORRIDOR_RADIUS+1,pass.available-24))
+          u.nuclearAim=aim
+          u.target={x:aim.x-pass.dx*passDistance,y:aim.y-pass.dy*passDistance}
+        }
+        if(u.nuclearAim){
+          const entry=u.target,passLength=D(aim,entry),passDx=(aim.x-entry.x)/(passLength||1),passDy=(aim.y-entry.y)/(passLength||1),passAngle=Math.atan2(passDy,passDx),along=(u.x-aim.x)*passDx+(u.y-aim.y)*passDy,heading=u.heading??passAngle,headingAlignment=Math.cos(heading-passAngle),turnRadius=UNIT_TURN_RADIUS.b2??200,clearBehind=Math.max(NUCLEAR_RELEASE_CORRIDOR_RADIUS+1,Math.min(passLength*.65,turnRadius*1.5))
+          if(along>-clearBehind||headingAlignment<.985){this.move(u,entry,dt,0,1,true);u.target={...entry};u.targetId=null;continue}
+          delete u.nuclearAim
+          const beyondDistance=turnRadius*3
+          u.target={x:clamp(aim.x+passDx*beyondDistance,20,WORLD.width-20),y:clamp(aim.y+passDy*beyondDistance,20,WORLD.height-20)}
+        }
+        const beforeMove={x:u.x,y:u.y},passTarget=u.target
+        this.move(u,passTarget,dt,0,1,true)
+        u.target={...passTarget};u.targetId=null
+        if(segmentCrossesPoint(beforeMove,u,aim,NUCLEAR_RELEASE_CORRIDOR_RADIUS)){
+          const targetTeam=this.buildings.filter(building=>building.type==='hq'&&building.hp>0&&!this.isAlly(building.team,u.team)).sort((a,b)=>D(a,aim)-D(b,aim)||a.team-b.team)[0]?.team
+          if(targetTeam!==undefined){u.nuclearCountdown=10;u.nuclearTargetTeam=targetTeam;u.nuclearAim=aim;delete u.nuclearStrikeOrder;u.target=airfieldServicePoint??null;u.attackMove=false;this.events.push({type:'nuclear-global-alert',countdownSeconds:10,message:'全圖核警報：偵測到 B-2 核打擊倒數，落點情報未公開。'});this.events.push({type:'nuclear-warning',team:targetTeam,x:aim.x,y:aim.y,message:'核彈來襲：10 秒後爆炸，立即派截擊機或防空部隊攔截 B-2！'})}
+          else{delete u.nuclearStrikeOrder;delete u.nuclearAim;u.target=null;u.attackMove=false}
+        }
+        continue
+      }
+      if(u.type==='b2'&&u.nuclearBombLoaded&&u.nuclearCountdown!==undefined){if(!this.isCeasefireActive()){u.nuclearCountdown=Math.max(0,u.nuclearCountdown-dt);if(u.nuclearCountdown===0){const aim=u.nuclearAim??u,revealedTeam=u.nuclearTargetTeam;u.nuclearBombLoaded=false;u.airReturning=true;u.airReturnTarget=null;u.airReturnTargetId=null;delete u.airHoldPoint;u.target=airfieldServicePoint??null;u.nuclearCountdown=undefined;delete u.nuclearTargetTeam;delete u.nuclearAim;delete u.nuclearDefenseGroupCommitted;delete u.demolishTarget;this.explodeNuclear(aim.x,aim.y,u.team,revealedTeam===undefined?[]:[revealedTeam])}}
         // v1.795（A-4）：倒數期間只由撤離盤旋移動 B-2，否則下方
         // `if(u.target)` 會在同一 tick 再朝整補點（盤旋中心）直飛
         // 一次——兩次 move() 互相打架，飛機會穿過盤旋中心（距整補
@@ -3017,7 +3159,7 @@ export class RTSGame {
         if(inRange){u.targetId=inRange.id;target=inRange}
       }
       if(target&&u.patrol&&D(u,target)>Math.max(130,range+65)){u.targetId=null;target=undefined}
-      if(target){const gap=range+('progress'in target?BUILDING[target.type].radius*.5:0),fixedWing=u.type==='aircraft'||u.type==='interceptor'||u.type==='bomber'||u.type==='carrier-plane'||u.type==='b2',inAttackEnvelope=fixedWing&&D(u,target)<=gap
+      if(target){const gap=range+('progress'in target?BUILDING[target.type].radius*.5:0),fixedWing=u.type==='aircraft'||u.type==='interceptor'||u.type==='bomber'||u.type==='carrier-plane'||u.type==='b2'
         let attackPositionReached=false
         const holdDefensePosition=Boolean(u.guardPoint)&&UNIT[u.type].domain!=='air'
         const patrolAirDefense=Boolean(u.guardPoint)&&UNIT[u.type].domain==='air'&&!committedNuclearIntercept
@@ -3043,9 +3185,9 @@ export class RTSGame {
           // 下限仍取轉彎半徑 ×1.15，達成半徑約為設計值 ×cos(前置角)。
           const post=u.guardPoint!,orbitRadius=Math.min(this.airOrbitRadius(u,Math.max(92,Math.min(170,range*.54))),range),turnRadius=UNIT_TURN_RADIUS[u.type]??230,orbitRate=Math.min(.72,this.movementSpeed(u)*.64/orbitRadius,(UNIT[u.type].speed*MAP_SCALE*this.faction(u.team).mobility)/turnRadius*.68),direction=u.id%2===0?1:-1,angle=this.airOrbitAngle(u,post,direction,(this.time*orbitRate+u.id*.37)*direction),orbitPoint={x:reflectWithinBounds(post.x+Math.cos(angle)*orbitRadius,24,WORLD.width-24),y:reflectWithinBounds(post.y+Math.sin(angle)*orbitRadius,24,WORLD.height-24)}
           if(D(u,post)>orbitRadius+36)this.move(u,post,dt,orbitRadius)
-          else this.move(u,orbitPoint,dt,0)
+          else this.move(u,orbitPoint,dt,0,1,true)
           attackPositionReached=D(u,target)<=gap
-        }else if(inAttackEnvelope){
+        }else if(fixedWing&&D(u,target)<=gap+this.airOrbitRadius(u,Math.max(78,Math.min(150,range*.62),this.collisionRadius(u)+('progress'in target?BUILDING[target.type].radius:this.collisionRadius(target))+36))+32){
           // v1.771（A-7）：有彈 B-2 拆除完工核電廠時，核電廠依 v1.770 共用規則
           // 引爆；舊盤旋半徑（轉彎半徑×1.15＝230）落在致死半徑 260 內，B-2
           // 會被自己的拆除爆破炸死、已裝載核彈隨之連鎖引爆——一道拆除令
@@ -3053,12 +3195,12 @@ export class RTSGame {
           // 201–217 處炸死、焦土 2 處）。盤旋半徑拉到致死半徑＋70（330），
           // 追蹤移動盤旋點時切角內縮約 29 仍在致死圈外；仍在射程內
           // （B-2 射程 320＋核電廠半徑一半＝344），照常投彈拆除。
-          const orbitDirection=u.id%2===0?1:-1,preferredRadius=Math.max(78,Math.min(150,range*.62)),targetClearance='queue'in target?this.unitObstacleClearance(u,target,u,u.heading)+24:this.collisionRadius(u)+this.collisionRadius(target)+36,demolishBlastClearance=u.type==='b2'&&u.demolishTarget===true&&u.nuclearBombLoaded===true&&'queue'in target&&target.type==='nuclear-plant'&&target.progress>=1?NUCLEAR_LETHAL_RADIUS+70:0,orbitRadius=this.airOrbitRadius(u,Math.max(preferredRadius,targetClearance,demolishBlastClearance)),orbitRate=Math.min(.92,this.movementSpeed(u)*.68/orbitRadius,(UNIT[u.type].speed*MAP_SCALE*this.faction(u.team).mobility)/(UNIT_TURN_RADIUS[u.type]??230)*.78),orbitAngle=this.airOrbitAngle(u,target,orbitDirection,(this.time*orbitRate+u.id*.41)*orbitDirection),orbitPoint={x:reflectWithinBounds(target.x+Math.cos(orbitAngle)*orbitRadius,24,WORLD.width-24),y:reflectWithinBounds(target.y+Math.sin(orbitAngle)*orbitRadius,24,WORLD.height-24)}
+          const orbitDirection=u.id%2===0?1:-1,preferredRadius=Math.max(78,Math.min(150,range*.62)),targetClearance='queue'in target?this.unitObstacleClearance(u,target,u,u.heading)+24:this.collisionRadius(u)+this.collisionRadius(target)+36,demolishBlastClearance=u.type==='b2'&&u.demolishTarget===true&&u.nuclearBombLoaded===true&&'queue'in target&&target.type==='nuclear-plant'&&target.progress>=1?NUCLEAR_LETHAL_RADIUS+70:0,orbitRadius=this.airOrbitRadius(u,Math.max(preferredRadius,targetClearance,demolishBlastClearance)),passOffset=demolishBlastClearance?0:Math.max(0,orbitRadius-Math.max(78,gap*.72)),passAngle=(u.id*2.399963229728653)%(Math.PI*2),orbitCentre={x:target.x+Math.cos(passAngle)*passOffset,y:target.y+Math.sin(passAngle)*passOffset},orbitRate=Math.min(.92,this.movementSpeed(u)*.68/orbitRadius,(UNIT[u.type].speed*MAP_SCALE*this.faction(u.team).mobility)/(UNIT_TURN_RADIUS[u.type]??230)*.78),orbitAngle=this.airOrbitAngle(u,orbitCentre,orbitDirection,(this.time*orbitRate+u.id*.41)*orbitDirection),orbitPoint={x:reflectWithinBounds(orbitCentre.x+Math.cos(orbitAngle)*orbitRadius,24,WORLD.width-24),y:reflectWithinBounds(orbitCentre.y+Math.sin(orbitAngle)*orbitRadius,24,WORLD.height-24)}
           // Track the moving orbit point with a one-unit tolerance. A larger
           // arrival deadband let the waypoint advance around the aircraft in
           // sub-gap increments, so a bomber could keep firing while appearing
           // to hover in place.
-          this.move(u,orbitPoint,dt,0,nuclearIntercept?1.2:1)
+          this.move(u,orbitPoint,dt,0,nuclearIntercept?1.2:1,true)
           // A fixed-wing aircraft fires on its cooldown while it is inside
           // weapon range and flying the attack orbit. Gating its shots on
           // landing within one unit of the moving orbit point delayed its
@@ -3067,15 +3209,14 @@ export class RTSGame {
           // 偵察機對單位目標同病——攻擊盤旋 45 秒只發射 13 次、約理論
           // 冷卻次數的 45%；盤旋本身讓飛機持續飛行，所以不會變成
           // 停在原地射擊。全部固定翼改以射程內按冷卻開火。
-          attackPositionReached=true
-        }else attackPositionReached=this.move(u,target,dt,gap,nuclearIntercept?NUCLEAR_INTERCEPT_SPEED_MULTIPLIER:1)
+          attackPositionReached=D(u,target)<=gap
+        }else attackPositionReached=this.move(u,target,dt,gap,nuclearIntercept?NUCLEAR_INTERCEPT_SPEED_MULTIPLIER:1,fixedWing)
         if(attackPositionReached){
           // v1.788（20 項）：航母本身不再發射抽象投射物——火力改由
           // 艦載機打，否則同一輪會重複計算。航母只負責靠近到作戰
           // 範圍、讓編隊出動，冷卻照常走。（此處 u.type 已被上方
           // 盤旋分支窄化，轉型後再比對才不會被 tsc 判為不可能。）
           if((u.type as UnitType)==='carrier'&&!u.demolishTarget){u.attackTimer=stat.cooldown;continue}
-          if(u.type==='b2'&&u.nuclearBombLoaded&&!u.demolishTarget&&(this.aiTeams.includes(u.team)||u.nuclearStrikeOrder===true)){u.nuclearCountdown=10;u.nuclearTargetTeam=target.team;u.nuclearAim={x:target.x,y:target.y};delete u.nuclearStrikeOrder;u.target=airfieldServicePoint??null;this.events.push({type:'nuclear-global-alert',countdownSeconds:10,message:'全圖核警報：偵測到 B-2 核打擊倒數，落點情報未公開。'});this.events.push({type:'nuclear-warning',team:target.team,x:target.x,y:target.y,message:'核彈來襲：10 秒後爆炸，立即派截擊機或防空部隊攔截 B-2！'});continue}
           if(u.attackTimer<=0){u.attackTimer=stat.cooldown*(nuclearIntercept?0.7:1);const demolitionDamage=u.type==='worker'&&u.demolishTarget&&'queue'in target?WORKER_DEMOLISH_RATE*stat.cooldown:u.type==='b2'&&u.demolishTarget?UNIT.bomber.damage:stat.damage,projectileType=u.type==='b2'&&u.demolishTarget?'bomber':u.type;if(stat.range>50&&u.type!=='giant-mech'){const shotHeading=Math.atan2(target.y-u.y,target.x-u.x),heavyShot=u.type==='cannon'||NAVAL_COMBAT_TYPES.includes(u.type);this.projectiles.push({x:u.x,y:u.y,targetId:target.id,fromTeam:u.team,damage:demolitionDamage,speed:u.type==='bomber'||u.type==='b2'&&u.demolishTarget?315:u.type==='carrier'?315:u.type==='cannon'?310:u.type==='armoredship'?280:NAVAL_COMBAT_TYPES.includes(u.type)?370:470,type:projectileType,color:u.team===0?'#ffe29f':'#fca785',...(projectileType==='bomber'?{height:D(u,target)*.8}:{}) ,...(u.demolishTarget?{demolish:true}:{})});if(!heavyShot&&projectileType!=='bomber')this.effects.push({x:u.x,y:u.y,type:'muzzle',time:.12,maxTime:.12,color:u.team===0?'#ffe29f':'#fca785',size:u.type==='archer'?9:7,heading:shotHeading});this.events.push({type:'shot',x:u.x,y:u.y,team:u.team,unitType:u.type})}else{if(u.type==='infantry'||u.type==='cavalry'||u.type==='giant-mech')this.effects.push({x:u.x,y:u.y,type:'swing',time:.2,maxTime:.2,color:u.team===0?'#ffe0a1':'#ff9b82',size:u.type==='giant-mech'?52:u.type==='cavalry'?27:22,heading:Math.atan2(target.y-u.y,target.x-u.x)});this.damage(target,demolitionDamage,u.type,u.team,Boolean(u.demolishTarget))}}
         }continue
       }
@@ -3085,15 +3226,6 @@ export class RTSGame {
         // its movement target cleared. Once the threat is gone, rejoin the
         // saved patrol line instead of idling at the skirmish position.
         u.target={...(u.patrol.towardDestination?u.patrol.destination:u.patrol.origin)}
-      }
-      if(u.type==='b2'&&u.nuclearBombLoaded&&u.nuclearStrikeOrder===true&&u.target&&u.nuclearCountdown===undefined){
-        const aim={...u.target}
-        if(this.move(u,aim,dt,stat.range)){
-          const targetTeam=this.buildings.filter(building=>building.type==='hq'&&building.hp>0).sort((a,b)=>D(a,aim)-D(b,aim)||a.team-b.team)[0]?.team
-          if(targetTeam!==undefined){u.nuclearCountdown=10;u.nuclearTargetTeam=targetTeam;u.nuclearAim=aim;delete u.nuclearStrikeOrder;u.target=airfieldServicePoint??null;u.targetId=null;u.attackMove=false;this.events.push({type:'nuclear-global-alert',countdownSeconds:10,message:'全圖核警報：偵測到 B-2 核打擊倒數，落點情報未公開。'});this.events.push({type:'nuclear-warning',team:targetTeam,x:aim.x,y:aim.y,message:'核彈來襲：10 秒後爆炸，立即派截擊機或防空部隊攔截 B-2！'})}
-          else{u.target=null;u.attackMove=false}
-        }
-        continue
       }
       if(u.target){if(this.move(u,u.target,dt,5)){if(u.patrol){u.patrol.towardDestination=!u.patrol.towardDestination;u.target={...(u.patrol.towardDestination?u.patrol.destination:u.patrol.origin)}}else{u.target=null;u.attackMove=false}}continue}
       if(u.guardPoint&&UNIT[u.type].domain!=='air'&&D(u,u.guardPoint)>16){this.move(u,u.guardPoint,dt,10);continue}
@@ -3112,7 +3244,7 @@ export class RTSGame {
           this.move(u,{x:reflectWithinBounds(post.x+Math.cos(radialAngle)*orbitRadius,24,WORLD.width-24),y:reflectWithinBounds(post.y+Math.sin(radialAngle)*orbitRadius,24,WORLD.height-24)},dt,12)
           continue
         }
-        this.move(u,{x:reflectWithinBounds(post.x+Math.cos(angle)*orbitRadius,24,WORLD.width-24),y:reflectWithinBounds(post.y+Math.sin(angle)*orbitRadius,24,WORLD.height-24)},dt,0)
+        this.move(u,{x:reflectWithinBounds(post.x+Math.cos(angle)*orbitRadius,24,WORLD.width-24),y:reflectWithinBounds(post.y+Math.sin(angle)*orbitRadius,24,WORLD.height-24)},dt,0,1,true)
         continue
       }
       if(this.tick%4===0&&u.type!=='worker'&&(u.type!=='b2'||this.aiTeams.includes(u.team))){const radius=u.behavior==='attack'?Math.max(360,range+220):Math.max(130,range+65);const enemy=this.units.filter(v=>v.embarkedOn===null&&(v.shelteredIn===undefined||UNIT[u.type].domain!=='air')&&this.canAttackUnit(u.type,v.type)&&!this.isAlly(v.team,u.team)&&this.isVisible(u.team,v)&&D(v,u)<radius).sort((a,b)=>this.targetScore(u,a)-this.targetScore(u,b)||a.id-b.id)[0];if(enemy)u.targetId=enemy.id}
@@ -3125,7 +3257,7 @@ export class RTSGame {
         // 與整補時凍結相同，裝完再恢復盤旋。
         u.airHoldPoint??={x:u.x,y:u.y}
         const hold=u.airHoldPoint,orbitRadius=this.airOrbitRadius(u,126),turnRadius=UNIT_TURN_RADIUS[u.type]??230,orbitRate=Math.min(.52,this.movementSpeed(u)*.68/orbitRadius,(UNIT[u.type].speed*MAP_SCALE*this.faction(u.team).mobility)/turnRadius*.7),direction=u.id%2===0?1:-1,angle=this.airOrbitAngle(u,hold,direction,(this.time*orbitRate+u.id*.37)*direction)
-        this.move(u,{x:reflectWithinBounds(hold.x+Math.cos(angle)*orbitRadius,30,WORLD.width-30),y:reflectWithinBounds(hold.y+Math.sin(angle)*orbitRadius,30,WORLD.height-30)},dt,0)
+        this.move(u,{x:reflectWithinBounds(hold.x+Math.cos(angle)*orbitRadius,30,WORLD.width-30),y:reflectWithinBounds(hold.y+Math.sin(angle)*orbitRadius,30,WORLD.height-30)},dt,0,1,true)
       }
     }
     if(this.aiEnabled&&this.nuclearEraEnabled){
@@ -3200,6 +3332,16 @@ export class RTSGame {
     if(threatened){this.alarmClearClock=0;this.airRaidActive=true;this.alarmClock+=dt;for(const team of threatenedTeams)if(!this.airRaidTeams.has(team)){this.airRaidTeams.add(team);this.events.push({type:'air-raid',team,message:'空襲警報：附近有敵機威脅，請疏散人員！'})}}
     else if(this.airRaidActive){this.alarmClearClock+=dt;if(this.alarmClearClock>=5){for(const team of this.airRaidTeams)this.events.push({type:'air-raid-clear',team,message:'空襲警報解除'});this.airRaidTeams.clear();this.airRaidActive=false;this.alarmClock=0;this.alarmClearClock=0}}
     if(this.aiEnabled){const cadence=this.aiDifficulty==='easy'?10:this.aiDifficulty==='hard'?1:3;this.aiClock+=dt;if(this.aiClock>=cadence){this.aiClock=0;const aiTurnIndex=Math.round(this.time/cadence);const teams=aiTurnIndex%2===0?[...this.aiTeams].reverse():this.aiTeams;for(const team of teams)this.aiTurn(team)}}
+    if(this.mapId==='isles')for(const unit of this.units){
+      if(unit.hp<=0||unit.targetId===null||UNIT[unit.type].domain!=='land')continue
+      const lockedTarget=this.units.find(enemy=>enemy.id===unit.targetId&&enemy.hp>0)
+      if(lockedTarget&&UNIT[lockedTarget.type].domain==='land'&&(lockedTarget.embarkedOn!==null||landRegionAt(this.mapId,lockedTarget.x,lockedTarget.y)!==landRegionAt(this.mapId,unit.x,unit.y))){
+        // Resolve after movement and AI unloading: an attacker may be visited
+        // before its target is ferried or disembarked during this same tick.
+        // Ground forces cannot follow that target across water.
+        unit.targetId=null;unit.target=null
+      }
+    }
     if (this.replayPlayback && this.tick >= this.replayPlayback.endTick) this.finishReplay()
   }
   private aiShouldAssault(team:Team){return aiShouldAssault(this.era[team],this.time,this.aiDifficulty,this.mapId)}
@@ -3370,7 +3512,10 @@ export class RTSGame {
   }
   private aiBuildBuilding(team:Team,type:BuildingType,origin:Point){
     const strategicBuilding=type==='nuclear-plant'||type==='mech-yard'
-    const priorityFacility=strategicBuilding||type==='airfield'||type==='outpost'&&this.mapId==='isles'
+    // Near the population cap, housing must be able to reclaim harvesters;
+    // otherwise every worker can keep an active resource target and no one
+    // can start the house that would unblock air-force production.
+    const priorityFacility=strategicBuilding||type==='airfield'||type==='house'||type==='outpost'&&this.mapId==='isles'
     const eligibleWorker=(unit:UnitState)=>unit.team===team&&unit.type==='worker'&&unit.hp>0&&!unit.buildingId&&!unit.healer&&unit.embarkedOn===null&&unit.boardTargetId===null&&unit.shelteredIn===undefined&&unit.aiRecoveryBuildingId===undefined
     const workers=this.units.filter(unit=>eligibleWorker(unit)&&unit.target===null).sort((a,b)=>D(a,origin)-D(b,origin)||a.id-b.id)
     // Strategic facilities must not stall just because every worker is
@@ -3543,38 +3688,43 @@ export class RTSGame {
       const node=candidates.sort((a,b)=>spreadCost(a)-spreadCost(b)||a.id-b.id)[0];if(node){u.harvestId=node.id;plannedHarvesters.set(node.id,(plannedHarvesters.get(node.id)??0)+1)}
     }
     this.aiExpandIsland(team,workers,workerResourceTargets)
-    const canSpendWithoutBlockingEra=(spend:Wallet,priorityTransport=false,priorityNuclear=false,priorityAirforce=false,emergencyNuclearDefense=false,priorityFuelProduction=false,restoreInterceptorDefense=false,spendNuclearGoal=false,emergencyWorkerRecovery=false)=>{
+    const canSpendWithoutBlockingEra=(spend:Wallet,priorityTransport=false,priorityNuclear=false,priorityAirforce=false,emergencyNuclearDefense=false,priorityFuelProduction=false,restoreInterceptorDefense=false,spendNuclearGoal=false,emergencyWorkerRecovery=false,priorityNavalCombat=false)=>{
       if(!this.canAfford(team,spend))return false
       const purchasingUnit=Object.entries(UNIT).find(([,spec])=>spec.cost===spend)?.[0] as UnitType|undefined
       const populationCost=purchasingUnit?UNIT[purchasingUnit].pop:0
       const queuedPopulation=this.buildings.filter(building=>building.team===team).reduce((sum,building)=>sum+building.queue.reduce((queued,item)=>queued+UNIT[item.type].pop,0),0)
       const queuedMechs=this.buildings.filter(building=>building.team===team).reduce((sum,building)=>sum+building.queue.filter(item=>item.type==='giant-mech').length,0)
-      const nuclearMechReserve=this.nuclearEraEnabled&&this.era[team]>=4&&this.hasTech(team,'giant-mech-engineering')&&!this.units.some(unit=>unit.team===team&&unit.type==='giant-mech')&&queuedMechs===0?UNIT['giant-mech'].pop:0
+      const nuclearMechReserve=purchasingUnit!=='worker'&&this.nuclearEraEnabled&&this.era[team]>=4&&this.hasTech(team,'giant-mech-engineering')&&!this.units.some(unit=>unit.team===team&&unit.type==='giant-mech')&&queuedMechs===0?UNIT['giant-mech'].pop:0
       const queuedB2s=this.buildings.filter(building=>building.team===team).reduce((sum,building)=>sum+building.queue.filter(item=>item.type==='b2').length,0)
       const b2Count=this.units.filter(unit=>unit.team===team&&unit.type==='b2').length+queuedB2s
-      const nuclearB2Reserve=purchasingUnit!=='b2'&&this.nuclearEraEnabled&&this.era[team]>=4&&this.hasTech(team,'strategic-nuclear-weapons')&&b2Count<AI_NUCLEAR_B2_FLEET_TARGET?UNIT.b2.pop:0
-      const armyTransportPopulationReserve=purchasingUnit!=='transport'&&!emergencyWorkerRecovery&&this.aiNeedsArmyTransport(team)?UNIT.transport.pop:0
-      const airforcePopulationReserve=!priorityAirforce&&!priorityTransport&&!emergencyWorkerRecovery&&this.era[team]>=3?([['aircraft',2],['interceptor',interceptorTarget],['bomber',1]] as Array<[UnitType,number]>).reduce((reserve,[type,target])=>{
+      const nuclearB2Reserve=purchasingUnit!=='worker'&&purchasingUnit!=='b2'&&this.nuclearEraEnabled&&this.era[team]>=4&&this.hasTech(team,'strategic-nuclear-weapons')&&b2Count<AI_NUCLEAR_B2_FLEET_TARGET?UNIT.b2.pop:0
+      // The first combat hull must be able to use one otherwise-reserved slot;
+      // one affordable gunboat may spend against strategic reserves so a
+      // transport plus future era-three air cover cannot leave both docks
+      // producing no combat hull. Actual wallet affordability still applies;
+      // later ships no longer receive this exception after contact begins.
+      const armyTransportPopulationReserve=purchasingUnit!=='worker'&&purchasingUnit!=='transport'&&!priorityNavalCombat&&!emergencyWorkerRecovery&&this.aiNeedsArmyTransport(team)?UNIT.transport.pop:0
+      const airforcePopulationReserve=purchasingUnit!=='worker'&&!priorityAirforce&&!priorityTransport&&!priorityNavalCombat&&!emergencyWorkerRecovery&&this.era[team]>=3?([['aircraft',2],['interceptor',interceptorTarget],['bomber',1]] as Array<[UnitType,number]>).reduce((reserve,[type,target])=>{
         const current=this.units.filter(unit=>unit.team===team&&unit.type===type&&unit.hp>0).length+this.buildings.filter(building=>building.team===team).reduce((sum,building)=>sum+building.queue.filter(item=>item.type===type).length,0)
         return reserve+Math.max(0,target-current)*UNIT[type].pop
       },0):0
-      // Keep one B-2 slot open even when urgent nuclear defense spends pop.
-      // A B-2 purchase itself consumes that slot. Nuclear-priority purchases
-      // may still use the giant-mech reserve, but cannot crowd out the fleet.
+      // Keep military-population goals from crowding out worker recovery.
+      // Workers can still train within the real cap so the AI can build housing;
+      // once housing completes, the reserved fleet and mech capacity remains.
       if(populationCost>0&&this.population(team)+queuedPopulation+populationCost+(priorityNuclear?0:nuclearMechReserve)+nuclearB2Reserve+armyTransportPopulationReserve+airforcePopulationReserve>this.populationCap(team))return false
       const nextEra=this.era[team]+1
-      const reserve=nextEra<=this.maxEra&&!emergencyNuclearDefense?{...ERA_COST[nextEra]}:empty()
+      const reserve=nextEra<=this.maxEra&&!this.eraQueue[team]&&!emergencyNuclearDefense&&!priorityNavalCombat?{...ERA_COST[nextEra]}:empty()
       if(priorityFuelProduction&&this.nuclearEraEnabled&&this.era[team]===3)reserve.fuel=0
-      if(!priorityTransport&&!priorityNuclear&&!emergencyWorkerRecovery&&this.era[team]>=3&&!this.buildings.some(building=>building.team===team&&building.type==='airfield'&&building.hp>0))for(const resource of Object.keys(BUILDING.airfield.cost) as Resource[])reserve[resource]+=BUILDING.airfield.cost[resource]
-      if(!priorityTransport&&!emergencyWorkerRecovery&&this.aiNeedsArmyTransport(team))for(const resource of Object.keys(UNIT.transport.cost) as Resource[])reserve[resource]+=UNIT.transport.cost[resource]
-      if(!emergencyWorkerRecovery&&this.aiNeedsIslandFoothold(team))for(const resource of Object.keys(BUILDING.outpost.cost) as Resource[])reserve[resource]+=BUILDING.outpost.cost[resource]
+      if(!priorityTransport&&!priorityNavalCombat&&!priorityNuclear&&!emergencyWorkerRecovery&&this.era[team]>=3&&!this.buildings.some(building=>building.team===team&&building.type==='airfield'&&building.hp>0))for(const resource of Object.keys(BUILDING.airfield.cost) as Resource[])reserve[resource]+=BUILDING.airfield.cost[resource]
+      if(!priorityTransport&&!priorityNavalCombat&&!emergencyWorkerRecovery&&this.aiNeedsArmyTransport(team))for(const resource of Object.keys(UNIT.transport.cost) as Resource[])reserve[resource]+=UNIT.transport.cost[resource]
+      if(!priorityNavalCombat&&!emergencyWorkerRecovery&&this.aiNeedsIslandFoothold(team))for(const resource of Object.keys(BUILDING.outpost.cost) as Resource[])reserve[resource]+=BUILDING.outpost.cost[resource]
       const nuclearGoal=this.aiNuclearGoalReserve(team,true)
-      if(!priorityNuclear&&!restoreInterceptorDefense&&nuclearGoal)for(const resource of Object.keys(nuclearGoal) as Resource[]){
+      if(!priorityNavalCombat&&!priorityNuclear&&!restoreInterceptorDefense&&nuclearGoal)for(const resource of Object.keys(nuclearGoal) as Resource[]){
         const retainedGoalReserve=spendNuclearGoal?Math.max(0,nuclearGoal[resource]-spend[resource]):nuclearGoal[resource]
         if(!(priorityFuelProduction&&resource==='fuel'))reserve[resource]+=retainedGoalReserve
       }
-      if(!emergencyWorkerRecovery)reserve.wood+=this.aiNavalWoodReserve(team,false,purchasingUnit)
-      if(nextEra>3&&!priorityTransport&&!priorityNuclear&&!priorityAirforce){
+      if(!emergencyWorkerRecovery&&!priorityNavalCombat)reserve.wood+=this.aiNavalWoodReserve(team,false,purchasingUnit)
+      if(nextEra>3&&purchasingUnit!=='worker'&&!priorityNavalCombat&&!priorityTransport&&!priorityNuclear&&!priorityAirforce){
         for(const [type,target] of [['aircraft',2],['interceptor',interceptorTarget],['bomber',1],['destroyer',1]] as Array<[UnitType,number]>){
           const current=this.units.filter(unit=>unit.team===team&&unit.type===type).length+this.buildings.filter(building=>building.team===team).reduce((sum,building)=>sum+building.queue.filter(item=>item.type===type).length,0)
           const missing=Math.max(0,target-current)
@@ -3631,7 +3781,7 @@ export class RTSGame {
       else if(this.time>270*eraPace+difficultyDelay&&this.era[team]<3&&keepsIslandFoothold(ERA_COST[3]))this.advance(team)
       else if(this.nuclearEraEnabled&&this.time>480*eraPace+difficultyDelay&&this.era[team]<4&&keepsIslandFoothold(ERA_COST[4]))this.advance(team)
     }
-    if(!this.eraQueue[team])for(const tech of techOrder){const spec=TECHNOLOGIES[tech],priorityNuclear=tech==='nuclear-engineering'||tech==='strategic-nuclear-weapons'||tech==='giant-mech-engineering'||bootstrapTrade.includes(tech),priorityFuelProduction=bootstrapRenewables.includes(tech);if(spec.faction&&spec.faction!==this.factions[team])continue;if(this.era[team]>=spec.era&&!this.hasTech(team,tech)&&this.buildings.some(b=>b.team===team&&b.type===spec.building&&b.progress>=1)&&canSpendWithoutBlockingEra(spec.cost,false,priorityNuclear,false,false,priorityFuelProduction))this.research(tech,team)}
+    for(const tech of techOrder){const spec=TECHNOLOGIES[tech],priorityNuclear=tech==='nuclear-engineering'||tech==='strategic-nuclear-weapons'||tech==='giant-mech-engineering'||bootstrapTrade.includes(tech),priorityFuelProduction=bootstrapRenewables.includes(tech);if(spec.faction&&spec.faction!==this.factions[team])continue;if(this.era[team]>=spec.era&&!this.hasTech(team,tech)&&this.buildings.some(b=>b.team===team&&b.type===spec.building&&b.progress>=1)&&canSpendWithoutBlockingEra(spec.cost,false,priorityNuclear,false,false,priorityFuelProduction))this.research(tech,team)}
     const ai=this.units.filter(u=>u.team===team),hq=this.buildings.find(b=>b.team===team&&b.type==='hq')
     if(!hq)return
     const committedUnitCount=(types:readonly UnitType[])=>ai.filter(unit=>types.includes(unit.type)).length+this.buildings.filter(building=>building.team===team).reduce((count,building)=>count+building.queue.filter(item=>types.includes(item.type)).length,0)
@@ -3677,8 +3827,10 @@ export class RTSGame {
     }
     const housing=this.buildings.filter(b=>b.team===team&&b.type==='house')
     const queuedPopulation=this.buildings.filter(building=>building.team===team).reduce((sum,building)=>sum+building.queue.reduce((queued,item)=>queued+UNIT[item.type].pop,0),0)
-    const housingReserve=this.nuclearEraEnabled&&this.era[team]>=4?UNIT.b2.pop+UNIT['giant-mech'].pop:this.era[team]>=3?5:4
-    if(this.population(team)+queuedPopulation+housingReserve>=this.populationCap(team)&&!housing.some(b=>b.progress<1)){
+    const housingReserve=Math.max(12,this.nuclearEraEnabled&&this.era[team]>=4?UNIT.b2.pop+UNIT['giant-mech'].pop:this.era[team]>=3?5:4)
+    const unfinishedHouse=housing.find(building=>building.progress<1&&building.hp>0)
+    const activeHouseBuilder=unfinishedHouse&&this.units.some(unit=>unit.team===team&&unit.type==='worker'&&unit.hp>0&&unit.buildingId===unfinishedHouse.id&&unit.embarkedOn===null)
+    if(this.population(team)+queuedPopulation+housingReserve>=this.populationCap(team)&&!activeHouseBuilder){
       const offset=140+(housing.length%3)*82
       const houseX=clamp(hq.x-direction*offset,45,WORLD.width-45),house=this.landSite({x:houseX,y:hq.y+120+(housing.length>=3?100:0)},BUILDING.house.radius+35)
       this.aiMaintainBuilding(team,'house',house)
@@ -3856,7 +4008,8 @@ export class RTSGame {
         }
       }
     }
-    if(this.era[team]>=1&&transportCount>0&&queuedNavalCount('gunboat')<2&&canSpendWithoutBlockingEra(UNIT.gunboat.cost))this.train('gunboat',team)
+    const startNavalContact=this.aiShouldNavalSortie(team)&&queuedNavalCount('gunboat')+queuedNavalCount('fastboat')+queuedNavalCount('warship')===0
+    if(this.era[team]>=1&&transportCount>0&&queuedNavalCount('gunboat')<2&&canSpendWithoutBlockingEra(UNIT.gunboat.cost,false,false,false,false,false,false,false,false,startNavalContact))this.train('gunboat',team)
     if(this.era[team]>=1&&transportCount>0&&queuedNavalCount('fastboat')<2&&canSpendWithoutBlockingEra(UNIT.fastboat.cost))this.train('fastboat',team)
     if(this.era[team]>=2&&queuedNavalCount('warship')<3&&canSpendWithoutBlockingEra(UNIT.warship.cost))this.train('warship',team)
     if(this.era[team]>=3&&queuedNavalCount('destroyer')<1&&canSpendWithoutBlockingEra(UNIT.destroyer.cost))this.train('destroyer',team)
@@ -3971,7 +4124,11 @@ export class RTSGame {
       for(const unit of scoutingUnits.filter(unit=>unit.patrol&&!unit.targetId))earlyHarassOrders.set(unit.id,{origin:{...unit.patrol!.origin},destination:{...unit.patrol!.destination},towardDestination:unit.patrol!.towardDestination})
     }
     if(this.aiDifficulty==='standard'&&this.mapId!=='isles'&&this.time>=200&&!assaultReady&&target){
-      const forward=groundPoint(this.mapId,{x:hq.x+(target.x-hq.x)*.62,y:hq.y+(target.y-hq.y)*.62},50)
+      // The patrol endpoints are offset 42 units from this center. A 320-unit
+      // standoff keeps both endpoints beyond the 250-unit no-HQ-assault floor
+      // while still inside the enemy HQ's 380-unit vision radius for contact.
+      const targetDistance=D(hq,target),contactStandOff=320,forwardPoint=targetDistance>contactStandOff?{x:target.x-(target.x-hq.x)/targetDistance*contactStandOff,y:target.y-(target.y-hq.y)/targetDistance*contactStandOff}:target
+      const forward=groundPoint(this.mapId,forwardPoint,50)
       const angle=Math.atan2(target.y-hq.y,target.x-hq.x),offset={x:Math.cos(angle)*42,y:Math.sin(angle)*42}
       const origin=groundPoint(this.mapId,{x:forward.x-offset.x,y:forward.y-offset.y},30)
       const destination=groundPoint(this.mapId,{x:forward.x+offset.x,y:forward.y+offset.y},30)
@@ -4134,7 +4291,7 @@ export class RTSGame {
       // can remain stranded forever while AI waits for an unaffordable second
       // hull. Active cargo, boarders, and saved resource destinations keep
       // their current trip uninterrupted.
-      if(!cargo&&!boarders&&onlyTransport.aiTransportDestinationRegion===undefined&&!onlyTransport.target)ship=onlyTransport
+      if(!this.aiNeedsIslandFoothold(team)&&!cargo&&!boarders&&onlyTransport.aiTransportDestinationRegion===undefined&&!onlyTransport.target)ship=onlyTransport
     }
     if(!ship)return
     const troopsByRegion=MAPS.isles.islands.map((_,region)=>({region,units:this.units.filter(unit=>unit.team===team&&unit.embarkedOn===null&&unit.boardTargetId===null&&unit.shelteredIn===undefined&&unit.type!=='worker'&&unit.type!=='transport'&&!unit.buildingId&&UNIT[unit.type].domain==='land'&&landRegionAt(this.mapId,unit.x,unit.y)===region)})).filter(group=>group.units.length>0&&group.region!==targetRegion)
@@ -4204,17 +4361,21 @@ export class RTSGame {
     let hasPendingBoarders=pendingBoarders.length>0
     if(hasPendingBoarders){
       const pickupRegion=landRegionAt(this.mapId,pendingBoarders[0].x,pendingBoarders[0].y)
-      const stillAtPickup=pickupRegion>=0&&pendingBoarders.every(unit=>landRegionAt(this.mapId,unit.x,unit.y)===pickupRegion)&&nearestIsland(ship)===pickupRegion&&coastDistance(this.mapId,ship.x,ship.y)<160
-      if(cargo.length&&stillAtPickup){
-        // A fast unit can embark before the rest of its assigned load reaches
-        // the hull. Cargo alone does not mean pickup is complete; hold at the
-        // same shore so the transport does not split one boarding assignment.
-        ship.target=null
+      const boardersSharePickup=pickupRegion>=0&&pendingBoarders.every(unit=>landRegionAt(this.mapId,unit.x,unit.y)===pickupRegion)
+      const atPickupCoast=boardersSharePickup&&nearestIsland(ship)===pickupRegion&&coastDistance(this.mapId,ship.x,ship.y)<160
+      const enrouteToPickup=boardersSharePickup&&ship.target!==null&&nearestIsland(ship.target)===pickupRegion
+      if(atPickupCoast){
+        // Keep the assigned shore waypoint while any reserved boarders are
+        // still on foot, whether the first passenger has boarded yet or not.
+        // Otherwise the ordinary source-group planner can replace the pickup
+        // route before the assigned formation reaches the hull.
+        ship.target=cargo.length?null:{x:ship.x,y:ship.y}
         delete ship.aiTransportDestinationRegion
         this.movementRoutes.delete(ship.id);this.movementProgress.delete(ship.id);this.movementRetryAt.delete(ship.id);this.movementCoastEscape.delete(ship.id)
         return
       }
-      if(!stillAtPickup){
+      if(cargo.length&&enrouteToPickup&&!atPickupCoast)return
+      if(!atPickupCoast&&!enrouteToPickup){
         // If the ship has already left its pickup island, release stranded
         // boarders so a later AI turn can assign them to another transport trip.
         for(const unit of pendingBoarders){
@@ -4463,6 +4624,14 @@ export class RTSGame {
         if(!built){
           const shipRegion=MAPS.isles.islands.map((island,index)=>({index,distance:D(ship,island)})).sort((a,b)=>a.distance-b.distance)[0]?.index
           if(shipRegion!==landedGroup.region){const approach=seaApproachForShip(landedGroup.region);if(approach)ship.target=approach}
+          else if(site&&!canBuildOutpost){
+            // Keep the landed workers on a usable resource island while they
+            // gather the outpost cost. Re-boarding them here creates a loop:
+            // the foothold goal reserves materials, but the workers needed to
+            // earn those materials are repeatedly ferried away before they
+            // can finish the paid construction.
+            return
+          }
           else for(const worker of landedGroup.group.filter(unit=>unit.boardTargetId===null).slice(0,availableSeats)){worker.boardTargetId=ship.id;worker.harvestId=null;worker.target=null;worker.targetId=null}
         }
         return
@@ -4484,7 +4653,7 @@ export class RTSGame {
 export function loadReplay(value: unknown): RTSGame | null {
   if (!value || typeof value !== 'object') return null
   const replay = value as Partial<GameReplay>
-  if ((replay.version !== 1 && replay.version !== 2) || typeof replay.initial !== 'object' || replay.initial === null || !Number.isInteger(replay.endTick) || typeof replay.finalHash !== 'string' || !Array.isArray(replay.actions)) return null
+  if ((replay.version !== 1 && replay.version !== 2 && replay.version !== 3) || typeof replay.initial !== 'object' || replay.initial === null || !Number.isInteger(replay.endTick) || typeof replay.finalHash !== 'string' || !Array.isArray(replay.actions)) return null
   const initial = replay.initial as GameCheckpoint
   const state = (initial as any)?.state
   const factions = state?.factions
@@ -4510,13 +4679,13 @@ export function loadReplay(value: unknown): RTSGame | null {
     else if (action.kind === 'research' && owns(TECHNOLOGIES, action.tech)) actions.push(structuredClone(action))
     else if (action.kind === 'cancel-research') actions.push(structuredClone(action))
     else if (action.kind === 'manufacture-nuclear-bomb') actions.push(structuredClone(action))
-    else if(replay.version===2&&action.kind==='set-ai-teams'&&Array.isArray(action.teams)&&action.teams.length<=8&&action.teams.every(team=>Number.isInteger(team)&&team>=0&&team<factions.length)&&new Set(action.teams).size===action.teams.length)actions.push(structuredClone(action))
-    // v1.787（26 項）：停戰動作只在 version 2 重播接受，且秒數必須是合法選項。
-    else if(replay.version===2&&action.kind==='ceasefire'&&isValidCeasefireDuration((action as {durationSeconds?: unknown}).durationSeconds))actions.push(structuredClone(action))
+    else if(replay.version>=2&&action.kind==='set-ai-teams'&&Array.isArray(action.teams)&&action.teams.length<=8&&action.teams.every(team=>Number.isInteger(team)&&team>=0&&team<factions.length)&&new Set(action.teams).size===action.teams.length)actions.push(structuredClone(action))
+    // v1.787（26 項）：停戰動作從 replay v2 起接受，且秒數必須是合法選項。
+    else if(replay.version>=2&&action.kind==='ceasefire'&&isValidCeasefireDuration((action as {durationSeconds?: unknown}).durationSeconds))actions.push(structuredClone(action))
     else if (action.kind === 'trade' && ['food-metal','wood-energy','metal-food','metal-wood','food-wood'].includes(action.deal)) actions.push(structuredClone(action))
     else if(action.kind==='shelter'&&Number.isInteger(action.buildingId)&&action.buildingId>0&&typeof action.enter==='boolean'&&Array.isArray(action.ids)&&action.ids.length<=8&&action.ids.every(id=>Number.isInteger(id)&&id>0))actions.push(structuredClone(action))
     else return null
   }
-  game.beginReplay(actions, replay.endTick as number, replay.finalHash)
+  game.beginReplay(actions, replay.endTick as number, replay.finalHash,replay.version<3)
   return game
 }

@@ -23,10 +23,14 @@ async function freePort() {
 
 function packet(socket, predicate, timeout = 60_000) {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { cleanup(); reject(new Error('等待伺服器封包逾時')) }, timeout)
+    const observedTypes = []
+    const expectation = String(predicate).replace(/\s+/g, ' ').slice(0, 180)
+    const timer = setTimeout(() => { cleanup(); reject(new Error(`等待封包逾時：${expectation}；最近封包：${observedTypes.join(', ') || '無'}`)) }, timeout)
     const onMessage = raw => {
       let value
       try { value = JSON.parse(raw.toString()) } catch { return }
+      observedTypes.push(typeof value.type === 'string' ? value.type : '(缺少 type)')
+      if (observedTypes.length > 8) observedTypes.shift()
       if (!predicate(value)) return
       cleanup(); resolve(value)
     }
@@ -195,7 +199,7 @@ test('authority 26 項：全員同意才生效、拒絕即告吹、改秒數、�
     })()
     const cancel = packet(host, p => p.type === 'ceasefire-cancel' && p.proposalId === proposal.proposalId)
     const accepted = packet(guest, p => p.type === 'action-accepted')
-    guest.send(JSON.stringify({ type: 'action', action: { kind: 'surrender' } }))
+    guest.send(JSON.stringify({ type: 'action', roundId, requestId: randomUUID(), action: { kind: 'surrender' } }))
     await accepted
     assert.match((await cancel).message, /投降/)
     // 勝負判定後戰局雜湊不再變，伺服器不再發快照：帶勝方的那次更新

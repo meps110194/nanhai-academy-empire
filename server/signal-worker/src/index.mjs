@@ -477,6 +477,7 @@ export class SignalLobby extends DurableObject {
       if (previous && (msg.roundId < previous.roundId || msg.roundId === previous.roundId && msg.tick < previous.tick)) return
       state.handoffPosition = { roundId: msg.roundId, tick: msg.tick, leaderEpoch: msg.leaderEpoch, successorPeerId: msg.successorPeerId, hash: msg.hash, receivedAt: now }
       socket.serializeAttachment(state)
+      send(socket, { type: 'handoff-position-accepted', roundId: msg.roundId, tick: msg.tick, leaderEpoch: msg.leaderEpoch, successorPeerId: msg.successorPeerId, hash: msg.hash })
       return
     }
     if (msg.type === 'handoff-ready') {
@@ -487,6 +488,7 @@ export class SignalLobby extends DurableObject {
       ready.push({ peerId: state.peerId, roundId: msg.roundId, tick: msg.tick, leaderEpoch: msg.leaderEpoch, hash: msg.hash, receivedAt: now })
       host.state.handoffReady = ready
       host.socket.serializeAttachment(host.state)
+      send(socket, { type: 'handoff-ready-accepted', roundId: msg.roundId, tick: msg.tick, leaderEpoch: msg.leaderEpoch, hash: msg.hash })
       return
     }
     if (msg.type === 'publish-invite' || msg.type === 'unpublish-invite') {

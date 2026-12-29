@@ -339,6 +339,16 @@ try {
   const otherReturn = await connect(origin.replace('http:', 'ws:')); sockets.push(otherReturn)
   const restoredOther = packet(otherReturn, 'joined'); otherReturn.send(JSON.stringify({ type: 'join', code: code3, clientId: 'worker-other-client-0001', seatToken: otherSeat.seatToken })); assert.equal((await restoredOther).peerId, 'p2', 'join lock must keep valid seats reconnectable')
 
+  const hostVersion = await connect(origin.replace('http:', 'ws:')); sockets.push(hostVersion)
+  const createdVersion = packet(hostVersion, 'created'); hostVersion.send(JSON.stringify({ type: 'create', capacity: 2 })); const { code: versionCode } = await createdVersion
+  const oldVersionGuest = await connect(origin.replace('http:', 'ws:')); sockets.push(oldVersionGuest)
+  const oldVersionSeatWait = packet(oldVersionGuest, 'joined'); oldVersionGuest.send(JSON.stringify({ type: 'join', code: versionCode, clientId: 'worker-protocol-reject-0001' })); const oldVersionSeat = await oldVersionSeatWait
+  const versionError = packet(oldVersionGuest, 'error'); const versionLeft = packet(hostVersion, 'peer-left')
+  hostVersion.send(JSON.stringify({ type: 'reject-peer', peerId: oldVersionSeat.peerId, data: { message: '房間遊戲版本不相容；請重新整理後再加入。' } }))
+  assert.match((await versionError).message, /版本不相容/); assert.equal((await versionLeft).peerId, oldVersionSeat.peerId)
+  const compatibleRetry = await connect(origin.replace('http:', 'ws:')); sockets.push(compatibleRetry)
+  const retryJoined = packet(compatibleRetry, 'joined'); compatibleRetry.send(JSON.stringify({ type: 'join', code: versionCode, clientId: 'worker-protocol-reject-0001' })); assert.equal((await retryJoined).peerId, 'p1', 'a protocol mismatch rejection must not persist as a kick or consume the room seat')
+
   // P2P host handoff: promote only the announced, recently synchronized seat and route new RTC offers through it.
   const host6 = await connect(origin.replace('http:', 'ws:')); sockets.push(host6)
   const created6 = packet(host6, 'created'); host6.send(JSON.stringify({ type: 'create', capacity: 4 })); const { code: code6 } = await created6
@@ -347,10 +357,14 @@ try {
   const joined6a = packet(guest6a, 'joined'); guest6a.send(JSON.stringify({ type: 'join', code: code6 })); assert.equal((await joined6a).peerId, 'p1')
   const joined6b = packet(guest6b, 'joined'); guest6b.send(JSON.stringify({ type: 'join', code: code6 })); assert.equal((await joined6b).peerId, 'p2')
   host6.send(JSON.stringify({ type: 'lock-room' }))
+  const position6Accepted = packet(host6, 'handoff-position-accepted')
   host6.send(JSON.stringify({ type: 'handoff-position', roundId: 2, tick: 500, leaderEpoch: 0, successorPeerId: 'p1', hash: 'a'.repeat(64) }))
+  assert.deepEqual(await position6Accepted, { type: 'handoff-position-accepted', roundId: 2, tick: 500, leaderEpoch: 0, successorPeerId: 'p1', hash: 'a'.repeat(64) }, 'Worker should confirm the exact position and checkpoint hash it stored')
   guest6b.send(JSON.stringify({ type: 'handoff-ready', roundId: 2, tick: 500, leaderEpoch: 0, hash: 'b'.repeat(64) }))
   guest6a.send(JSON.stringify({ type: 'handoff-ready', roundId: 2, tick: 500, leaderEpoch: 0, hash: 'c'.repeat(64) }))
+  const ready6Accepted = packet(guest6a, 'handoff-ready-accepted')
   guest6a.send(JSON.stringify({ type: 'handoff-ready', roundId: 2, tick: 500, leaderEpoch: 0, hash: 'a'.repeat(64) }))
+  assert.deepEqual(await ready6Accepted, { type: 'handoff-ready-accepted', roundId: 2, tick: 500, leaderEpoch: 0, hash: 'a'.repeat(64) }, 'Worker should confirm the exact ready tick and hash it stored')
   const promoted6 = packet(guest6a, 'host-promoted')
   const changed6 = packet(guest6b, 'host-changed')
   host6.close()

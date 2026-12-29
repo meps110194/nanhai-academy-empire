@@ -1,5 +1,6 @@
 import { RTSGame } from '../src/v2/sim.ts'
 import { applyResourceSeed, bootstrapMeanInterval, hashSeed } from '../src/v2/balance-evaluation.ts'
+import { execFileSync } from 'node:child_process'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 
@@ -15,6 +16,8 @@ const replicateCount = Number(args.get('replicates') ?? process.env.BALANCE_REPL
 const baseSeed = Number(args.get('seed') ?? process.env.BALANCE_SEED ?? 202701)
 const nuclearOption = String(args.get('nuclear') ?? process.env.BALANCE_NUCLEAR ?? 'true')
 const outputPath = args.get('output')
+const sourceRevision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+const sourceDirty = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim().length > 0
 if (!['true', 'false'].includes(nuclearOption)) throw new Error('nuclear 必須是 true 或 false')
 const nuclearEraEnabled = nuclearOption === 'true'
 if (!Number.isInteger(replicateCount) || replicateCount < 2 || replicateCount > 100) throw new Error('replicates 必須是 2–100 的整數')
@@ -77,6 +80,7 @@ if (outputPath) {
   const reportPath = resolve(outputPath)
   const report = {
     schemaVersion: 1,
+    source: { revision: sourceRevision, workingTreeDirty: sourceDirty },
     parameters: {
       baseSeed,
       seedStep: 7_919,
