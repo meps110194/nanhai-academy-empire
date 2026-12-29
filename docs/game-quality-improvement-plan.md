@@ -244,16 +244,11 @@
 
 ### 2026-12-30 目前狀態（依目前可核對部署與工作樹）
 
-- 2026-12-30 時代指令卡刷新候選：核能升級 E2E 曾在滑鼠停留於指令格時，因整個面板 hover 延遲而保留已完成時代的舊升級卡，無法接續選下一時代。`renderCommands()` 現追蹤卡片代表的 `eraTarget`；升級完成使可升級目標改變時，即使滑鼠仍停留也重建卡片，pointer 按壓期間仍延後重建以免改變正在按下的按鈕。尚未執行測試或建置。
-- Pages／`origin/main`／本機 HEAD 目前同為 `acba86f8e2fbfc09836a86c6e56c65fff5a73be2`，publish run `52484369357` 成功；對此 exact SHA 的驗收 run `52484525824` 失敗（623 項中 568 通過、55 失敗）。Pages Chromium smoke、Signal Worker join contract 與雙瀏覽器 P2P 流程通過；測試步驟失敗後的連續性、房間生命週期、平衡、Worker 矩陣與完整資產檢查未完成。不能將前段較早的 `04c99b` 驗收當作目前版本證據。
-- 2026-12-29 重新查 Worker TURN 狀態：`npx wrangler secret list --config server/signal-worker/wrangler.toml` 回傳空清單；公開 `GET /turn-credentials`（附允許來源）仍回 HTTP 503 與 `TURN relay is not configured`。程式路徑已準備好，relay-only 異地連線尚未達成；需要為該 Worker 配置 Cloudflare TURN key ID 與 API token 才能驗收。
-- 產品工作樹目前有 40 個已追蹤檔案修改與 1 個新增檔案，尚未提交或發布。候選包含舊 exact-SHA 測例／authority 識別欄位修正、B-2 一般右鍵飛行與核打擊模式桌面左鍵指定爆心（手機按模式後點地面；多人命令標記與音效等房主接受後才出現）、固定翼連續飛行與射程內攻擊航線、標準 AI 偵察接觸、AI 海戰／核能人口保留、群島運輸診斷、分片組裝失敗回報／完整快照重送、勢力文件同源檢查、時代升級與科技研究雙向並行、signaling handoff 專用伺服器 ACK、首頁勢力頭像不再進入遊戲背景素材批次，以及首次進入後續時代才載入地表圖集。靜態覆核發現分享房號的 `#join=` 連結雖會填入代碼及顯示加入面板，卻沒有展開其父層「多人／進階設定」；候選已在載入有效或無效分享代碼時展開多人區，讓加入資訊實際可見，尚未執行既有 E2E。Renderer 的 RAF 秒時鐘另發現核爆震感、戰鬥特效與建物動畫被再次除以 1000；候選已統一內部秒制並更新來源回歸契約，未執行。平衡 JSON 另記錄來源 SHA 與工作樹乾淨狀態。以上均尚未在候選 SHA 驗證。
-- 固定翼靜態覆核再發現「轉彎半徑門檻高於武器射程」會令偵察機／轟炸機在接近敵人時用普通追逐路徑，並可能落入抵達 deadband 而出現空中停頓。候選現在在可行交戰距離內先切入確定性偏置盤旋，並只在移動後仍處武器射程內開火；B-2 拆除核電廠仍使用致死半徑安全的專用盤旋。新增逐 tick 進射程及連續位移斷言，尚未執行。
-- 地形圖集已移出一般核心／背景預載批次，僅首次繪製非零時代地表時以高優先級懶載；影像載入 callback 可處理已快取完成的圖片。`art-assets` 回歸候選鎖定核心／背景批次不含圖集且首次非零時代渲染會請求它，尚未執行。
-- 勢力被動已由 `src/v2/sim.ts` 的 `FACTIONS` 生成 README 與平衡報告；新增生成器 `--check` 模式，接入 `npm test` 與 Pages artifact 前置檢查，文件漂移會在驗收／發布建置時失敗。此檢查未執行，仍需以候選 SHA 驗證三處同源。
-- 時代升級啟動後，現已允許玩家與 AI 開始符合當前時代的研究；AI 不再等升級結束，且因升級費已支付，不再把它重複列作資源預留。新增玩家雙佇列進度／checkpoint 與 AI 併行案例，更新研究卡阻擋文案；尚未執行測試或 E2E。
-- 完整改善目標仍 active。剩餘主線至少包含未解的核能 AI 生產／前期接敵／海戰／群島運輸長局、P2P 房主接手與 8 席後期快照／雜湊分歧、TURN relay-only（Worker secrets 尚未設定）、真人教學理解度、多種子平衡、素材冷載入、CI exact-SHA 發布後完整驗收，以及手機／美術實際渲染檢查。TURN key 建立及 Worker secret 設定可能產生費用，需明確授權；這不妨礙其他可在 repo 內完成的工作。
-- 2026-12-30 階段 0 TURN 預檢候選：普通 STUN／TURN 模式的 P2P 建房與加入原本不會在初次協商前呼叫 Worker，只有 relay-only 或 ICE 重啟才取短效憑證；TURN 未設定時初次失敗因此可能只留下連線失敗。現在一般建房、加入都先查 `/turn-credentials`，拿不到憑證仍允許 STUN 直連，但 `turnConnectionNotice` 會明確列出 HTTP 狀態及「受限網路可能無法連線」；relay-only 維持拿不到憑證就停止。P2P 及 WebRTC authority 的 preflight 回歸候選已更新，未執行。此項只改善診斷與憑證預熱，不等於 TURN relay 可用；公開 Worker 仍需 secrets 與 relay-only 異地驗收。
+- Pages、`origin/main` 與本機 HEAD 目前同為 `205e0dbc8855fcfa1c246993e58abcc56cd08f5f`；Pages publish run `52605032214` 成功。公開 HTML 所引用 JS／CSS 與本機 `dist` 的 SHA-256 完全一致，公開頁回 HTTP 200。
+- 對 exact SHA `205e0dbc8855fcfa1c246993e58abcc56cd08f5f` 的驗收 run `52605168619` 仍在執行。公開 Pages smoke、正式 Signal Worker join contract、雙瀏覽器 P2P flow 均已通過；`npm test` 於 2026-12-29 20:18:21 UTC 開始、目前仍執行，P2P delta／soak、房間 E2E、平衡矩陣、八席 authority 與 Worker E2E 尚未開始。不得把前置三項通過描述成完整驗收通過。
+- `205e0db` 已包含此輪 41 個路徑的整合提交；產品程式碼工作樹乾淨，目前只有本 checkpoint 文件更新尚未提交。B-2 起飛／核打擊分離、固定翼持續飛行、N-1～N-5 核災修正及其測例候選均在此 SHA；尚未由該 SHA 的完整驗收證實。N-6 變異單位仍受「階段 0–2 關閉前不加新單位」gate 限制。
+- 重新以 Pages Origin 呼叫正式 Worker `GET /turn-credentials`，現回 HTTP 503 `TURN relay is not configured`。TURN secrets 未設定，relay-only 異地建房／開戰未完成；建立 key、設定 secrets 及部署 Worker 可能涉及費用，依既有授權要求需另行明確授權。
+- 主線仍未完成。除上述 exact-SHA 驗收外，尚缺核能 AI／前期接敵／海戰／群島長局證據、房主轉移與 8 席後期同步驗收、TURN relay-only 真實跨網驗證、新手教學理解度、多種子平衡、手機與美術實際畫面檢查，以及工程／CI gate 收尾。依賴正式憑證的 TURN 驗收仍受外部 secret／費用門檻限制；其他可在 repo 內完成的工作持續推進。
 
 ### 目前合併判定與尚缺工作
 
