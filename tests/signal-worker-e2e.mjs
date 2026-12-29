@@ -130,10 +130,12 @@ try {
   const guest = await connect(origin.replace('http:', 'ws:')); sockets.push(guest)
   const reconnectId = 'worker-reconnect-client-0001'
   const peerJoined = packet(host, 'peer-joined')
+  const joinAttemptNotice = packet(host, 'peer-joining')
   const joined = packet(guest, 'joined')
   guest.send(JSON.stringify({ type: 'join', code: code.toLowerCase(), clientId: reconnectId }))
   assert.equal((await joined).peerId, 'p1')
   assert.equal((await peerJoined).team, 1)
+  assert.deepEqual(Object.keys(await joinAttemptNotice), ['type'], 'attempt notices must not expose visitor details')
   const activeInvite = (await (await fetch(`${origin}/invites`, { headers: { origin: 'http://localhost:5173' } })).json()).invites[0]
   assert.equal(activeInvite.players, 2)
   assert.equal(activeInvite.available, 2)
@@ -162,8 +164,10 @@ try {
 
   const rejected = await connect(origin.replace('http:', 'ws:')); sockets.push(rejected)
   const full = packet(rejected, 'error')
+  const hostFailureNotice = packet(host, 'peer-join-failed')
   rejected.send(JSON.stringify({ type: 'join', code }))
   assert.match((await full).message, /房間已滿/)
+  assert.match((await hostFailureNotice).message, /房間已滿/)
 
   const left = packet(host, 'peer-left')
   guest.close()
@@ -251,7 +255,7 @@ try {
   assert.equal(raceOutcomes.filter(result => result.type === 'joined').length, 1, 'only one concurrent reconnect may claim a room seat token')
   assert.equal(raceOutcomes.filter(result => result.type === 'error').length, 1, 'the other concurrent reconnect must receive an explicit occupied-seat error')
   assert.equal(raceOutcomes.find(result => result.type === 'joined')?.peerId, 'p1', 'reconnect race must preserve the token’s original seat')
-  assert.match(raceOutcomes.find(result => result.type === 'error')?.message ?? '', /目前已連線/)
+  assert.match(raceOutcomes.find(result => result.type === 'error')?.message ?? '', /仍在連線中.*切回原分頁.*等候連線釋放/)
 
   // 24 項：訪客在邀請公開「之前」就以房號加入，未明確同意公開戰績；
   // 房主事後才公開邀請並開戰，整場仍不加入公開戰績。
@@ -350,7 +354,12 @@ try {
   const promoted6 = packet(guest6a, 'host-promoted')
   const changed6 = packet(guest6b, 'host-changed')
   host6.close()
-  assert.equal((await promoted6).leaderEpoch, 1)
+  const promotion6 = await promoted6
+  assert.equal(promotion6.leaderEpoch, 1)
+  assert.deepEqual({ positionTick: promotion6.handoffEvidence.positionTick, readyTick: promotion6.handoffEvidence.readyTick, positionHash: promotion6.handoffEvidence.positionHash, readyHash: promotion6.handoffEvidence.readyHash }, { positionTick: 500, readyTick: 500, positionHash: 'a'.repeat(64), readyHash: 'a'.repeat(64) })
+  assert.ok(promotion6.handoffEvidence.positionAgeMs >= 0 && promotion6.handoffEvidence.positionAgeMs <= 2500)
+  assert.ok(promotion6.handoffEvidence.readyAgeMs >= 0 && promotion6.handoffEvidence.readyAgeMs <= 2500)
+  assert.ok(Number.isFinite(promotion6.handoffEvidence.readyAfterPositionMs), 'the Worker should expose the signed ordering delta between position and ready')
   assert.equal((await changed6).peerId, 'p1')
   const offer6 = packet(guest6b, 'offer'); guest6a.send(JSON.stringify({ type: 'offer', peerId: 'p2', data: { type: 'offer', sdp: 'replacement' } }))
   assert.equal((await offer6).peerId, 'p2', 'the promoted seat must signal replacement RTC links')

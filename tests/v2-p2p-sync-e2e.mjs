@@ -51,10 +51,12 @@ try {
     await page.locator('#intro h1').waitFor()
   }
   const [host, guest] = await Promise.all(contexts.map(context => context.pages()[0]))
+  await host.locator('#intro-advanced-settings > summary').click()
   await host.locator('#nuclear-era-enabled').check()
   await host.locator('#create-room').click()
   await host.waitForFunction(() => document.querySelector('#network-status')?.textContent?.includes('房間代碼：'))
   const code = (await host.locator('#network-status').textContent()).match(/[A-HJ-NP-Z2-9]{6}/)[0]
+  await guest.locator('#intro-advanced-settings > summary').click()
   await guest.locator('#join-room-open').click()
   await guest.locator('#room-code').fill(code)
   await guest.locator('#join-room').click()

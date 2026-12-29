@@ -68,7 +68,8 @@ function closeRoom(ws) {
       if (successorState) successorState.role = 'host'
       const guests = [...room.guests.keys()].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))
       const successorReady = room.handoffReady.get(successorId)
-      const handoff = { type: 'host-promoted', peerId: successorId, team: Number(successorId.slice(1)), leaderEpoch: room.handoffEpoch, roundId: successorReady.roundId, tick: successorReady.tick, guests }
+      const handoffEvidence = { positionTick: position.tick, readyTick: successorReady.tick, positionHash: position.hash, readyHash: successorReady.hash, positionAgeMs: Math.max(0, now - position.receivedAt), readyAgeMs: Math.max(0, now - successorReady.receivedAt), readyAfterPositionMs: successorReady.receivedAt - position.receivedAt }
+      const handoff = { type: 'host-promoted', peerId: successorId, team: Number(successorId.slice(1)), leaderEpoch: room.handoffEpoch, roundId: successorReady.roundId, tick: successorReady.tick, guests, handoffEvidence }
       send(successor, handoff)
       for (const [peerId, guest] of room.guests) send(guest, { type: 'host-changed', leaderEpoch: room.handoffEpoch, peerId })
       room.handoffReady.clear()
@@ -86,7 +87,7 @@ function closeRoom(ws) {
     for (const [peerId, guest] of room.guests) {
       // 23 項：房主離開即房間結束，訪客應收到明確的 room-ended，
       // 而不是容易誤解為自己離線的 peer-left。
-      send(guest, { type: 'room-ended', message: '房主已離開，房間已結束' })
+      send(guest, { type: 'room-ended', message: room.started ? '房主已離開，房間已結束；沒有可用的完整接手快照。' : '房主已離開，房間已結束' })
       clients.delete(guest)
       room.guests.delete(peerId)
       guest.close()
@@ -203,15 +204,22 @@ wss.on('connection', ws => {
         const clientId = typeof msg.clientId === 'string' && /^[a-zA-Z0-9-]{16,64}$/.test(msg.clientId) ? msg.clientId : ''
         const requestedSeatToken = typeof msg.seatToken === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(msg.seatToken) ? msg.seatToken : ''
         if (!room || room.host.readyState !== WebSocket.OPEN) { send(ws, { type: 'error', code: 'room-ended', message: '房間不存在或房主已離開' }); return }
-        if (clientId && room.banned.has(clientId)) { send(ws, { type: 'error', code: 'room-ended', message: '房主已將你移出此房間，無法重新加入。' }); return }
+        const announceJoin = message => {
+          const key = message.type === 'peer-join-failed' ? 'lastJoinFailureNoticeAt' : 'lastJoinAttemptNoticeAt'
+          if (now - (room[key] || 0) < 2000) return
+          room[key] = now
+          send(room.host, message)
+        }
+        announceJoin({ type: 'peer-joining' })
+        if (clientId && room.banned.has(clientId)) { const message = '房主已將你移出此房間，無法重新加入。'; announceJoin({ type: 'peer-join-failed', message }); send(ws, { type: 'error', code: 'room-ended', message }); return }
         // 23 項：同一 clientId 重連必須回到原席位，不可被分到第一個空席；
         // 若原席位的舊連線還在（例如 RTC 斷線但訊號連線尚未關閉），先關掉
         // 舊連線再由新連線接手，避免同一席位出現兩條連線。closeRoom 已
         // 防呆：舊連線的關閉事件不會刪掉新連線的席位。
-        if (requestedSeatToken && room.bannedTokens.has(requestedSeatToken)) { send(ws, { type: 'error', code: 'room-ended', message: '房主已封鎖這張房間席位憑證，無法重新加入。' }); return }
+        if (requestedSeatToken && room.bannedTokens.has(requestedSeatToken)) { const message = '房主已封鎖這張房間席位憑證，無法重新加入。'; announceJoin({ type: 'peer-join-failed', message }); send(ws, { type: 'error', code: 'room-ended', message }); return }
         let peerId = requestedSeatToken ? room.seats.get(requestedSeatToken) || '' : ''
-        if (room.joinLocked && !peerId) { send(ws, { type: 'error', code: 'room-join-locked', message: '房間已停止接受新席位；重新加入需要有效的房間席位憑證。' }); return }
-        if (room.started && !peerId) { send(ws, { type: 'error', code: 'room-started', message: '戰局已開始，缺少有效的房間席位憑證，無法加入。' }); return }
+        if (room.joinLocked && !peerId) { const message = '房間已停止接受新席位；重新加入需要有效的房間席位憑證。'; announceJoin({ type: 'peer-join-failed', message }); send(ws, { type: 'error', code: 'room-join-locked', message }); return }
+        if (room.started && !peerId) { const message = '戰局已開始，缺少有效的房間席位憑證，無法加入。'; announceJoin({ type: 'peer-join-failed', message }); send(ws, { type: 'error', code: 'room-started', message }); return }
         const occupied = new Set(room.guests.keys())
         // A valid seat token is the authority to resume that seat. Replace a
         // still-open signaling socket (for example after RTC alone failed);
@@ -224,7 +232,7 @@ wss.on('connection', ws => {
             const candidate = `p${seat}`
             if (!occupied.has(candidate) && !reserved.has(candidate)) { peerId = candidate; break }
           }
-          if (!peerId) { send(ws, { type: 'error', code: 'room-full', message: '房間已滿或可用席位已保留，無法加入' }); return }
+          if (!peerId) { const message = '房間已滿或可用席位已保留，無法加入'; announceJoin({ type: 'peer-join-failed', message }); send(ws, { type: 'error', code: 'room-full', message }); return }
         }
         const seatToken = requestedSeatToken && room.seats.has(requestedSeatToken) ? requestedSeatToken : randomUUID()
         if (!room.seats.has(seatToken)) room.seats.set(seatToken, peerId)

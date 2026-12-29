@@ -1,11 +1,11 @@
-import { BUILDING, BUILDING_NAMES, ERAS, FACTIONS, MAPS, NUCLEAR_BLAST_DURATION_SECONDS, RESOURCE_NAMES, UNIT, UNIT_NAMES, WORLD, coastlineAt, coastDistance, fortificationAxes, fortificationDirectNeighbors, islandBoundaryRadius, isLandAt, wallLineSegments, type BuildingState, type BuildingType, type Faction, type MapId, type Point, type RTSGame, type Team, type UnitState, type UnitType } from './sim'
-import { minimapRectForViewport } from './layout'
-import { fallbackUnitFacingRotation, unitFacingRotation } from './unit-orientation'
-import { ACTIVE_GAME_ART_URL_BY_FILE, AIRCRAFT_CARRIER_ART, BUILDING_ATLAS_CELLS, BUILDING_DAMAGE_ART, COMMON_DEDICATED_UNIT_ART, DEDICATED_BUILDING_ART, DEDICATED_UNIT_ART, EARLY_SEA_ATLAS_CELLS, ERA_BUILDING_ATLAS_ART, ERA_HOUSE_ART, FORTIFICATION_BUILDING_ART_URLS, GIANT_MECH_WALK_ART, IMMEDIATE_FACTION_UNIT_ART_URLS, SEA_AIR_ATLAS_CELLS, selectEraWorldArtFiles, UNIT_ATLAS_CELLS } from './art-manifest'
-import { isArtImageFailed, isArtImageLoading, queueArtImage } from './art-loader'
-import { connectedCircleGroups } from './overlap-groups'
+import { BUILDING, BUILDING_NAMES, ERAS, FACTIONS, MAPS, NUCLEAR_BLAST_DURATION_SECONDS, RESOURCE_NAMES, UNIT, UNIT_NAMES, WORLD, coastlineAt, coastDistance, fortificationAxes, fortificationDirectNeighbors, islandBoundaryRadius, isLandAt, wallLineSegments, type BuildingState, type BuildingType, type Faction, type MapId, type Point, type RTSGame, type Team, type UnitState, type UnitType } from './sim.ts'
+import { minimapRectForViewport } from './layout.ts'
+import { fallbackUnitFacingRotation, unitFacingRotation } from './unit-orientation.ts'
+import { ACTIVE_GAME_ART_URL_BY_FILE, AIRCRAFT_CARRIER_ART, BUILDING_ATLAS_CELLS, BUILDING_DAMAGE_ART, COMMON_DEDICATED_UNIT_ART, DEDICATED_BUILDING_ART, DEDICATED_UNIT_ART, EARLY_SEA_ATLAS_CELLS, ERA_BUILDING_ATLAS_ART, ERA_HOUSE_ART, FORTIFICATION_BUILDING_ART_URLS, GIANT_MECH_WALK_ART, IMMEDIATE_FACTION_UNIT_ART_URLS, SEA_AIR_ATLAS_CELLS, selectEraWorldArtFiles, UNIT_ATLAS_CELLS } from './art-manifest.ts'
+import { isArtImageFailed, isArtImageLoading, queueArtImage } from './art-loader.ts'
+import { connectedCircleGroups } from './overlap-groups.ts'
 
-export { NUCLEAR_BLAST_DURATION_SECONDS } from './sim'
+export { NUCLEAR_BLAST_DURATION_SECONDS } from './sim.ts'
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n))
 const GIANT_MECH_WALK_FPS=8
 const giantMechGaitCycle=(time:number,id:number)=>((time*GIANT_MECH_WALK_FPS/4+id/4)%1+1)%1
@@ -107,7 +107,7 @@ export class Renderer {
   private terrainTargetEra:number|null=null
   private commandMarkers:Array<{x:number;y:number;started:number;mode:'move'|'attack-move'|'patrol'|'rally'}>=[]
   private buildingAtlases:HTMLImageElement[]=[new Image(),new Image(),new Image(),new Image(),new Image()]
-  private buildingDamageImages:Partial<Record<BuildingType,HTMLImageElement>>={hq:new Image(),house:new Image(),barracks:new Image(),stable:new Image(),forge:new Image(),range:new Image(),tower:new Image()}
+  private buildingDamageImages:Partial<Record<BuildingType,HTMLImageElement>>={hq:new Image(),house:new Image(),barracks:new Image(),stable:new Image(),forge:new Image(),range:new Image(),tower:new Image(),'nuclear-plant':new Image(),'mech-yard':new Image()}
   private keyedBuildingAtlas:HTMLCanvasElement|null=null
   private eraHouseImages:HTMLImageElement[]=[new Image(),new Image(),new Image()]
   private terrainAtlas=new Image()
@@ -120,6 +120,7 @@ export class Renderer {
   private churchImage=new Image()
   private priestImage=new Image()
   private windfarmImage=new Image()
+  private plantationImage=new Image()
   private wallSegmentImage=new Image()
   private gateSegmentImage=new Image()
   private mechYardImage=new Image()
@@ -189,6 +190,7 @@ export class Renderer {
       [this.shelterImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.shelter]],
       [this.churchImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.church]],
       [this.windfarmImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.windfarm]],
+      [this.plantationImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.plantation]],
       [this.wallSegmentImage,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-wall-segment-v2.webp']],
       [this.gateSegmentImage,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-gate-segment-v1.webp']],
       [this.ruinsImage,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-ruins-v1.webp']],
@@ -234,6 +236,7 @@ export class Renderer {
       [this.shelterImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.shelter]],
       [this.churchImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.church]],
       [this.windfarmImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.windfarm]],
+      [this.plantationImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.plantation]],
       [this.ruinsImage,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-ruins-v1.webp']],
       [this.wallSegmentImage,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-wall-segment-v2.webp']],
       [this.gateSegmentImage,ACTIVE_GAME_ART_URL_BY_FILE['nanhai-gate-segment-v1.webp']],
@@ -479,20 +482,25 @@ export class Renderer {
   private buildingSprite(b:BuildingState,game:RTSGame,team:Team,era=game.era[b.team]){
     const size=clamp(BUILDING[b.type].radius*2.7,82,190),c=this.ctx
     const width=b.type==='church'?clamp(BUILDING[b.type].radius*3.2,112,156):b.type==='mech-yard'?clamp(BUILDING[b.type].radius*3.6,150,200):size
-    const dedicatedSource=b.type==='church'?this.churchImage:b.type==='mech-yard'?this.mechYardImage:b.type==='nuclear-plant'?this.nuclearPlantImage:b.type==='windfarm'&&era===0?this.windfarmImage:undefined
+    const dedicatedSource=b.type==='church'?this.churchImage:b.type==='mech-yard'?this.mechYardImage:b.type==='nuclear-plant'?this.nuclearPlantImage:b.type==='plantation'?this.plantationImage:b.type==='windfarm'&&era===0?this.windfarmImage:undefined
     const dedicatedImage=dedicatedSource?.complete&&dedicatedSource.naturalWidth>0?dedicatedSource:undefined
     if(b.type==='mech-yard')this.startLazyArt(this.mechYardImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART['mech-yard']])
     if(b.type==='nuclear-plant')this.startLazyArt(this.nuclearPlantImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART['nuclear-plant']])
-    const damageType=b.type==='hq'||b.type==='house'||b.type==='barracks'||b.type==='stable'||b.type==='forge'||b.type==='range'||b.type==='tower'?b.type:undefined
-    const damageImage=damageType?this.buildingDamageImages[damageType]:undefined,useMatchedDamage=Boolean(damageType&&damageImage&&era===0&&b.maxHp>0&&b.hp/b.maxHp<.58)
+    if(b.type==='plantation')this.startLazyArt(this.plantationImage,ACTIVE_GAME_ART_URL_BY_FILE[DEDICATED_BUILDING_ART.plantation])
+    const damageType=b.type==='hq'||b.type==='house'||b.type==='barracks'||b.type==='stable'||b.type==='forge'||b.type==='range'||b.type==='tower'||b.type==='nuclear-plant'||b.type==='mech-yard'?b.type:undefined
+    const damageImage=damageType?this.buildingDamageImages[damageType]:undefined
+    const damageEraMatches=Boolean(damageType&&(era===0?damageType!=='nuclear-plant'&&damageType!=='mech-yard':era===4&&(damageType==='nuclear-plant'||damageType==='mech-yard')))
+    const useMatchedDamage=Boolean(damageType&&damageImage&&damageEraMatches&&b.maxHp>0&&b.hp/b.maxHp<.58)
     if(damageType&&damageImage&&useMatchedDamage)this.startLazyArt(damageImage,ACTIVE_GAME_ART_URL_BY_FILE[BUILDING_DAMAGE_ART[damageType]])
     if(era===4)this.startLazyArt(this.buildingAtlases[4],ACTIVE_GAME_ART_URL_BY_FILE['nanhai-building-atlas-nuclear-v1.webp'])
     if(era>0&&era<4)this.startLazyArt(this.buildingAtlases[era],ACTIVE_GAME_ART_URL_BY_FILE[ERA_BUILDING_ATLAS_ART[era]])
     if(b.type==='house'&&era>0&&era<4)this.startLazyArt(this.eraHouseImages[era-1],ACTIVE_GAME_ART_URL_BY_FILE[ERA_HOUSE_ART[era as 1|2|3]])
-    const height=dedicatedImage?width*dedicatedImage.naturalHeight/dedicatedImage.naturalWidth:size
+    const loadedDamageImage=useMatchedDamage&&damageImage?.complete&&damageImage.naturalWidth>0?damageImage:undefined
+    const displayedDedicatedImage=loadedDamageImage??dedicatedImage
+    const height=displayedDedicatedImage?width*displayedDedicatedImage.naturalHeight/displayedDedicatedImage.naturalWidth:size
     const x=b.x-width/2,y=b.y-height*.88
-    if(dedicatedImage){
-      this.drawConstructionStage(b,x,y,width,height,()=>c.drawImage(dedicatedImage,x,y,width,height))
+    if(displayedDedicatedImage){
+      this.drawConstructionStage(b,x,y,width,height,()=>c.drawImage(displayedDedicatedImage,x,y,width,height))
     }else{
       const baseAtlas=this.buildingAtlases[0]
       const requestedAtlas=this.buildingAtlases[era]??baseAtlas
@@ -529,7 +537,6 @@ export class Renderer {
     T(c,label,labelX+7,labelY,10,'#fff2d5',800);c.restore()
     this.factionTrim(b,game)
     if(b.type==='hq')this.hqName(b,game,team,b.y-size*.94)
-    if(b.progress<1)T(c,`${Math.floor(b.progress*100)}%`,b.x,b.y,15,'#ffdfa3')
     this.hpBar(b.x,b.y-height*.94-9,Math.max(width*.64,BUILDING[b.type].radius*1.65),b.hp,b.maxHp,game.isAlly(b.team,team)?team:(team===0?1:0),team)
     if(game.selected.has(b.id)){c.strokeStyle='#ffe098';c.lineWidth=2;c.strokeRect(x-7,y-7,width+14,height+14)}
     return true
@@ -574,7 +581,9 @@ export class Renderer {
     if(wear<=0)return
     // Selected early-era buildings have matched medium-damage sprites.
     // Avoid stacking generic fractures over their baked roof and facade damage.
-    const usesMatchedDamageArt=(b.type==='hq'||b.type==='house'||b.type==='barracks'||b.type==='stable'||b.type==='forge'||b.type==='range'||b.type==='tower')&&era===0&&health<.58&&!!this.buildingDamageImages[b.type]?.complete&&!!this.buildingDamageImages[b.type]?.naturalWidth
+    const isAncientMatchedDamage=b.type==='hq'||b.type==='house'||b.type==='barracks'||b.type==='stable'||b.type==='forge'||b.type==='range'||b.type==='tower'
+    const isNuclearMatchedDamage=b.type==='nuclear-plant'||b.type==='mech-yard'
+    const usesMatchedDamageArt=(isAncientMatchedDamage&&era===0||isNuclearMatchedDamage&&era===4)&&health<.58&&!!this.buildingDamageImages[b.type]?.complete&&!!this.buildingDamageImages[b.type]?.naturalWidth
     const c=this.ctx,r=BUILDING[b.type].radius,side=b.id%2?1:-1,phase=(time*2.15+b.id*.731)%1
     c.save();c.translate(b.x,b.y)
     // A faint first-stage fracture appears before medium damage. Hairlines
@@ -686,7 +695,6 @@ export class Renderer {
         if(game.selected.has(b.id)){c.strokeStyle='#ffe098';c.lineWidth=2;c.strokeRect(-r*1.85,-r*1.25,r*3.7,r*2.5)}
         c.restore()
       }
-      if(b.progress<1)T(c,`${Math.floor(b.progress*100)}%`,b.x,b.y,13,'#ffdfa3')
       this.teamBadge(b.x-r*1.5,b.y-r*.8,b.team,9,true,FACTIONS[game.factions[b.team]].color)
       this.hpBar(b.x,b.y-r*.94,r*3,b.hp,b.maxHp,game.isAlly(b.team,team)?team:(team===0?1:0),team)
       return true
@@ -815,7 +823,6 @@ export class Renderer {
     c.restore()
     this.factionTrim(b,game)
     if(b.type==='hq')this.hqName(b,game,team,b.y-r*1.38)
-    if(b.progress<1)T(c,`${Math.floor(b.progress*100)}%`,b.x,b.y,15,'#ffdfa3')
     this.hpBar(b.x,b.y-r-28,r*1.65,b.hp,b.maxHp,game.isAlly(b.team,team)?team:(team===0?1:0),team)
     this.teamBadge(b.x+r*.82,b.y-r*.58,b.team,9,true,FACTIONS[game.factions[b.team]].color)
     if(game.selected.has(b.id)){c.strokeStyle='#ffe098';c.lineWidth=2;c.strokeRect(b.x-r-10,b.y-r-28,r*2+20,r*2+40)}
@@ -1138,18 +1145,18 @@ export class Renderer {
     const moving=Boolean(goal&&Math.hypot(goal.x-x,goal.y-y)>Math.max(38,stat.range+12)||u.boardTargetId!==null)
     const servicing=u.airServiceRemaining!==undefined
     const stride=moving?u.type==='giant-mech'?Math.sin(giantMechGaitCycle(time,u.id)*Math.PI*2)*.8:Math.sin(time*11+u.id)*.8:Math.sin(time*2+u.id)*.25
-    const bob=servicing?0:stat.domain==='air'?Math.sin(time*5+u.id)*4:stride
-    const attackLift=u.attackTimer>0?Math.sin(time*18+u.id)*1.5:0
+    const bob=servicing||u.airParked?0:stat.domain==='air'?Math.sin(time*5+u.id)*4:stride
+    const attackLift=!u.airParked&&u.attackTimer>0?Math.sin(time*18+u.id)*1.5:0
     const heading=this.unitVisualHeading.get(u.id)??u.heading??(goal?Math.atan2(goal.y-y,goal.x-x):0),travelHeading=this.unitVisualTravelHeading.get(u.id)??heading
     const poseFrame=Math.floor(time*(moving?(u.type==='giant-mech'?GIANT_MECH_WALK_FPS:6):1.3)+u.id)%(u.type==='giant-mech'&&moving?4:2)
-    const pose=servicing?'idle':hitFlash>0?'hit':u.attackTimer>0?'attack':moving?'move':'idle'
+    const pose=servicing||u.airParked?'idle':hitFlash>0?'hit':u.attackTimer>0?'attack':moving?'move':'idle'
     if(stat.domain==='sea'&&moving)this.shipWake(x,y,travelHeading,r,time,u.id)
     if(u.type==='giant-mech'&&moving&&isLandAt(game.mapId,x,y))this.giantMechFootfalls(x,y,heading,time,u.id)
     const attackProgress=pose==='attack'?clamp(1-u.attackTimer/Math.max(.01,stat.cooldown),0,1):0
     const giantLunge=u.type==='giant-mech'&&pose==='attack'?giantAttackDisplacement(attackProgress,r):0
     const heavyWeapon=['cannon','gunboat','warship','destroyer','armoredship','carrier'].includes(u.type),weaponRecoil=heavyWeapon&&pose==='attack'&&attackProgress<.18?r*.2*Math.sin((1-attackProgress/.18)*Math.PI/2):0
     const releaseProgress=u.type==='b2'&&u.nuclearCountdown!==undefined?10-u.nuclearCountdown:Infinity
-    const frame=u.type==='b2'?pose==='hit'?Math.min(3,Math.floor(Math.max(0,time-hitTime)*16)):u.nuclearCountdown!==undefined&&releaseProgress<1?Math.min(3,Math.floor(releaseProgress*4)):Math.floor(time*2.4+u.id)%4:pose==='hit'?Math.floor((time-hitTime)*8)%2:pose==='attack'?Math.max(0,Math.min(1,Math.floor((1-u.attackTimer/Math.max(.01,stat.cooldown))*2))):poseFrame
+    const frame=u.type==='b2'?u.airParked?0:pose==='hit'?Math.min(3,Math.floor(Math.max(0,time-hitTime)*16)):u.nuclearCountdown!==undefined&&releaseProgress<1?Math.min(3,Math.floor(releaseProgress*4)):Math.floor(time*2.4+u.id)%4:pose==='hit'?Math.floor((time-hitTime)*8)%2:pose==='attack'?Math.max(0,Math.min(1,Math.floor((1-u.attackTimer/Math.max(.01,stat.cooldown))*2))):poseFrame
     const drawX=x+Math.cos(heading)*(giantLunge-weaponRecoil),drawY=y+Math.sin(heading)*(giantLunge-weaponRecoil)
     if(!this.unitSprite(u,r,drawX,drawY,bob,attackLift,goal,stat.domain,col,game.factions[u.team],game.era[u.team],heading,u.type==='giant-mech'&&!isLandAt(game.mapId,x,y),pose,frame)){
     c.fillStyle='#14212488';c.beginPath();c.ellipse(x,y+12,r+3,7,0,0,Math.PI*2);c.fill()

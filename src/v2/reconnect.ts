@@ -14,7 +14,7 @@ export const RECONNECT_STATE_COPY: Record<ReconnectState, string> = {
   transient: '網路短暫中斷，正在等待房主歸隊；戰局已暫停。',
   'timed-out': '重連逾時：等待已超過 60 秒，空席已由 AI 接手。可結束本局另開 AI 戰局。',
   'room-ended': '房間已結束，無法重返本局。可返回主畫面，或另開 AI 戰局；不會把中斷算作你的戰敗。',
-  duplicate: '此席位仍在連線中，請勿重複加入。'
+  duplicate: '此席位仍在連線中，可能由另一個分頁或尚未結束的舊連線使用。請切回原分頁；若已關閉，等候連線釋放後再重試。'
 }
 
 /**

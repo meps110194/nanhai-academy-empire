@@ -1,4 +1,4 @@
-import type { BuildingType, Faction, TechId, UnitType } from './sim'
+import type { BuildingType, Faction, TechId, UnitType } from './sim.ts'
 
 /** Artwork used by the public V2 renderer. Tests decode every file in this list. */
 export const ACTIVE_GAME_ART_ASSETS = [
@@ -10,6 +10,8 @@ export const ACTIVE_GAME_ART_ASSETS = [
   'nanhai-forge-damaged-medium-v1.webp',
   'nanhai-range-damaged-medium-v1.webp',
   'nanhai-tower-damaged-medium-v1.webp',
+  'nanhai-nuclear-plant-damaged-medium-v1.webp',
+  'nanhai-mech-yard-damaged-medium-v1.webp',
   'nanhai-building-atlas-industrial-v1.webp',
   'nanhai-building-atlas-modern-v1.webp',
   'nanhai-building-atlas-renewable-v1.webp',
@@ -47,6 +49,7 @@ export const ACTIVE_GAME_ART_ASSETS = [
   'nanhai-church-v1.webp',
   'nanhai-priest-v1.webp',
   'nanhai-windfarm-v1.webp',
+  'nanhai-plantation-v1.webp',
   'nanhai-house-industrial-v1.webp',
   'nanhai-house-modern-v1.webp',
   'nanhai-house-renewable-v1.webp',
@@ -68,6 +71,8 @@ export const ACTIVE_GAME_ART_URL_BY_FILE: Record<ActiveGameArtAsset, string> & R
   'nanhai-forge-damaged-medium-v1.webp': new URL('../assets/nanhai-forge-damaged-medium-v1.webp', import.meta.url).href,
   'nanhai-range-damaged-medium-v1.webp': new URL('../assets/nanhai-range-damaged-medium-v1.webp', import.meta.url).href,
   'nanhai-tower-damaged-medium-v1.webp': new URL('../assets/nanhai-tower-damaged-medium-v1.webp', import.meta.url).href,
+  'nanhai-nuclear-plant-damaged-medium-v1.webp': new URL('../assets/nanhai-nuclear-plant-damaged-medium-v1.webp', import.meta.url).href,
+  'nanhai-mech-yard-damaged-medium-v1.webp': new URL('../assets/nanhai-mech-yard-damaged-medium-v1.webp', import.meta.url).href,
   'nanhai-building-atlas-industrial-v1.webp': new URL('../assets/nanhai-building-atlas-industrial-v1.webp', import.meta.url).href,
   'nanhai-building-atlas-modern-v1.webp': new URL('../assets/nanhai-building-atlas-modern-v1.webp', import.meta.url).href,
   'nanhai-building-atlas-renewable-v1.webp': new URL('../assets/nanhai-building-atlas-renewable-v1.webp', import.meta.url).href,
@@ -105,6 +110,7 @@ export const ACTIVE_GAME_ART_URL_BY_FILE: Record<ActiveGameArtAsset, string> & R
   'nanhai-church-v1.webp': new URL('../assets/nanhai-church-v1.webp', import.meta.url).href,
   'nanhai-priest-v1.webp': new URL('../assets/nanhai-priest-v1.webp', import.meta.url).href,
   'nanhai-windfarm-v1.webp': new URL('../assets/nanhai-windfarm-v1.webp', import.meta.url).href,
+  'nanhai-plantation-v1.webp': new URL('../assets/nanhai-plantation-v1.webp', import.meta.url).href,
   'nanhai-house-industrial-v1.webp': new URL('../assets/nanhai-house-industrial-v1.webp', import.meta.url).href,
   'nanhai-house-modern-v1.webp': new URL('../assets/nanhai-house-modern-v1.webp', import.meta.url).href,
   'nanhai-house-renewable-v1.webp': new URL('../assets/nanhai-house-renewable-v1.webp', import.meta.url).href,
@@ -209,11 +215,10 @@ export const BUILDING_ATLAS_CELLS = {
   airfield: [2, 1],
   house: [3, 1],
   farm: [0, 2],
-  plantation: [0, 2],
   outpost: [1, 2],
   tower: [2, 2],
   windfarm: [3, 2],
-} satisfies Record<Exclude<BuildingType, 'mine' | 'quarry' | 'church' | 'shelter' | 'nuclear-plant' | 'mech-yard' | 'wall' | 'gate'>, readonly [number, number]>
+} satisfies Record<Exclude<BuildingType, 'mine' | 'quarry' | 'church' | 'shelter' | 'plantation' | 'nuclear-plant' | 'mech-yard' | 'wall' | 'gate'>, readonly [number, number]>
 
 export const DEDICATED_BUILDING_ART = {
   mine: 'nanhai-mine-v1.webp',
@@ -221,9 +226,10 @@ export const DEDICATED_BUILDING_ART = {
   shelter: 'nanhai-shelter-v1.webp',
   church: 'nanhai-church-v1.webp',
   windfarm: 'nanhai-windfarm-v1.webp',
+  plantation: 'nanhai-plantation-v1.webp',
   'nuclear-plant': 'nanhai-nuclear-plant-v1.webp',
   'mech-yard': 'nanhai-mech-yard-v1.webp',
-} satisfies Record<Extract<BuildingType, 'mine' | 'quarry' | 'church' | 'shelter' | 'windfarm' | 'nuclear-plant' | 'mech-yard'>, string>
+} satisfies Record<Extract<BuildingType, 'mine' | 'quarry' | 'church' | 'shelter' | 'windfarm' | 'plantation' | 'nuclear-plant' | 'mech-yard'>, string>
 
 /** Hand-painted damage stages that replace generic decals where a matched variant exists. */
 export const BUILDING_DAMAGE_ART = {
@@ -234,6 +240,8 @@ export const BUILDING_DAMAGE_ART = {
   forge: 'nanhai-forge-damaged-medium-v1.webp',
   range: 'nanhai-range-damaged-medium-v1.webp',
   tower: 'nanhai-tower-damaged-medium-v1.webp',
+  'nuclear-plant': 'nanhai-nuclear-plant-damaged-medium-v1.webp',
+  'mech-yard': 'nanhai-mech-yard-damaged-medium-v1.webp',
 } satisfies Partial<Record<BuildingType, string>>
 
 /** Wall and gate sprites are raster artwork rotated to match connected fortification lines. */
@@ -322,6 +330,7 @@ const DEFERRED_GAME_ART_FILES=new Set([
   'nanhai-shelter-v1.webp',
   'nanhai-church-v1.webp',
   'nanhai-windfarm-v1.webp',
+  'nanhai-plantation-v1.webp',
   'nanhai-house-industrial-v1.webp',
   'nanhai-house-modern-v1.webp',
   'nanhai-house-renewable-v1.webp',

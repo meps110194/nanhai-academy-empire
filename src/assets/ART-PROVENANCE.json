@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "scope": "ACTIVE_GAME_ART_ASSETS",
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "assets": [
     {
       "file": "nanhai-building-atlas-v3.webp",
@@ -65,6 +65,30 @@
       "sourceStatus": "documented-original-generation",
       "rightsStatus": "no-external-image-input-recorded",
       "reviewNote": "Generated using only the project-owned ancient building atlas watchtower as reference. A 110px side-by-side sprite preview showed the roof opening and stone cracks while retaining tower identity; full in-game review, other DPR values, phone layout and severe damage remain unreviewed.",
+      "sourceRecord": "src/assets/ART-SOURCES.md"
+    },
+    {
+      "file": "nanhai-nuclear-plant-damaged-medium-v1.webp",
+      "sha256": "77f556d374239bd1b80d8904dd2c8af234456988518356c66d734a304b69af37",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Generated using only the project-owned nuclear plant sprite as reference. Static side-by-side review shows readable medium damage while retaining the cooling-tower and reactor silhouette; in-game, mobile and DPR review remain outstanding.",
+      "sourceRecord": "src/assets/ART-SOURCES.md"
+    },
+    {
+      "file": "nanhai-mech-yard-damaged-medium-v1.webp",
+      "sha256": "486762defdf0c401fb86548ecf18a0250bbf076fdc3343b7ee2494f88c35fdc9",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Generated using only the project-owned mech yard sprite as reference. Static side-by-side review shows a readable damaged roof corner and facade while retaining the assembly-yard identity; in-game, mobile and DPR review remain outstanding.",
+      "sourceRecord": "src/assets/ART-SOURCES.md"
+    },
+    {
+      "file": "nanhai-plantation-v1.webp",
+      "sha256": "98061b1ead7d5e3825720d38d0b2f869f21733fe8d72263f1c04a43eaeea8969",
+      "sourceStatus": "documented-original-generation",
+      "rightsStatus": "no-external-image-input-recorded",
+      "reviewNote": "Generated using only the project-owned building atlas as a style and camera reference. Static review confirms a distinct tree-nursery silhouette with young trees and stacked timber; a narrow red fringe connected to the transparent outer edge was color-decontaminated before WebP encoding. Rendered map-scale, card-scale, mobile and DPR review remain outstanding.",
       "sourceRecord": "src/assets/ART-SOURCES.md"
     },
     {

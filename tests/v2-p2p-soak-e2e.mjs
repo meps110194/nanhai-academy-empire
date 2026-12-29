@@ -60,11 +60,12 @@ try {
     page.on('pageerror', error => page.evaluate(message => window.__soak.errors.push(message), error.message).catch(() => {}))
   }
   const [host, guest] = contexts.map(context => context.pages()[0])
+  await host.locator('#intro-advanced-settings > summary').click()
   await host.locator('#create-room').click()
   await host.waitForFunction(() => document.querySelector('#network-status')?.textContent?.includes('房間代碼：'))
   const code = (await host.locator('#network-status').textContent()).match(/[A-HJ-NP-Z2-9]{6}/)?.[0]
   assert.ok(code, 'host did not provide a room code')
-  await guest.locator('#join-room-open').click(); await guest.locator('#room-code').fill(code); await guest.locator('#join-room').click()
+  await guest.locator('#intro-advanced-settings > summary').click(); await guest.locator('#join-room-open').click(); await guest.locator('#room-code').fill(code); await guest.locator('#join-room').click()
   await Promise.all([host, guest].map(page => page.locator('#ready-online').waitFor({ state: 'visible' })))
   await guest.locator('#ready-online').click(); await host.locator('#ready-online').click()
   await host.locator('#start-online').waitFor({ state: 'visible' }); await host.locator('#start-online').click()

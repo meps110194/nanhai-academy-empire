@@ -64,6 +64,8 @@ try {
   assert.match(await windowsHost.evaluate(() => navigator.userAgent), /Windows NT/, 'remote browser is not running on Windows')
   for (const page of [macGuestA, macGuestB]) assert.match(await page.evaluate(() => navigator.userAgent), /Macintosh/, 'local browser is not running on macOS')
 
+  await windowsHost.locator('#intro-advanced-settings > summary').click()
+  await windowsHost.locator('#intro-map-settings > summary').click()
   await windowsHost.locator('#team-mode').selectOption('2v2')
   await windowsHost.locator('#map-choice').selectOption('lowland')
   await windowsHost.locator('#create-room').click()

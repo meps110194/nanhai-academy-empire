@@ -1,4 +1,4 @@
-import type { BattleEvent } from './sim'
+import type { BattleEvent } from './sim.ts'
 
 type EngineDomain='vehicle'|'sea'|'air'
 type EngineLoop={source:AudioBufferSourceNode;gain:GainNode;filter?:BiquadFilterNode}

@@ -1,4 +1,4 @@
-import type { RTSGame, Team } from './sim'
+import type { RTSGame, Team } from './sim.ts'
 
 /** Check that the player performed the action named by the current tutorial step. */
 export function tutorialStepComplete(game: RTSGame, step: number, initialInfantry: number, team: Team = 0): boolean {
@@ -10,7 +10,11 @@ export function tutorialStepComplete(game: RTSGame, step: number, initialInfantr
     return node?.type === 'food' || node?.type === 'wood'
   })
   if (step === 2) return game.buildings.some(building => building.team === team && building.type === 'house' && building.progress > 0)
-  if (step === 3) return game.units.filter(unit => unit.team === team && unit.type === 'infantry').length >= initialInfantry + 3
+  if (step === 3) {
+    const infantryCount = game.units.filter(unit => unit.team === team && unit.type === 'infantry').length
+    const queuedInfantry = game.buildings.filter(building => building.team === team).reduce((count, building) => count + building.queue.filter(item => item.type === 'infantry').length, 0)
+    return infantryCount + queuedInfantry > initialInfantry
+  }
   if (step === 4) return game.units.filter(unit => unit.team === team && unit.type === 'infantry' && unit.attackMove).length >= 3
   if (step === 5) return game.didWin(team)
   // Steps 6–10 are short reference lessons shown after the player wins the

@@ -1,4 +1,4 @@
-import { BUILDING_NAMES, TECHNOLOGIES, UNIT_NAMES, type BuildingType, type TechId, type UnitType } from './sim'
+import { BUILDING_NAMES, TECHNOLOGIES, UNIT_NAMES, type BuildingType, type TechId, type UnitType } from './sim.ts'
 
 export function actionLabel(action: Record<string, unknown>): string {
   if (action.kind === 'train') return UNIT_NAMES[action.unit as UnitType] ?? '部隊'
@@ -14,6 +14,8 @@ export function actionLabel(action: Record<string, unknown>): string {
   if (action.kind === 'trade') return '市場交易'
   if (action.kind === 'shelter') return action.enter ? '進入防空洞' : '撤出避難人員'
   if (action.kind === 'command' && action.mode === 'demolish') return '拆除己方建築'
+  if (action.kind === 'command' && action.mode === 'takeoff') return 'B-2 起飛'
+  if (action.kind === 'command' && action.mode === 'nuclear-strike') return 'B-2 核打擊'
   if (action.kind === 'command') {
     if (action.mode === 'attack-move' || action.mode === 'behavior-attack') return '攻擊模式'
     if (action.mode === 'patrol') return '巡邏模式'

@@ -27,6 +27,9 @@ async function waitFor(page, expression, message) {
 async function instrumentDataChannels(page) {
   await page.addInitScript(() => {
     const NativePeerConnection = window.RTCPeerConnection
+    window.__duplicateNextAuthorityAction = false
+    window.__duplicatedAuthorityActions = 0
+    window.__omitNextAuthorityActionId = false
     window.__nanhaiDataChannels = []
     window.RTCPeerConnection = new Proxy(NativePeerConnection, {
       construct(Target, args) {
@@ -39,7 +42,31 @@ async function instrumentDataChannels(page) {
           channel.addEventListener('open', () => { record.opened = true })
           channel.addEventListener('message', () => { record.received++ })
           const send = channel.send.bind(channel)
-          channel.send = data => { record.sent++; return send(data) }
+          channel.send = data => {
+            record.sent++
+            if (window.__omitNextAuthorityActionId && typeof data === 'string') {
+              try {
+                const packet = JSON.parse(data)
+                if (packet?.type === 'action') {
+                  window.__omitNextAuthorityActionId = false
+                  delete packet.requestId
+                  return send(JSON.stringify(packet))
+                }
+              } catch {}
+            }
+            const result = send(data)
+            if (window.__duplicateNextAuthorityAction && typeof data === 'string') {
+              try {
+                if (JSON.parse(data)?.type === 'action') {
+                  window.__duplicateNextAuthorityAction = false
+                  window.__duplicatedAuthorityActions++
+                  record.sent++
+                  send(data)
+                }
+              } catch {}
+            }
+            return result
+          }
           return channel
         }
         return peer
@@ -113,6 +140,8 @@ try {
     pages.push(page)
   }
   const host = pages[0]
+  await host.locator('#intro-advanced-settings > summary').click()
+  await host.locator('#intro-map-settings > summary').click()
   await host.locator('#team-mode').selectOption('4v4')
   await host.locator('#map-choice').selectOption('lowland')
   await host.locator('#nuclear-era-enabled').check()
@@ -121,6 +150,7 @@ try {
   const code = (await host.locator('#network-status').textContent()).match(/[A-Z0-9]{6}/)?.[0]
   assert.ok(code, 'authority room code missing')
   for (let i = 1; i < 8; i++) {
+    await pages[i].locator('#intro-advanced-settings > summary').click()
     await pages[i].locator('#join-room-open').click()
     await pages[i].locator('#room-code').fill(code)
     await pages[i].locator('#join-room').click()
@@ -161,8 +191,19 @@ try {
   assert.equal(await pages[4].locator('#resource-hud .food strong').textContent(), '420', 'guest action leaked into allied private wallet')
   await selectBarracks(host, 0)
   await host.locator('[data-tab="train"]').click()
+  if (authorityTransport !== 'websocket') await host.evaluate(() => { window.__duplicateNextAuthorityAction = true })
   await host.locator('#command-grid button').filter({ hasText: '步兵' }).click()
   await waitFor(host, () => document.querySelector('#resource-hud .food strong')?.textContent === '365', 'authority host action did not update from the server snapshot')
+  if (authorityTransport !== 'websocket') assert.equal(await host.evaluate(() => window.__duplicatedAuthorityActions), 1, 'authority action duplicate injection did not run')
+  if (authorityTransport !== 'websocket') await host.waitForTimeout(250)
+  assert.equal(await host.locator('#resource-hud .food strong').textContent(), '365', 'duplicated authority action was applied more than once')
+  if (authorityTransport !== 'websocket') {
+    await host.evaluate(() => { window.__omitNextAuthorityActionId = true })
+    await host.locator('#command-grid button').filter({ hasText: '步兵' }).click()
+    await host.waitForTimeout(250)
+    assert.equal(await host.locator('#resource-hud .food strong').textContent(), '365', 'authority action without requestId was applied')
+    assert.equal(await host.evaluate(() => window.__omitNextAuthorityActionId), false, 'authority action requestId omission injection did not run')
+  }
   assert.equal(await pages[7].locator('#resource-hud .food strong').textContent(), '365', 'host action leaked into guest private wallet')
   await pages[7].close()
   await waitFor(host, () => document.querySelector('#network-status')?.textContent?.includes('7/8 人'), 'disconnected authority seat did not transition to AI control')
@@ -176,6 +217,7 @@ try {
   await instrumentDataChannels(returningHost)
   returningHost.on('pageerror', error => console.error('PAGE ERROR', error))
   await returningHost.goto(gameUrl)
+  await returningHost.locator('#intro-advanced-settings > summary').click()
   await returningHost.locator('#join-room-open').click()
   await returningHost.locator('#room-code').fill(code)
   await returningHost.locator('#join-room').click()
@@ -186,6 +228,7 @@ try {
   await instrumentDataChannels(returningPlayer)
   returningPlayer.on('pageerror', error => console.error('PAGE ERROR', error))
   await returningPlayer.goto(gameUrl)
+  await returningPlayer.locator('#intro-advanced-settings > summary').click()
   await returningPlayer.locator('#join-room-open').click()
   await returningPlayer.locator('#room-code').fill(code)
   await returningPlayer.locator('#join-room').click()
@@ -204,6 +247,7 @@ try {
     await page.goto(gameUrl)
     ffaPages.push(page)
   }
+  await ffaPages[0].locator('#intro-advanced-settings > summary').click()
   await ffaPages[0].locator('#room-size').selectOption('8')
   await ffaPages[0].locator('#team-mode').selectOption('ffa')
   await ffaPages[0].locator('#create-room').click()
@@ -211,6 +255,7 @@ try {
   const ffaCode = (await ffaPages[0].locator('#network-status').textContent()).match(/[A-Z0-9]{6}/)?.[0]
   assert.ok(ffaCode, 'authority FFA room code missing')
   for (let i = 1; i < 8; i++) {
+    await ffaPages[i].locator('#intro-advanced-settings > summary').click()
     await ffaPages[i].locator('#join-room-open').click()
     await ffaPages[i].locator('#room-code').fill(ffaCode)
     await ffaPages[i].locator('#join-room').click()

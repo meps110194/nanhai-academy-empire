@@ -12,6 +12,8 @@
     "test:e2e": "node tests/v2-e2e.mjs",
     "test:v2-e2e": "node tests/v2-e2e.mjs",
     "test:pages-smoke": "node tests/pages-smoke.mjs",
+    "test:pages-live-p2p-smoke": "node tests/pages-live-p2p-smoke.mjs",
+    "test:signal-worker-live-smoke": "node tests/signal-worker-live-smoke.mjs",
     "test:v2-network-e2e": "node tests/v2-network-e2e.mjs",
     "test:v2-p2p-sync-e2e": "node tests/v2-p2p-sync-e2e.mjs",
     "test:authority": "node --test tests/authority.test.mjs",
@@ -33,10 +35,12 @@
     "test:v2-matchmaking-e2e": "node tests/v2-matchmaking-e2e.mjs"
   },
   "dependencies": {
+    "qrcode": "^1.5.4",
     "werift": "^0.29.4",
     "ws": "^8.18.3"
   },
   "devDependencies": {
+    "@types/qrcode": "^1.5.6",
     "playwright-core": "^1.66.0",
     "typescript": "^5.9.3",
     "vite": "^7.3.0",

@@ -500,7 +500,7 @@ export class AuthorityLobby extends DurableObject {
     const id = clientId(packet.clientId)
     // 23 項：席位重回必須憑 reconnectToken（與 Node 權威伺服器相同規則）。
     const tokenSeat = typeof packet.reconnectToken === 'string' ? [...room.seats.values()].find(candidate => candidate.reconnectToken === packet.reconnectToken) : null
-    if (tokenSeat?.socket) throw codedError('此席位仍在連線中，請勿重複加入。', 'duplicate-seat')
+    if (tokenSeat?.socket) throw codedError('此席位仍在連線中，可能由另一個分頁或尚未結束的舊連線使用。請切回原分頁；若已關閉，等候連線釋放後再重試。', 'duplicate-seat')
     let seat = tokenSeat ?? null
     if (!seat) {
       if ([...room.seats.values()].some(candidate => candidate.clientId && candidate.clientId === id)) throw new Error('房間已滿')
@@ -562,7 +562,7 @@ export class AuthorityLobby extends DurableObject {
     const game = room.game
     if (!game || !value || typeof value !== 'object' || typeof value.kind !== 'string') return false
     if (value.kind === 'command' && Number.isFinite(value.x) && Number.isFinite(value.y) && Array.isArray(value.ids) && value.ids.length <= 200) {
-      game.command(value.x, value.y, team, value.ids.filter(Number.isInteger), value.mode === 'attack-move' ? 'attack-move' : value.mode === 'patrol' ? 'patrol' : value.mode === 'guard' ? 'guard' : 'move')
+      game.command(value.x, value.y, team, value.ids.filter(Number.isInteger), value.mode === 'attack-move' ? 'attack-move' : value.mode === 'patrol' ? 'patrol' : value.mode === 'guard' ? 'guard' : value.mode === 'takeoff' ? 'takeoff' : value.mode === 'nuclear-strike' ? 'nuclear-strike' : 'move')
       return true
     }
     if (value.kind === 'train' && typeof value.unit === 'string' && value.unit in UNIT) return game.train(value.unit, team)

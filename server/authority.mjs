@@ -4,6 +4,7 @@ import { WebSocketServer, WebSocket } from 'ws'
 import { RTCPeerConnection } from 'werift'
 import { BUILDING, diffCheckpoint, FACTIONS, MAPS, RTSGame, TECHNOLOGIES, UNIT } from '../src/v2/sim.ts'
 import { CEASEFIRE_PROPOSAL_TIMEOUT_MS, ceasefireProposalAfterMemberLeft, ceasefireProposalExpired, createCeasefireProposal, normalizeCeasefireDuration, voteCeasefire } from '../src/v2/ceasefire.ts'
+import { createActionDedup } from '../src/v2/reconnect.ts'
 
 const PORT = Number(process.env.AUTHORITY_PORT || 8788)
 const HOST = process.env.AUTHORITY_HOST || '127.0.0.1'
@@ -271,7 +272,7 @@ function createRoom(socket, packet) {
   const id = clientId(packet.clientId)
   const seats = new Map()
   for (let team = 0; team < capacity; team++) seats.set(team, { team, socket: null, clientId: team === 0 ? id : null, reconnectToken: team === 0 ? randomBytes(32).toString('hex') : null, faction: team === 0 ? packet.faction : 'jianguo', ready: false, latency: null, lastSeen: Date.now() })
-  const room = { code, capacity, mode, map: packet.map, hostFaction: packet.faction, nuclearEraEnabled: packet.nuclearEraEnabled === true, seats, game: null, started: false, roundId: 0, ceasefireProposal: null, created: Date.now(), lastActivity: Date.now(), lastSnapshot: 0, snapshotNumber: 0, lastSnapshots: new Map(), pendingAudioEvents: [], globalNuclearAlertActive: false, lastGlobalNuclearAlertAt: 0 }
+  const room = { code, capacity, mode, map: packet.map, hostFaction: packet.faction, nuclearEraEnabled: packet.nuclearEraEnabled === true, seats, actionDedup: createActionDedup(500), game: null, started: false, roundId: 0, ceasefireProposal: null, created: Date.now(), lastActivity: Date.now(), lastSnapshot: 0, snapshotNumber: 0, lastSnapshots: new Map(), pendingAudioEvents: [], globalNuclearAlertActive: false, lastGlobalNuclearAlertAt: 0 }
   rooms.set(code, room)
   acceptSeat(socket, room, seats.get(0), true)
 }
@@ -286,7 +287,7 @@ function joinRoom(socket, packet) {
   // token 時，clientId 只能證明「曾經是某席位」，不得用來搶回席位，
   // 也不得把冒用者分到另一個從未有人坐過的空席（既有測試要求此行為）。
   const tokenSeat = typeof packet.reconnectToken === 'string' ? [...room.seats.values()].find(candidate => candidate.reconnectToken === packet.reconnectToken) : null
-  if (tokenSeat?.socket) throw codedError('此席位仍在連線中，請勿重複加入。', 'duplicate-seat')
+  if (tokenSeat?.socket) throw codedError('此席位仍在連線中，可能由另一個分頁或尚未結束的舊連線使用。請切回原分頁；若已關閉，等候連線釋放後再重試。', 'duplicate-seat')
   let seat = tokenSeat ?? null
   if (!seat) {
     if ([...room.seats.values()].some(candidate => candidate.clientId && candidate.clientId === id)) throw new Error('房間已滿')
@@ -333,7 +334,7 @@ function applyAction(room, team, value) {
   if (!game || !value || typeof value !== 'object' || typeof value.kind !== 'string') return false
   const action = value
   if (action.kind === 'command' && Number.isFinite(action.x) && Number.isFinite(action.y) && Array.isArray(action.ids) && action.ids.length <= 200) {
-    game.command(action.x, action.y, team, action.ids.filter(Number.isInteger), action.mode === 'attack-move' ? 'attack-move' : action.mode === 'patrol' ? 'patrol' : action.mode === 'guard' ? 'guard' : 'move')
+    game.command(action.x, action.y, team, action.ids.filter(Number.isInteger), action.mode === 'attack-move' ? 'attack-move' : action.mode === 'patrol' ? 'patrol' : action.mode === 'guard' ? 'guard' : action.mode === 'takeoff' ? 'takeoff' : action.mode === 'nuclear-strike' ? 'nuclear-strike' : 'move')
     return true
   }
   if (action.kind === 'train' && typeof action.unit === 'string' && action.unit in UNIT) return game.train(action.unit, team)
@@ -440,7 +441,21 @@ function handleTransportMessage(socket, raw) {
       send(socket, { type: 'replay-data', requestId: typeof packet.requestId === 'string' ? packet.requestId : undefined, replay, message: replay ? undefined : room.game.replayRecordingOverflowed ? '重播命令超過儲存上限，這場多人重播無法下載' : '目前無法匯出這場多人重播' })
     }
     else if (packet.type === 'action' && room.started) {
-      const requestId = typeof packet.requestId === 'string' ? packet.requestId : undefined
+      const rawRequestId = packet.requestId
+      const requestId = typeof rawRequestId === 'string' && rawRequestId.trim() && rawRequestId.length <= 128 && !/[\u0000-\u001f\u007f]/.test(rawRequestId) ? rawRequestId : undefined
+      if (!requestId) {
+        send(socket, { type: 'error', roundId: room.roundId, message: '命令缺少有效識別碼，未執行。' })
+        return
+      }
+      if (packet.roundId !== room.roundId) {
+        send(socket, { type: 'error', roundId: room.roundId, requestId, message: '命令屬於舊戰局，未執行。請重新同步目前戰局。' })
+        return
+      }
+      const cachedAction = room.actionDedup.check(`p${seat.team}`, requestId, room.roundId)
+      if (cachedAction) {
+        send(socket, { type: cachedAction.ok ? 'action-accepted' : 'error', roundId: room.roundId, requestId, message: cachedAction.message })
+        return
+      }
       const action = packet.action
       const commandWarning = action?.kind === 'command' && Number.isFinite(action.x) && Number.isFinite(action.y) && Array.isArray(action.ids)
         ? room.game?.commandAirAttackWarning(action.x, action.y, seat.team, action.ids.filter(Number.isInteger))
@@ -453,9 +468,15 @@ function handleTransportMessage(socket, raw) {
       if (applyAction(room, seat.team, packet.action)) {
         // 26 項：投降者不再是「仍在局內」的選民，進行中的停戰提議作廢。
         if (action?.kind === 'surrender' && room.ceasefireProposal && ceasefireProposalAfterMemberLeft(room.ceasefireProposal, seat.team)) cancelCeasefireProposal(room, '有玩家投降，停戰提議已取消；已生效的停戰不受影響。')
-        send(socket, { type: 'action-accepted', roundId: room.roundId, requestId, ...(commandWarning ? { message: commandWarning } : {}) })
+        const message = commandWarning ?? '命令已接受'
+        room.actionDedup.remember(`p${seat.team}`, requestId, room.roundId, { ok: true, message })
+        send(socket, { type: 'action-accepted', roundId: room.roundId, requestId, message })
         sendSnapshot(room, seat, true)
-      } else send(socket, { type: 'error', roundId: room.roundId, requestId, message: failureMessage || '操作未成功：請確認資源、時代、建築與人口條件' })
+      } else {
+        const message = failureMessage || '操作未成功：請確認資源、時代、建築與人口條件'
+        room.actionDedup.remember(`p${seat.team}`, requestId, room.roundId, { ok: false, message })
+        send(socket, { type: 'error', roundId: room.roundId, requestId, message })
+      }
     } else if (packet.type === 'ceasefire-propose' && room.started && room.game && typeof packet.proposalId === 'string') {
       // 26 項：只有權威伺服器能開案；提議者更改秒數時舊案作廢、開新案（全員重新投票）。
       const durationSeconds = normalizeCeasefireDuration(packet.durationSeconds)

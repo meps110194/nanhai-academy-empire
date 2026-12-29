@@ -14,7 +14,7 @@ test('核能房規關閉時明確說明本局上限及重新開局位置', () =>
 test('核能房規開啟但仍在前置時代時，指引逐級升級並提早顯示門檻', () => {
   const status = nuclearEraStatus({ enabled: true, era: 2, pendingTarget: null, pendingRemaining: null, blocker: '', eras, nextEraRequirement: '720 食物 · 260 石材 · 480 金屬 · 420 能源；能源可採集燃料或由風力發電站生產' })
   assert.equal(status.state, 'prerequisite')
-  assert.match(status.details, /逐級完成前三次時代升級/)
+  assert.match(status.details, /先逐級升至新能源時代/)
   assert.match(status.details, /420 能源/)
   assert.match(status.details, /採集燃料或由風力發電站生產/)
 })

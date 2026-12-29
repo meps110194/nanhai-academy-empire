@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   RECONNECT_TIMEOUT_MS,
+  RECONNECT_STATE_COPY,
   classifyRoomError,
   createActionDedup,
   createChatRateLimit,
@@ -14,8 +15,10 @@ test('23 項：連線錯誤依 code／訊息分類為房間已結束、重複加
   assert.equal(classifyRoomError('房間不存在或房主已離開'), 'room-ended')
   assert.equal(classifyRoomError('房間逾時', 'room-ended'), 'room-ended')
   assert.equal(classifyRoomError('房間已結束：已達兩小時上限。請建立新房間，本局不能接續。'), 'room-ended')
-  assert.equal(classifyRoomError('此席位仍在連線中，請勿重複加入。', 'duplicate-seat'), 'duplicate')
-  assert.equal(classifyRoomError('此席位仍在連線中，請勿重複加入。'), 'duplicate')
+  const duplicateSeat='此席位仍在連線中，可能由另一個分頁或尚未結束的舊連線使用。請切回原分頁；若已關閉，等候連線釋放後再重試。'
+  assert.equal(classifyRoomError(duplicateSeat, 'duplicate-seat'), 'duplicate')
+  assert.equal(classifyRoomError(duplicateSeat), 'duplicate')
+  assert.match(RECONNECT_STATE_COPY.duplicate,/切回原分頁.*等候連線釋放/)
   assert.equal(classifyRoomError('權威伺服器連線逾時'), 'timed-out')
   assert.equal(classifyRoomError('訊號服務連線逾時'), 'timed-out')
   assert.equal(classifyRoomError('無法連接訊號服務，請先啟動 npm run signal'), null)

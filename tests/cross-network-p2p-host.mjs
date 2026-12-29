@@ -122,6 +122,7 @@ try {
   })
   await page.goto(appUrl, { waitUntil: 'domcontentloaded' })
   await page.locator('#intro h1').waitFor()
+  await page.locator('#intro-advanced-settings > summary').click()
   await page.locator('#create-room').click()
   await waitFor(page, () => document.querySelector('#network-status')?.textContent?.includes('房間代碼：'), 'public host failed to create a room')
   const code = (await page.locator('#network-status').textContent()).match(/[A-Z0-9]{6}/)?.[0]

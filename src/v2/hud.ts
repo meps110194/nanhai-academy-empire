@@ -1,4 +1,4 @@
-import type { NuclearEraStatus } from './nuclear-era-status'
+import type { NuclearEraStatus } from './nuclear-era-status.ts'
 
 export interface ActionButtonProgress { percent: number; label: string }
 

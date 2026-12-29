@@ -30,6 +30,7 @@ async function clickLiveCommand(page, text) {
   await button.evaluate(element=>element.click())
 }
 async function joinRoomFromUi(page, code) {
+  if(!await page.locator('#intro-advanced-settings').evaluate(element=>element.open))await page.locator('#intro-advanced-settings > summary').click()
   await page.locator('#join-room-open').click()
   await page.locator('#room-code').fill(code)
   await page.locator('#join-room').click()
@@ -104,6 +105,16 @@ try {
     pages.push(page)
   }
 
+  const turnCredentialRequests = Array(pages.length).fill(0)
+  for (const [index, page] of pages.entries()) {
+    await page.evaluate(() => { window.__turnCredentialRequests = 0 })
+    await page.route('**/turn-credentials', async route => {
+      turnCredentialRequests[index]++
+      await page.evaluate(count => { window.__turnCredentialRequests = count }, turnCredentialRequests[index])
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'cache-control': 'no-store' }, body: JSON.stringify({ iceServers: [{ urls: 'turn:turn.example.invalid:3478?transport=udp', username: 'e2e-short-lived-user', credential: 'e2e-short-lived-secret' }] }) })
+    })
+  }
+
   const iceChecks = await pages[0].evaluate(() => window.__iceConfigChecks)
   assert.equal(iceChecks.defaultPolicy, 'all')
   assert.equal(iceChecks.defaultStunCount, 5)
@@ -111,6 +122,34 @@ try {
   assert.match(iceChecks.malformed, /JSON 陣列/)
   assert.match(iceChecks.relayWithoutTurn, /relay-only 需要 TURN/)
   assert.match(iceChecks.missingTurnCredentials, /username 與 credential/)
+
+  const retryContext = await browser.newContext()
+  contexts.push(retryContext)
+  const retryPage = await retryContext.newPage()
+  let retryTurnResponses = 0
+  await retryPage.route('**/turn-credentials', route => {
+    retryTurnResponses++
+    if (retryTurnResponses === 1) return route.fulfill({ status: 503, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'cache-control': 'no-store' }, body: JSON.stringify({ error: 'temporary outage' }) })
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'cache-control': 'no-store' }, body: JSON.stringify({ iceServers: [{ urls: 'turn:turn.example.invalid:3478?transport=udp', username: 'retry-user', credential: 'retry-secret' }] }) })
+  })
+  await retryPage.goto('http://127.0.0.1:' + relayWebPort + '/')
+  const turnRecovery = await retryPage.evaluate(async () => {
+    const { V2Multiplayer } = await import('/src/v2/network.ts')
+    const network = new V2Multiplayer()
+    network.resetPeerIceServers()
+    await network.preparePeerIceServers()
+    const afterFailure = (network.p2pIceServers || []).some(server => (typeof server.urls === 'string' ? [server.urls] : server.urls || []).some(url => url.startsWith('turn:')))
+    const retryAt = network.turnCredentialsRetryAt
+    network.turnCredentialsRetryAt = 0
+    await network.preparePeerIceServers()
+    const afterRecovery = (network.p2pIceServers || []).some(server => (typeof server.urls === 'string' ? [server.urls] : server.urls || []).some(url => url.startsWith('turn:')))
+    await network.preparePeerIceServers()
+    return { afterFailure, retryAt, afterRecovery }
+  })
+  assert.equal(turnRecovery.afterFailure, false, 'temporary Worker failure should preserve STUN fallback')
+  assert.ok(turnRecovery.retryAt > Date.now(), 'failed TURN credentials should schedule a bounded retry')
+  assert.equal(turnRecovery.afterRecovery, true, 'a later successful credential response should add TURN within the same room')
+  assert.equal(retryTurnResponses, 2, 'successful STUN-only rooms should retry unavailable TURN credentials after backoff')
 
   const timeoutRelayDiagnostic = await pages[0].evaluate(async () => {
     const { V2Multiplayer } = await import('/src/v2/network.ts')
@@ -121,7 +160,7 @@ try {
     network.onStatus = message => statuses.push(message)
     network.onConnectionState = state => { connectionState = state }
     network.closePeer = () => {}
-    network.peers.set('p7', { closing: false, restartTimer: null, restartAttempts: 2 })
+    network.peers.set('p7', { closing: false, restartTimer: null, restartAttempts: 5 })
     await network.restartPeer('p7', network.peers.get('p7'))
     return { statuses, connectionState }
   })
@@ -153,13 +192,23 @@ try {
   for (const page of pages) {
     await waitFor(page, () => window.__v2Network.connectedCount === (window.__v2Network.role === 'host' ? 3 : 1), 'RTC peer mesh did not open')
   }
+  assert.deepEqual(turnCredentialRequests, [0, 0, 0, 0], 'successful initial STUN connections should not request TURN credentials')
   assert.equal(await pages[1].evaluate(() => window.__v2Network.team), 1)
   assert.equal(await pages[2].evaluate(() => window.__v2Network.team), 2)
   assert.equal(await pages[3].evaluate(() => window.__v2Network.team), 3)
 
   await pages[1].evaluate(() => window.__v2Network.restartPeer('p1',window.__v2Network.peers.get('p1')))
+  await waitFor(host, () => window.__turnCredentialRequests > 0, 'host did not request TURN credentials after a direct ICE restart was needed')
+  await waitFor(pages[1], () => window.__turnCredentialRequests > 0, 'guest did not request TURN credentials before asking for ICE restart')
+  await waitFor(host, () => window.__v2Network.peers.get('p1')?.connection.getConfiguration().iceServers?.some(server => (typeof server.urls === 'string' ? [server.urls] : server.urls || []).some(url => url.startsWith('turn:'))), 'host did not apply the returned TURN credentials to its restarted peer')
+  await waitFor(pages[1], () => window.__v2Network.peers.get('p1')?.connection.getConfiguration().iceServers?.some(server => (typeof server.urls === 'string' ? [server.urls] : server.urls || []).some(url => url.startsWith('turn:'))), 'guest did not apply the returned TURN credentials before its restart request')
   await waitFor(host, () => ['connected','completed'].includes(window.__v2Network.peers.get('p1')?.connection.iceConnectionState) && window.__v2Network.peers.get('p1')?.restartAttempts === 0, 'host could not restore its ICE path after a guest restart request')
   await waitFor(pages[1], () => ['connected','completed'].includes(window.__v2Network.peers.get('p1')?.connection.iceConnectionState) && window.__v2Network.connectedCount === 1, 'guest lost its peer during ICE restart')
+  await host.evaluate(() => window.__v2Network.restartPeer('p2',window.__v2Network.peers.get('p2')))
+  await waitFor(pages[2], () => window.__turnCredentialRequests > 0, 'guest did not request TURN credentials after receiving a host-initiated ICE restart offer')
+  await waitFor(pages[2], () => window.__v2Network.peers.get('p2')?.connection.getConfiguration().iceServers?.some(server => (typeof server.urls === 'string' ? [server.urls] : server.urls || []).some(url => url.startsWith('turn:'))), 'guest did not apply TURN credentials received for a host-initiated restart')
+  await waitFor(host, () => ['connected','completed'].includes(window.__v2Network.peers.get('p2')?.connection.iceConnectionState) && window.__v2Network.peers.get('p2')?.restartAttempts === 0, 'host-initiated ICE restart did not restore its second guest')
+  await waitFor(pages[2], () => ['connected','completed'].includes(window.__v2Network.peers.get('p2')?.connection.iceConnectionState), 'guest did not complete the host-initiated ICE restart')
   await host.evaluate(() => window.__v2Network.send({ type: 'after-ice-restart' }, 'p1'))
   await waitFor(pages[1], () => window.__v2State.messages.some(item => item.packet.type === 'after-ice-restart'), 'gameplay DataChannel stopped after ICE restart')
 
@@ -197,6 +246,10 @@ try {
   await new Promise(resolve => setTimeout(resolve,100))
   await host.evaluate(() => window.__v2Network.socket.close())
   await waitFor(pages[2],() => window.__v2Network.role==='host'&&window.__v2Network.team===2&&window.__v2State.promoted?.tick===100,'eligible guest was not promoted after the host signaling connection closed')
+  const promotionEvidence=await pages[2].evaluate(()=>window.__v2State.promoted.evidence)
+  assert.deepEqual({positionTick:promotionEvidence.positionTick,readyTick:promotionEvidence.readyTick,positionHash:promotionEvidence.positionHash,readyHash:promotionEvidence.readyHash},{positionTick:100,readyTick:100,positionHash:'0123abcd',readyHash:'0123abcd'},'the promoted client should receive the signal server position and ready evidence')
+  assert.ok(promotionEvidence.positionAgeMs>=0&&promotionEvidence.positionAgeMs<=2500&&promotionEvidence.readyAgeMs>=0&&promotionEvidence.readyAgeMs<=2500,'the handoff evidence should show both signal packets met the freshness gate')
+  assert.ok(Number.isFinite(promotionEvidence.readyAfterPositionMs),'the handoff evidence should include the signed server receive-time difference')
   await waitFor(pages[3],() => window.__v2Network.role==='guest'&&window.__v2Network.peers.has('p2')&&window.__v2Network.connectedCount===1,'remaining guest did not reconnect to the promoted host')
   assert.equal(await pages[2].evaluate(() => window.__v2Network.peers.has('p0')),false,'promoted host retained its former host peer connection')
   assert.equal(await pages[3].evaluate(() => window.__v2Network.peers.has('p0')),false,'remaining guest retained its former host peer connection')
@@ -231,9 +284,15 @@ try {
   await eightPages[0].evaluate(()=>window.__v2Network.send({type:'eight-seat-probe'},'p7'))
   await waitFor(eightPages[7],()=>window.__v2State.messages.some(item=>item.packet.type==='eight-seat-probe'),'host packet did not reach eighth guest')
   assert.equal(await eightPages[1].evaluate(()=>window.__v2State.messages.some(item=>item.packet.type==='eight-seat-probe')),false,'targeted eighth-seat packet must stay private')
+  const oversizedSnapshotPayload='x'.repeat(300_000)
+  await eightPages[0].evaluate(payload=>window.__v2Network.send({type:'snapshot',state:{payload}},'p7'),oversizedSnapshotPayload)
+  await waitFor(eightPages[7],()=>window.__v2State.messages.some(item=>item.packet.type==='snapshot'&&item.packet.state?.payload?.length===300_000),'fragmented oversized checkpoint did not reach the eighth guest')
+  assert.equal(await eightPages[1].evaluate(()=>window.__v2State.messages.some(item=>item.packet.type==='snapshot'&&item.packet.state?.payload?.length===300_000)),false,'fragmented targeted checkpoint must not leak to another guest')
   await Promise.all(eightPages.map(page=>page.evaluate(()=>window.__v2Network.close())))
 
   await Promise.all(eightPages.map(page=>page.goto('http://127.0.0.1:'+webPort+'/?test-christmas=off')))
+  await eightPages[0].locator('#intro-advanced-settings > summary').click()
+  await eightPages[0].locator('#intro-map-settings > summary').click()
   await eightPages[0].locator('#team-mode').selectOption('4v4')
   await eightPages[0].locator('#map-choice').selectOption('lowland')
   await eightPages[0].locator('#create-room').click()
@@ -246,7 +305,7 @@ try {
   await eightPages[0].evaluate(() => Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__copiedRoomCode=text}}}))
   await eightPages[0].locator('#copy-room-code').click()
   assert.equal(await eightPages[0].evaluate(() => window.__copiedRoomCode),eightRoom,'copy button should put the exact room code on the clipboard')
-  for(let i=1;i<8;i++){await eightPages[i].locator('#player-nickname').fill(`南海玩家${i+1}`);await joinRoomFromUi(eightPages[i],eightRoom)}
+  for(let i=1;i<8;i++){await eightPages[i].locator('#intro-advanced-settings > summary').click();await eightPages[i].locator('#player-nickname').fill(`南海玩家${i+1}`);await joinRoomFromUi(eightPages[i],eightRoom)}
   await waitFor(eightPages[0],()=>document.querySelector('#network-status')?.textContent?.includes('真人 8/8'),'seven game guests did not connect')
   await waitFor(eightPages[0],()=>document.querySelector('[data-seat="8"]')?.textContent?.includes('南海玩家8'),'guest nickname did not synchronize to the host lobby')
   await waitFor(eightPages[0],()=>{const rows=[...document.querySelectorAll('#room-roster [data-seat]')];return rows.length===8&&rows.filter(row=>row.classList.contains('connected')).length===8&&rows.some(row=>row.textContent?.includes(' ms'))},'eight-seat lobby did not show connected seats and measured latency')
@@ -262,6 +321,10 @@ try {
     try { await page.locator('#battle-info').filter({hasText:'我方 24'}).waitFor({timeout:30_000}) }
     catch (error) { throw new Error(`eight-seat HUD did not synchronize on seat ${index}: info=${await page.locator('#battle-info').textContent().catch(()=>'<missing>')}; status=${await page.locator('#network-status').textContent().catch(()=>'<missing>')}; cause=${error.message}`) }
   }))
+  const eighthSeatUnitsBefore=await eightPages[7].evaluate(()=>window.__gameDebug.teamUnitCount(7))
+  const lateGameCheckpoint=await eightPages[0].evaluate(()=>window.__gameDebug.sendLargeCheckpointFixture('p7',1800))
+  assert.ok(lateGameCheckpoint?.sent&&lateGameCheckpoint.checkpointChars>256_000&&lateGameCheckpoint.checkpointChars<1_300_000,`the real eight-seat checkpoint fixture should exceed 256 KB and fit transport bounds: ${JSON.stringify(lateGameCheckpoint)}`)
+  await eightPages[7].waitForFunction(({before,added})=>window.__gameDebug.teamUnitCount(7)>=before+added,{before:eighthSeatUnitsBefore,added:1800},{timeout:45_000})
   await eightPages[0].keyboard.press('a')
   const worldBox=await eightPages[0].locator('#world').boundingBox()
   await eightPages[0].keyboard.down('Shift')
@@ -284,6 +347,8 @@ try {
   // Exercise the actual game UI and host-authoritative action/snapshot path.
   const gamePages = pages
   await Promise.all(gamePages.map(page => page.goto('http://127.0.0.1:' + webPort + '/?test-christmas=off')))
+  await gamePages[0].locator('#intro-advanced-settings > summary').click()
+  await gamePages[0].locator('#intro-map-settings > summary').click()
   await gamePages[0].locator('#team-mode').selectOption('4v4')
   assert.equal(await gamePages[0].locator('#room-size').inputValue(),'8','4v4 setup should select eight seats')
   assert.equal(await gamePages[0].locator('#room-size').isDisabled(),true,'4v4 setup should lock the room at eight seats')
@@ -392,7 +457,9 @@ try {
   await gamePages[0].locator('#chat-log .private-message').filter({hasText:'這是給第二席的私訊'}).waitFor()
   assert.equal(await gamePages[3].locator('#chat-log').filter({hasText:'這是給第二席的私訊'}).count(),0,'a private message must not appear in another guest seat log')
   await gamePages[2].locator('#chat-notice-copy').filter({hasText:'私訊'}).waitFor()
-  await gamePages[2].locator('#battle-message-log').filter({hasText:'收到'}).filter({hasText:'私訊'}).filter({hasText:'這是給第二席的私訊'}).waitFor()
+  const privateBattleReport=gamePages[2].locator('#battle-message-log')
+  await privateBattleReport.filter({hasText:'收到'}).filter({hasText:'私訊'}).waitFor()
+  assert.doesNotMatch(await privateBattleReport.textContent()??'',/這是給第二席的私訊/,'battle reports should announce a private message without exposing its body')
   await Promise.all([gamePages[0], gamePages[1]].map(page => waitFor(page, () => {
     const badge = document.querySelector('#network-quality')
     return badge && !badge.classList.contains('hidden') && /p\d+ \d+ ms/.test(badge.textContent)
@@ -482,6 +549,7 @@ try {
     handoffPages.push(page)
   }
   const [handoffHost,handoffCandidate,handoffGuest]=handoffPages
+  await handoffHost.locator('#intro-advanced-settings > summary').click()
   await handoffHost.locator('#team-mode').selectOption('ffa')
   await handoffHost.locator('#room-size').selectOption('4')
   await handoffHost.locator('#create-room').click()

@@ -1,4 +1,4 @@
-import type { Faction, UnitType } from './sim'
+import type { Faction, UnitType } from './sim.ts'
 
 // Dedicated sea and air sprites are strict overhead views, nose/bow up-screen.
 const SPRITE_FORWARD_ANGLE = { air: -Math.PI / 2, sea: -Math.PI / 2 } as const

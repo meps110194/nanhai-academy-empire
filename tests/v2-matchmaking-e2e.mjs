@@ -49,6 +49,7 @@ try {
   })
   hostPage.on('pageerror', error => console.error(`HOST PAGE ERROR: ${error.message}`))
   await hostPage.goto(`http://${host}:${appPort}/?test-christmas=off`)
+  await hostPage.locator('#intro-advanced-settings > summary').click()
   // v1.815（盤點 A-24）：公開邀請須有可辨識稱呼，匿名不得公開；
   // E2E 先填稱呼，否則開局前公開邀請按鈕會依 25 項規則拒絕。
   await hostPage.locator('#player-nickname').fill('房主')
@@ -64,6 +65,7 @@ try {
   const declinedPlayer = await browser.newPage({ viewport: { width: 1280, height: 800 } })
   declinedPlayer.on('pageerror', error => console.error(`DECLINED PLAYER PAGE ERROR: ${error.message}`))
   await declinedPlayer.goto(`http://${host}:${appPort}/?test-christmas=off`)
+  await declinedPlayer.locator('#intro-advanced-settings > summary').click()
   await declinedPlayer.locator('#join-room-open').click()
   await declinedPlayer.locator('#room-code').fill(code)
   await declinedPlayer.locator('#join-room').click()
@@ -79,6 +81,7 @@ try {
 
   const cancelledPlayer=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
   await cancelledPlayer.goto(`http://${host}:${appPort}/?test-christmas=off`)
+  await cancelledPlayer.locator('#intro-advanced-settings > summary').tap()
   await cancelledPlayer.locator('#join-room-open').tap()
   await cancelledPlayer.locator('#room-code').fill(code)
   await cancelledPlayer.locator('#join-room').tap()
@@ -99,6 +102,7 @@ try {
   const challengerArtGate=new Promise(resolve=>{releaseChallengerArt=resolve})
   await acceptedPlayer.route('**/nanhai-building-atlas-v3.webp',async route=>{await challengerArtGate;await route.abort()})
   await acceptedPlayer.goto(`http://${host}:${appPort}/?test-christmas=off`,{waitUntil:'domcontentloaded'})
+  await acceptedPlayer.locator('#intro-advanced-settings > summary').click()
   await acceptedPlayer.locator('#join-room-open').click()
   await acceptedPlayer.locator('#room-code').fill(code)
   await acceptedPlayer.locator('#join-room').click()
@@ -208,6 +212,7 @@ try {
   const soloPage = await browser.newPage({ viewport: { width: 1280, height: 800 } })
   soloPage.on('pageerror', error => console.error(`SOLO PAGE ERROR: ${error.message}`))
   await soloPage.goto(`http://${host}:${appPort}/?test-christmas=off`)
+  await soloPage.locator('#intro-advanced-settings > summary').click()
   // v1.815（盤點 A-24）：戰局中公開邀請與開局前同一驗證，匿名不得公開；
   // E2E 先填稱呼，否則戰局中 toggle 會拒絕上架。
   await soloPage.locator('#player-nickname').fill('單人玩家')
@@ -230,6 +235,7 @@ try {
   const aiFirstChallenger = await browser.newPage({ viewport: { width: 1280, height: 800 } })
   aiFirstChallenger.on('pageerror', error => console.error(`AI-FIRST CHALLENGER PAGE ERROR: ${error.message}`))
   await aiFirstChallenger.goto(`http://${host}:${appPort}/?test-christmas=off`)
+  await aiFirstChallenger.locator('#intro-advanced-settings > summary').click()
   await aiFirstChallenger.locator('#join-room-open').click()
   await aiFirstChallenger.locator('#room-code').fill(aiFirstCode)
   await aiFirstChallenger.locator('#join-room').click()

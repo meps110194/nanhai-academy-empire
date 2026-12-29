@@ -394,22 +394,30 @@ export class SignalLobby extends DurableObject {
         send(socket, { type: 'error', message: '房間不存在或房主已離開' })
         return
       }
+      const announceJoin = message => {
+        const key = message.type === 'peer-join-failed' ? 'lastJoinFailureNoticeAt' : 'lastJoinAttemptNoticeAt'
+        if (now - (host.state[key] || 0) < 2000) return
+        host.state[key] = now
+        host.socket.serializeAttachment(host.state)
+        send(host.socket, message)
+      }
+      announceJoin({ type: 'peer-joining' })
       const occupied = new Set(guests.map(({ state: guest }) => Number(guest.peerId.slice(1))))
       const seats = Array.isArray(host.state.seats) ? host.state.seats : []
       const member = requestedSeatToken ? seats.find(item => item?.token === requestedSeatToken) : null
-      if (requestedSeatToken && (host.state.bannedTokens || []).includes(requestedSeatToken)) { send(socket, { type: 'error', message: '房主已封鎖這張房間席位憑證，無法重新加入。' }); return }
-      if (clientId && (host.state.banned || []).includes(clientId)) { send(socket, { type: 'error', message: '房主已將你移出此房間，無法重新加入。' }); return }
-      if (host.state.joinLocked && !member) { send(socket, { type: 'error', message: '房間已停止接受新席位；重新加入需要有效的房間席位憑證。' }); return }
-      if (host.state.started && !member) { send(socket, { type: 'error', message: '戰局已開始，缺少有效的房間席位憑證，無法加入。' }); return }
+      if (requestedSeatToken && (host.state.bannedTokens || []).includes(requestedSeatToken)) { const message = '房主已封鎖這張房間席位憑證，無法重新加入。'; announceJoin({ type: 'peer-join-failed', message }); send(socket, { type: 'error', message }); return }
+      if (clientId && (host.state.banned || []).includes(clientId)) { const message = '房主已將你移出此房間，無法重新加入。'; announceJoin({ type: 'peer-join-failed', message }); send(socket, { type: 'error', message }); return }
+      if (host.state.joinLocked && !member) { const message = '房間已停止接受新席位；重新加入需要有效的房間席位憑證。'; announceJoin({ type: 'peer-join-failed', message }); send(socket, { type: 'error', message }); return }
+      if (host.state.started && !member) { const message = '戰局已開始，缺少有效的房間席位憑證，無法加入。'; announceJoin({ type: 'peer-join-failed', message }); send(socket, { type: 'error', message }); return }
       let seat = member?.seat ?? 0
-      if (seat && occupied.has(seat)) { send(socket, { type: 'error', message: '這張房間席位憑證目前已連線。' }); return }
+      if (seat && occupied.has(seat)) { const message = '此席位仍在連線中，可能由另一個分頁或尚未結束的舊連線使用。請切回原分頁；若已關閉，等候連線釋放後再重試。'; announceJoin({ type: 'peer-join-failed', message }); send(socket, { type: 'error', message }); return }
       if (!seat) {
         const reserved = new Set(seats.map(item => item?.seat).filter(Number.isInteger))
         for (let candidate = 1; candidate < host.state.capacity; candidate++) {
           if (!occupied.has(candidate) && !reserved.has(candidate)) { seat = candidate; break }
         }
       }
-      if (!seat) { send(socket, { type: 'error', message: '房間已滿或可用席位已保留，無法加入' }); return }
+      if (!seat) { const message = '房間已滿或可用席位已保留，無法加入'; announceJoin({ type: 'peer-join-failed', message }); send(socket, { type: 'error', message }); return }
       const peerId = `p${seat}`
       const seatToken = member?.token ?? crypto.randomUUID()
       const nickname = typeof msg.nickname === 'string' ? msg.nickname.replace(/[<>]/g, '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16) || '玩家' : '玩家'
@@ -689,7 +697,8 @@ export class SignalLobby extends DurableObject {
         const ownState = promoted.state
         const nextState = { ...state, ...ownState, role: 'host', peerId: '', promotedPeerId: ownState.peerId, promotedSeatToken: ownState.seatToken, handoffEpoch: nextEpoch, handoffPosition: null, handoffReady: [] }
         promoted.socket.serializeAttachment(nextState)
-        send(promoted.socket, { type: 'host-promoted', peerId: ownState.peerId, team: Number(ownState.peerId.slice(1)), leaderEpoch: nextEpoch, roundId: successor.roundId, tick: successor.tick, guests: guests.filter(guest => guest !== promoted).map(guest => guest.state.peerId).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))) })
+        const handoffEvidence = { positionTick: position.tick, readyTick: successor.tick, positionHash: position.hash, readyHash: successor.hash, positionAgeMs: Math.max(0, now - position.receivedAt), readyAgeMs: Math.max(0, now - successor.receivedAt), readyAfterPositionMs: successor.receivedAt - position.receivedAt }
+        send(promoted.socket, { type: 'host-promoted', peerId: ownState.peerId, team: Number(ownState.peerId.slice(1)), leaderEpoch: nextEpoch, roundId: successor.roundId, tick: successor.tick, guests: guests.filter(guest => guest !== promoted).map(guest => guest.state.peerId).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))), handoffEvidence })
         for (const guest of guests) if (guest !== promoted) send(guest.socket, { type: 'host-changed', leaderEpoch: nextEpoch, peerId: ownState.peerId })
         state.closing = true
         socket.serializeAttachment(state)

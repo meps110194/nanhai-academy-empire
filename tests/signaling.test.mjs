@@ -69,6 +69,7 @@ test('signaling 支援四席 RTC 房間、peer 路由與離席補位，且滿房
   const seatTokens = []
   for (let seat = 1; seat <= 3; seat++) {
     const peerJoined = waitFor(host, msg => msg.type === 'peer-joined' && msg.team === seat)
+    const joinAttemptNotice = seat === 1 ? waitFor(host, msg => msg.type === 'peer-joining') : null
     const guest = await openClient(port, { type: 'join', code: created.code, ...(seat === 1 ? { clientId: 'reconnect-member-00000001' } : {}) })
     sockets.push(guest)
     const joined = await waitFor(guest, msg => msg.type === 'joined')
@@ -76,13 +77,16 @@ test('signaling 支援四席 RTC 房間、peer 路由與離席補位，且滿房
     assert.equal(joined.capacity, 4)
     assert.match(joined.seatToken, /^[0-9a-f-]{36}$/i)
     assert.equal((await peerJoined).peerId, 'p' + seat)
+    if (joinAttemptNotice) assert.deepEqual(Object.keys(await joinAttemptNotice), ['type'], 'attempt notices must not expose visitor details')
     peers.push(guest)
     seatTokens.push(joined.seatToken)
   }
 
+  const failedJoinNotice = waitFor(host, msg => msg.type === 'peer-join-failed')
   const rejected = await openClient(port, { type: 'join', code: created.code })
   sockets.push(rejected)
   assert.match((await waitFor(rejected, msg => msg.type === 'error')).message, /已滿/)
+  assert.match((await failedJoinNotice).message, /已滿/)
 
   const offerToSecond = waitFor(peers[1], msg => msg.type === 'offer')
   host.send(JSON.stringify({ type: 'offer', peerId: 'p2', data: { type: 'offer', sdp: 'p2-only' } }))
@@ -122,6 +126,48 @@ test('signaling 支援四席 RTC 房間、peer 路由與離席補位，且滿房
   const roomEnded = waitFor(replacement, msg => msg.type === 'room-ended')
   host.close()
   assert.match((await roomEnded).message, /房主已離開，房間已結束/)
+  assert.match((await roomEnded).message, /沒有可用的完整接手快照/)
+})
+
+test('signaling 房主離線時只提升已確認完整快照的接手席位', async t => {
+  const port = await freePort()
+  const child = spawn(process.execPath, ['server/signaling.mjs'], { cwd: process.cwd(), env: { ...process.env, PORT: String(port), HOST: '127.0.0.1' }, stdio: 'ignore' })
+  const sockets = []
+  t.after(async () => { for (const socket of sockets) socket.close(); child.kill(); await once(child, 'exit').catch(() => {}) })
+  let healthy = false
+  for (let i = 0; i < 50; i++) { try { healthy = (await fetch(`http://127.0.0.1:${port}/health`)).ok; if (healthy) break } catch {}; await new Promise(resolve => setTimeout(resolve, 80)) }
+  assert.equal(healthy, true)
+  const host = new WebSocket(`ws://127.0.0.1:${port}`); sockets.push(host); await once(host, 'open')
+  const createdWait = waitFor(host, msg => msg.type === 'created'); host.send(JSON.stringify({ type: 'create', capacity: 3 })); const { code } = await createdWait
+  const guests = []
+  for (let seat = 1; seat <= 2; seat++) {
+    const guest = new WebSocket(`ws://127.0.0.1:${port}`); sockets.push(guest); await once(guest, 'open')
+    const joinedWait = waitFor(guest, msg => msg.type === 'joined')
+    guest.send(JSON.stringify({ type: 'join', code }))
+    assert.equal((await joinedWait).peerId, `p${seat}`)
+    guests.push(guest)
+  }
+  host.send(JSON.stringify({ type: 'lock-room' }))
+  const promotedWait = waitFor(guests[0], msg => msg.type === 'host-promoted')
+  const changedWait = waitFor(guests[1], msg => msg.type === 'host-changed')
+  const hash = 'a'.repeat(64)
+  const positionAck = waitFor(host, msg => msg.type === 'pong' && msg.nonce === 76)
+  host.send(JSON.stringify({ type: 'handoff-position', successorPeerId: 'p1', leaderEpoch: 0, roundId: 4, tick: 900, hash }))
+  host.send(JSON.stringify({ type: 'ping', nonce: 76 }))
+  await positionAck
+  const readyAck = waitFor(guests[0], msg => msg.type === 'pong' && msg.nonce === 77)
+  guests[0].send(JSON.stringify({ type: 'handoff-ready', leaderEpoch: 0, roundId: 4, tick: 900, hash }))
+  guests[0].send(JSON.stringify({ type: 'ping', nonce: 77 }))
+  await readyAck
+  host.close()
+  const promoted = await promotedWait
+  assert.equal(promoted.peerId, 'p1')
+  assert.equal(promoted.tick, 900)
+  assert.deepEqual({ positionTick: promoted.handoffEvidence.positionTick, readyTick: promoted.handoffEvidence.readyTick, positionHash: promoted.handoffEvidence.positionHash, readyHash: promoted.handoffEvidence.readyHash }, { positionTick: 900, readyTick: 900, positionHash: hash, readyHash: hash })
+  assert.ok(promoted.handoffEvidence.positionAgeMs >= 0 && promoted.handoffEvidence.positionAgeMs <= 2500)
+  assert.ok(promoted.handoffEvidence.readyAgeMs >= 0 && promoted.handoffEvidence.readyAgeMs <= 2500)
+  assert.ok(Number.isFinite(promoted.handoffEvidence.readyAfterPositionMs), 'the server should expose the signed ordering delta between position and ready')
+  assert.equal((await changedWait).peerId, 'p1')
 })
 
 test('signaling 房主可踢出等待中的玩家，該玩家同一房間不可再加入', async t => {

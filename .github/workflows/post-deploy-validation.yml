@@ -72,6 +72,15 @@ jobs:
         run: npm run test:pages-smoke
         env:
           PAGES_SMOKE_URL: https://polik18.github.io/nanhai-academy-empire/?test-christmas=off
+      - name: Verify the production Signal Worker join contract
+        run: npm run test:signal-worker-live-smoke
+        env:
+          SIGNAL_URL: wss://nanhai-conquest-signal.vote-platform-api.workers.dev
+          SIGNAL_ORIGIN: https://polik18.github.io
+      - name: Verify published Pages two-client P2P flow
+        run: npm run test:pages-live-p2p-smoke
+        env:
+          PAGES_LIVE_P2P_URL: https://polik18.github.io/nanhai-academy-empire/?test-christmas=off
       - name: Upload published-page smoke diagnostics
         if: failure() && steps.published-page-smoke.outcome == 'failure'
         uses: actions/upload-artifact@v4
