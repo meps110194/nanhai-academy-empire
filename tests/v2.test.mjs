@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { RTSGame, ERAS, ERA_COST, ERA_TIME, UNIT, UNIT_NAMES, BUILDING, COUNTERS, FACTIONS, coastlineAt, coastDistance, coastalPoint, coastalPointForIsland, isLandAt, landRegionAt, loadReplay, TRANSPORT_CAPACITY, GIANT_MECH_WADING_DEPTH, diffCheckpoint, applyCheckpointDelta, checkpointTransfer, SNAPSHOT_FIELD_REGISTRY, WORLD, MAPS, NUCLEAR_BLAST_DURATION_SECONDS, NUCLEAR_SHOCK_RADIUS, NUCLEAR_SHOCK_DURATION, NUCLEAR_SHOCK_EFFICIENCY, minimumBuildingSpacing, unitVisionRadius, buildingVisionRadius, segmentCrossesPoint } from '../src/v2/sim.ts'
+import { RTSGame, ERAS, ERA_COST, ERA_TIME, UNIT, UNIT_NAMES, BUILDING, COUNTERS, FACTIONS, coastlineAt, coastDistance, coastalPoint, coastalPointForIsland, isLandAt, landRegionAt, loadReplay, TRANSPORT_CAPACITY, GIANT_MECH_WADING_DEPTH, diffCheckpoint, applyCheckpointDelta, checkpointTransfer, SNAPSHOT_FIELD_REGISTRY, WORLD, MAPS, NUCLEAR_BLAST_DURATION_SECONDS, NUCLEAR_SHOCK_RADIUS, NUCLEAR_SHOCK_DURATION, NUCLEAR_SHOCK_EFFICIENCY, NUCLEAR_FALLOUT_RADIUS, minimumBuildingSpacing, unitVisionRadius, buildingVisionRadius, segmentCrossesPoint } from '../src/v2/sim.ts'
 import { minimapRectForViewport } from '../src/v2/layout.ts'
 import { navalApproachMargin } from '../src/v2/movement.ts'
 import { AI_NUCLEAR_B2_FLEET_TARGET } from '../src/v2/ai.ts'
@@ -1171,7 +1171,7 @@ test('核演出霧效、全席震動與建築記憶遵守各自規則',async()=>
   assert.match(renderer,/this\.drawBuildingDeaths\(time\);this\.fx\(game,time\);this\.fog\(game,team\);this\.fx\(game,time,true,team\)/,'building deaths stay under fog while only allied nuclear blast effects are redrawn above it')
 })
 
-test('模擬與 Renderer 共用同一單位視野半徑',()=>{
+test('模擬與 Renderer 共用同一單位視野半徑',async()=>{
   assert.equal(unitVisionRadius('aircraft','shiyou',true),648,'潮翼科技應把偵察機視野提高 35%')
   assert.equal(unitVisionRadius('aircraft','shiyou',false),480,'未研發潮翼時偵察機維持基礎視野')
   assert.equal(unitVisionRadius('aircraft','jianguo',true),480,'非實幼勢力不能取得潮翼偵察視野加成')
@@ -1181,6 +1181,7 @@ test('模擬與 Renderer 共用同一單位視野半徑',()=>{
   assert.equal(buildingVisionRadius('outpost'),300,'前哨建築視野應和模擬判定一致')
   assert.equal(buildingVisionRadius('tower'),260,'防禦塔視野應和模擬判定一致')
   assert.equal(buildingVisionRadius('house'),160,'一般建築視野應和模擬判定一致')
+  const renderer=await readFile(new URL('../src/v2/render.ts',import.meta.url),'utf8')
   assert.match(renderer,/buildingVisionRadius\(b\.type\)/,'building fog visibility should use the shared simulation radius helper')
 })
 
@@ -4465,17 +4466,17 @@ test('教學只接受對應的採集、民居與步兵訓練行為', () => {
   assert.equal(tutorialStepComplete(game,11,initialInfantry),false,'延伸概念步驟不得越過教學範圍')
 })
 
-test('支援 checkpoint v8／v9 遷移到 v10，並隔離核爆特效 schema', async () => {
+test('支援 checkpoint v8／v9／v10 遷移到 v11，並隔離核爆特效 schema', async () => {
   const checkpoint=JSON.parse(await readFile(new URL('./fixtures/checkpoints/checkpoint-v9-initial.json',import.meta.url),'utf8'))
   const restored=new RTSGame('jianguo')
   assert.equal(restored.restoreCheckpoint(checkpoint),true)
   assert.equal(restored.stateHash(),checkpoint.hash)
-  assert.equal(restored.checkpoint().version,10,'legacy v9 input should export only as the current v10 format')
+  assert.equal(restored.checkpoint().version,11,'legacy v9 input should export only as the current v11 format')
   const legacy={...structuredClone(checkpoint),version:8}
   for(const key of ['playerNames','researchQueue','eraQueue','nuclearEraEnabled','nuclearWarheads','nuclearBombQueue','falloutZones','nuclearShockZones','aiDifficulty','alarmClock','alarmClearClock','airRaidActive','airRaidTeams','aiLostBuildings','draw'])delete legacy.state[key]
   legacy.hash=checkpointHash(legacy.state)
   assert.equal(restored.restoreCheckpoint(legacy),true,'checkpoint v8 應先驗舊狀態 hash，再補現行預設欄位')
-  assert.equal(restored.checkpoint().version,10,'v8 還原後匯出的 checkpoint 應使用最新版 v10')
+  assert.equal(restored.checkpoint().version,11,'v8 還原後匯出的 checkpoint 應使用最新版 v11')
   assert.equal(restored.restoreCheckpoint({...checkpoint,state:undefined}),false,'缺少快照內容必須拒絕')
 
   const mislabeledV9=structuredClone(checkpoint)
@@ -4489,14 +4490,14 @@ test('支援 checkpoint v8／v9 遷移到 v10，並隔離核爆特效 schema', a
   const modern=new RTSGame('jianguo')
   modern.effects.push({x:900,y:700,type:'blast',time:12,maxTime:12,color:'#fff4cb',size:480,nuclearTeam:0})
   modern.nuclearQuakePulses.push(modern.time);modern.nuclearDestroyedBuildingIds.push(123)
-  const checkpointV10=modern.checkpoint()
-  assert.equal(checkpointV10.version,10,'新增核爆來源標記必須使用 v10')
-  assert.equal(checkpointTransfer(checkpoint,checkpointV10)?.kind,'full','v9 到 v10 只能送完整快照，不可套用 v10 差量')
+  const checkpointV11=modern.checkpoint()
+  assert.equal(checkpointV11.version,11,'新增核爆／震感資料必須使用最新版 v11')
+  assert.equal(checkpointTransfer(checkpoint,checkpointV11)?.kind,'full','v9 到 v11 只能送完整快照，不可套用 v11 差量')
   const modernRestored=new RTSGame('jianguo')
-  assert.equal(modernRestored.restoreCheckpoint(checkpointV10),true,'v10 核爆特效快照應能還原')
-  assert.equal(modernRestored.stateHash(),checkpointV10.hash)
-  assert.deepEqual(modernRestored.nuclearQuakePulses,[0],'v10 checkpoint should preserve location-free quake timing')
-  assert.deepEqual(modernRestored.nuclearDestroyedBuildingIds,[123],'v10 checkpoint should preserve opaque nuclear building tombstones')
+  assert.equal(modernRestored.restoreCheckpoint(checkpointV11),true,'v11 核爆特效與飛越階段快照應能還原')
+  assert.equal(modernRestored.stateHash(),checkpointV11.hash)
+  assert.deepEqual(modernRestored.nuclearQuakePulses,[0],'v11 checkpoint should preserve location-free quake timing')
+  assert.deepEqual(modernRestored.nuclearDestroyedBuildingIds,[123],'v11 checkpoint should preserve opaque nuclear building tombstones')
 
   const replayData=JSON.parse(await readFile(new URL('./fixtures/checkpoints/replay-v1-training.json',import.meta.url),'utf8'))
   const replay=loadReplay(replayData)
@@ -4524,25 +4525,25 @@ test('支援 checkpoint v8／v9 遷移到 v10，並隔離核爆特效 schema', a
   assert.equal(loadReplay({...replayData,actions:[{kind:'train',unit:'infantry',team:0,tick:replayData.endTick+1}]}),null,'超出重播範圍的命令必須拒絕')
 })
 
-test('本機 v9 存檔會遷移到 v10 儲存鍵',async()=>{
+test('本機 v9／v10 存檔會遷移到 v11 儲存鍵',async()=>{
   const source=await readFile(new URL('../src/v2/main.ts',import.meta.url),'utf8')
-  assert.match(source,/const CHECKPOINT_KEY='nanhai-v2-checkpoint-v10'/,'new local saves should use the v10 storage namespace')
-  assert.match(source,/LEGACY_CHECKPOINT_KEYS=\['nanhai-v2-checkpoint-v9'\]/,'the previously supported local save key should remain discoverable')
-  assert.match(source,/\.\.\.LEGACY_CHECKPOINT_KEYS\.map\(key=>\(\{key,value:localStorage\.getItem\(key\)\}\)\)/,'load should fall back to legacy save keys when the v10 save is missing or invalid')
-  assert.match(source,/loadedKey!==CHECKPOINT_KEY\)try\{localStorage\.setItem\(CHECKPOINT_KEY,JSON\.stringify\(game\.checkpoint\(\)\)\)\}/,'successfully restored legacy data should be rewritten as v10')
+  assert.match(source,/const CHECKPOINT_KEY='nanhai-v2-checkpoint-v11'/,'new local saves should use the v11 storage namespace')
+  assert.match(source,/LEGACY_CHECKPOINT_KEYS=\['nanhai-v2-checkpoint-v10','nanhai-v2-checkpoint-v9'\]/,'v9 and v10 local saves should remain discoverable')
+  assert.match(source,/\.\.\.LEGACY_CHECKPOINT_KEYS\.map\(key=>\(\{key,value:localStorage\.getItem\(key\)\}\)\)/,'load should fall back to legacy save keys when the v11 save is missing or invalid')
+  assert.match(source,/loadedKey!==CHECKPOINT_KEY\)try\{localStorage\.setItem\(CHECKPOINT_KEY,JSON\.stringify\(game\.checkpoint\(\)\)\)\}/,'successfully restored legacy data should be rewritten as v11')
 })
 
 test('P2P 只同步相同遊戲協定版本的 checkpoint',async()=>{
   const source=await readFile(new URL('../src/v2/main.ts',import.meta.url),'utf8')
   const sim=await readFile(new URL('../src/v2/sim.ts',import.meta.url),'utf8')
-  assert.match(sim,/export const GAME_PROTOCOL_VERSION = 10/,'checkpoint v10 requires an explicit multiplayer protocol version')
+  assert.match(sim,/export const GAME_PROTOCOL_VERSION = 11/,'checkpoint v11 requires an explicit multiplayer protocol version')
   assert.match(source,/type:'hello',protocolVersion:GAME_PROTOCOL_VERSION/,'P2P guests must identify their checkpoint protocol')
   assert.match(source,/p\.protocolVersion!==GAME_PROTOCOL_VERSION[\s\S]{0,240}network\.rejectPeer\(peerId,reason\)/,'the host must reject incompatible peers before they can trigger snapshot resync loops')
   assert.match(source,/if\(peerProtocolVersions\.get\(peerId\)!==GAME_PROTOCOL_VERSION\)return false/,'a checkpoint must not be sent before protocol compatibility is established')
   assert.match(source,/checkpoint\?\.version!==GAME_PROTOCOL_VERSION/,'clients must explain and close when an authority sends an incompatible checkpoint')
   const network=await readFile(new URL('../src/v2/network.ts',import.meta.url),'utf8')
   assert.match(network,/type:'protocol-rejected',message:copy[\s\S]{0,180}type:'reject-peer'/,'the host should notify over the data channel and free the signaling seat when possible')
-  assert.match(source,/packet\.type==='protocol-rejected'&&network\.role==='guest'[\s\S]{0,240}network\.close\(\)/,'a guest must show the compatibility reason and stop the stale connection')
+  assert.match(source,/p\.type==='protocol-rejected'&&network\.role==='guest'[\s\S]{0,240}network\.close\(\)/,'a guest must show the compatibility reason and stop the stale connection')
 })
 
 test('戰爭迷霧只顯示友軍視野範圍內的敵人', () => {
@@ -4557,9 +4558,9 @@ test('戰爭迷霧只顯示友軍視野範圍內的敵人', () => {
 test('核爆方的分席快照保留穿霧核爆特效但不揭露爆心附近敵軍',async()=>{
   const game=new RTSGame('jianguo','guoyu',false,8,[],[0,0,0,1,1,1,2,2],'strait','easy',true)
   const site={x:WORLD.width/2,y:WORLD.height/2}
-  const hiddenEnemy=game.spawnUnit(3,'infantry',site.x,site.y),rememberedBuilding=game.spawnBuilding(3,'house',site.x+80,site.y,true)
+  const hiddenEnemy=game.spawnUnit(6,'infantry',site.x,site.y),rememberedBuilding=game.spawnBuilding(3,'house',site.x+80,site.y,true)
   rememberedBuilding.hp=0;game.buildings=game.buildings.filter(building=>building.id!==rememberedBuilding.id)
-  for(let seat=0;seat<8;seat++)assert.equal(game.isVisible(seat,site),false,`seat ${seat} must not have vision at the remote blast site before the nuclear effect`)
+  for(let seat=0;seat<6;seat++)assert.equal(game.isVisible(seat,site),false,`seat ${seat} must not have vision at the remote blast site before the nuclear effect`)
   const renderSource=await readFile(new URL('../src/v2/render.ts',import.meta.url),'utf8')
   assert.match(renderSource,/this\.drawFogMaskedFalloutFields\(game,true,nuclearShake\)/,'temporary ground impact art must use the full visibility mask, not reveal the fogged blast site')
   assert.match(renderSource,/this\.drawFogMaskedFalloutFields\(game,false,nuclearShake\)/,'permanent fallout art must use the full visibility mask after the blast animation ends')
@@ -4575,7 +4576,7 @@ test('核爆方的分席快照保留穿霧核爆特效但不揭露爆心附近�
   for(let seat=0;seat<3;seat++)assert.ok(seatViews[seat].state.effects.some(effect=>effect.type==='blast'&&effect.nuclearTeam===0),`attacking-alliance seat ${seat} should receive the hidden blast`)
   for(let seat=3;seat<8;seat++)assert.equal(seatViews[seat].state.effects.some(effect=>effect.type==='blast'&&effect.nuclearTeam===0),false,`non-attacking seat ${seat} must not receive the hidden blast`)
   for(const [seat,view] of seatViews.entries()){
-    if(seat<3||seat>=6)assert.equal(view.state.units.some(unit=>unit.id===hiddenEnemy.id),false,`unrelated seat ${seat} must not learn the hidden unit location from nuclear presentation`)
+    if(seat<6)assert.equal(view.state.units.some(unit=>unit.id===hiddenEnemy.id),false,`non-owning seat ${seat} must not learn the hidden unit location from nuclear presentation`)
     assert.deepEqual(view.state.nuclearQuakePulses,[game.time],`seat ${seat} should receive the same location-free global quake pulse`)
     assert.ok(view.state.nuclearDestroyedBuildingIds?.includes(rememberedBuilding.id),`seat ${seat} should receive the opaque tombstone needed to erase remembered nuclear casualties`)
     const hasBlastZone=(view.state.nuclearShockZones??[]).some(zone=>zone.x===site.x&&zone.y===site.y),hasFallout=(view.state.falloutZones??[]).some(zone=>zone.x===site.x&&zone.y===site.y)

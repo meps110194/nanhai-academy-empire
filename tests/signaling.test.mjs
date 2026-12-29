@@ -145,7 +145,7 @@ test('signaling 房主離線時只提升已確認完整快照的接手席位', a
   for (let i = 0; i < 50; i++) { try { healthy = (await fetch(`http://127.0.0.1:${port}/health`)).ok; if (healthy) break } catch {}; await new Promise(resolve => setTimeout(resolve, 80)) }
   assert.equal(healthy, true)
   const host = new WebSocket(`ws://127.0.0.1:${port}`); sockets.push(host); await once(host, 'open')
-  const createdWait = waitFor(host, msg => msg.type === 'created'); host.send(JSON.stringify({ type: 'create', capacity: 3 })); const { code } = await createdWait
+  const createdWait = waitFor(host, msg => msg.type === 'created'); host.send(JSON.stringify({ type: 'create', capacity: 4 })); const { code } = await createdWait
   const guests = []
   for (let seat = 1; seat <= 2; seat++) {
     const guest = new WebSocket(`ws://127.0.0.1:${port}`); sockets.push(guest); await once(guest, 'open')
@@ -214,7 +214,7 @@ test('signaling 協定不相容拒絕不會永久封鎖訪客', async t => {
   const left = waitFor(host, msg => msg.type === 'peer-left' && msg.peerId === 'p1')
   host.send(JSON.stringify({ type: 'reject-peer', peerId: 'p1', data: { message: '房間遊戲版本不相容；請重新整理後再加入。' } }))
   assert.match((await rejected).message, /版本不相容/)
-  await left
+  assert.equal((await left).rejected, true, 'temporary protocol rejection should notify the host without marking the visitor as permanently kicked')
   const returned = await openClient(port, { type: 'join', code, clientId }); sockets.push(returned)
   assert.equal((await waitFor(returned, msg => msg.type === 'joined')).peerId, 'p1', 'temporary version rejection must not add the visitor to the permanent kick list')
 })

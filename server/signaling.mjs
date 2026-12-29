@@ -291,6 +291,7 @@ wss.on('connection', ws => {
           send(guest, { type: 'error', message: typeof msg.data?.message === 'string' ? msg.data.message : '戰局已開始，無法加入此房間。' })
           room.guests.delete(peerId)
           clients.delete(guest)
+          send(ws, { type: 'peer-left', peerId, rejected: true })
           guest.close(4001, '房間已開戰')
         }
       } else if (msg.type === 'kick-peer') {

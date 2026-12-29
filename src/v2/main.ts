@@ -1231,7 +1231,7 @@ network.onPacket=(packet,peerId)=>{
     const checkpoint=p.checkpoint as GameCheckpoint
     handoffTrace('checkpoint-received',{roundId:Number(p.roundId),tick:Number(checkpoint.state?.tick),leaderEpoch:Number(p.leaderEpoch),hash:typeof checkpoint.hash==='string'?checkpoint.hash:undefined,details:{checkpointVersion:checkpoint.version}})
     const roster=validateHandoffRoster(p.roster,checkpoint.state?.factions?.length??0,Object.keys(FACTIONS) as Faction[])
-    if(checkpoint.version!==10||!checkpoint.state||!Number.isSafeInteger(checkpoint.state.tick)||checkpoint.state.tick<0||!Number.isInteger(p.hostTeam)||Number(p.hostTeam)<0||Number(p.hostTeam)>=checkpoint.state.factions.length||!roster||!roster.some(seat=>seat.peerId===`p${network.team}`&&seat.team===network.team)){handoffTrace('checkpoint-rejected-shape',{roundId:Number(p.roundId),tick:Number(checkpoint.state?.tick),leaderEpoch:Number(p.leaderEpoch),hash:typeof checkpoint.hash==='string'?checkpoint.hash:undefined,details:{checkpointVersion:checkpoint.version,hasState:Boolean(checkpoint.state),rosterValid:Boolean(roster)}});return}
+    if(checkpoint.version!==GAME_PROTOCOL_VERSION||!checkpoint.state||!Number.isSafeInteger(checkpoint.state.tick)||checkpoint.state.tick<0||!Number.isInteger(p.hostTeam)||Number(p.hostTeam)<0||Number(p.hostTeam)>=checkpoint.state.factions.length||!roster||!roster.some(seat=>seat.peerId===`p${network.team}`&&seat.team===network.team)){handoffTrace('checkpoint-rejected-shape',{roundId:Number(p.roundId),tick:Number(checkpoint.state?.tick),leaderEpoch:Number(p.leaderEpoch),hash:typeof checkpoint.hash==='string'?checkpoint.hash:undefined,details:{checkpointVersion:checkpoint.version,hasState:Boolean(checkpoint.state),rosterValid:Boolean(roster)}});return}
     const successor=chooseHandoffSuccessor(roster.map(seat=>({team:seat.team,peerId:seat.peerId,connected:true,human:true})),Number(p.hostTeam))
     if(!successor||successor.team!==network.team){handoffTrace('checkpoint-rejected-not-successor',{roundId:Number(p.roundId),tick:checkpoint.state.tick,leaderEpoch:Number(p.leaderEpoch),hash:checkpoint.hash,details:{eligibleSuccessorFound:Boolean(successor),localSeatIsSuccessor:false}});return}
     const candidate=new RTSGame(checkpoint.state.factions[0],checkpoint.state.factions[1]??'jianguo',checkpoint.state.aiEnabled,checkpoint.state.factions.length,checkpoint.state.aiTeams,checkpoint.state.alliances,checkpoint.state.mapId,checkpoint.state.aiDifficulty??'standard',checkpoint.state.nuclearEraEnabled===true)
@@ -1431,8 +1431,8 @@ document.getElementById('menu-button')!.addEventListener('click',()=>{paused=tru
 document.getElementById('resume')!.addEventListener('click',()=>{paused=false;document.getElementById('pause')!.classList.add('hidden')})
 document.getElementById('leave-match')!.addEventListener('click',()=>{if(window.confirm('結束目前戰局並返回主畫面？未儲存的進度會遺失。'))returnToMainMenu()})
 document.getElementById('surrender')!.addEventListener('click',()=>{if(!game||replayMode)return;if(online&&(network.role==='guest'||network.authoritative))act({kind:'surrender'});else game.surrender(playerTeam);if(ceasefireProposal&&ceasefireProposal.electorate.includes(playerTeam))cancelHostCeasefire('你已投降，停戰提議隨之取消。');paused=false;document.getElementById('pause')!.classList.add('hidden');toast(online&&teamMode!=='ffa'?'已提交聯盟投降':'已提交投降')})
-const CHECKPOINT_KEY='nanhai-v2-checkpoint-v10'
-const LEGACY_CHECKPOINT_KEYS=['nanhai-v2-checkpoint-v9'] as const
+const CHECKPOINT_KEY='nanhai-v2-checkpoint-v11'
+const LEGACY_CHECKPOINT_KEYS=['nanhai-v2-checkpoint-v10','nanhai-v2-checkpoint-v9'] as const
 const checkpointActions=document.querySelector('.checkpoint-actions')!
 const exportSaveButton=document.createElement('button');exportSaveButton.id='download-checkpoint';exportSaveButton.className='gold-button';exportSaveButton.textContent='下載存檔';checkpointActions.insertBefore(exportSaveButton,document.getElementById('export-replay'))
 const importSaveButton=document.createElement('button');importSaveButton.id='upload-checkpoint';importSaveButton.className='gold-button';importSaveButton.textContent='上傳存檔';checkpointActions.insertBefore(importSaveButton,document.getElementById('export-replay'))
@@ -1463,7 +1463,7 @@ document.getElementById('load-checkpoint')!.addEventListener('click',()=>{
     let loadedKey:string|undefined
     for(const entry of savedEntries){if(!entry.value)continue;try{if(game.restoreCheckpoint(JSON.parse(entry.value))){loadedKey=entry.key;break}}catch{}}
     if(!loadedKey){toast(savedEntries.some(entry=>entry.value)?'戰局資料損毀或版本不相容':'找不到已儲存的戰局');return}
-    if(loadedKey!==CHECKPOINT_KEY)try{localStorage.setItem(CHECKPOINT_KEY,JSON.stringify(game.checkpoint()))}catch(error){console.warn('Legacy checkpoint loaded but could not be migrated to the v10 storage key',error)}
+    if(loadedKey!==CHECKPOINT_KEY)try{localStorage.setItem(CHECKPOINT_KEY,JSON.stringify(game.checkpoint()))}catch(error){console.warn('Legacy checkpoint loaded but could not be migrated to the v11 storage key',error)}
     clearControlGroups();lastTime=0;accumulator=0;renderer.center(1100,700);updateHud();toast('已載入儲存的戰局')
   }catch{toast('載入失敗：儲存資料無法讀取')}
 })
