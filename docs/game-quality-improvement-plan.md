@@ -245,10 +245,11 @@
 ### 2026-12-30 目前狀態（依目前可核對部署與工作樹）
 
 - Pages 與 `origin/main` 目前同為 `205e0dbc8855fcfa1c246993e58abcc56cd08f5f`；本機 HEAD 為 `0188b8f`，只多一筆未推送的文件 checkpoint commit。Pages publish run `52605032214` 成功；公開 HTML 所引用 JS／CSS 與該次本機 `dist` 的 SHA-256 完全一致，公開頁回 HTTP 200。
-- 對 exact SHA `205e0dbc8855fcfa1c246993e58abcc56cd08f5f` 的驗收 run `52605168619` 仍在執行。公開 Pages smoke、正式 Signal Worker join contract、雙瀏覽器 P2P flow 均已通過；`npm test` 於 2026-12-29 20:18:21 UTC 開始、目前仍執行，P2P delta／soak、房間 E2E、平衡矩陣、八席 authority 與 Worker E2E 尚未開始。不得把前置三項通過描述成完整驗收通過。
+- 對 exact SHA `205e0dbc8855fcfa1c246993e58abcc56cd08f5f` 的驗收 run `52605168619` 已結束並失敗：`npm test` 647 項中 585 通過、62 失敗；後續 P2P delta／soak、房間 E2E、平衡矩陣、核能進程矩陣、八席 authority 與 Worker E2E 均因測試步驟失敗而跳過。公開 Pages smoke、正式 Signal Worker join contract、雙瀏覽器 P2P flow 通過，不能代替完整驗收。
+- 62 項失敗主要有四群：固定翼攻擊盤旋／偵察機開火位移（#27、#28、#389）；B-2 飛越、倒數、返航、攔截與核能 AI 長局（#33、#46、#89–110、#258、#421–462），其中多項在期限內沒有開始／完成倒數，導致攔截測例也沒有收到核警報；核能／海戰／群島 AI 生產與派工（#419、#489、#504、#520、#535、#536、#543、#551、#553）；以及測例／協定 fixture（#425 未匯入 `renderer`、#572 未匯入 `NUCLEAR_FALLOUT_RADIUS`、#574 source assertion 與現行 protocol-rejected 收尾不合、#576 的八席測試座標實際被 seat 3 看見）。#339／#341 signaling 與 #140 replay 另需回讀完整錯誤。不得只調低測例門檻；先修權威模擬，再以新部署 SHA 重跑全套。
 - `205e0db` 已包含此輪 41 個路徑的整合提交；目前無產品程式碼未提交差異，本機唯一 ahead commit `0188b8f` 只更新 checkpoint。B-2 起飛／核打擊分離、固定翼持續飛行、N-1～N-5 核災修正及其測例候選均在 SHA `205e0db`；尚未由該 SHA 的完整驗收證實。N-6 變異單位仍受「階段 0–2 關閉前不加新單位」gate 限制。
 - 重新以 Pages Origin 呼叫正式 Worker `GET /turn-credentials`，現回 HTTP 503 `TURN relay is not configured`。TURN secrets 未設定，relay-only 異地建房／開戰未完成；建立 key、設定 secrets 及部署 Worker 可能涉及費用，依既有授權要求需另行明確授權。
-- 主線仍未完成。除上述 exact-SHA 驗收外，尚缺核能 AI／前期接敵／海戰／群島長局證據、房主轉移與 8 席後期同步驗收、TURN relay-only 真實跨網驗證、新手教學理解度、多種子平衡、手機與美術實際畫面檢查，以及工程／CI gate 收尾。依賴正式憑證的 TURN 驗收仍受外部 secret／費用門檻限制；其他可在 repo 內完成的工作持續推進。
+- 主線仍未完成。現先處理 exact-SHA `205e0db` 的 62 項失敗及其遮蔽掉的後續驗收，再續做核能 AI／前期接敵／海戰／群島長局證據、房主轉移與 8 席後期同步驗收、TURN relay-only 真實跨網驗證、新手教學理解度、多種子平衡、手機與美術實際畫面檢查，以及工程／CI gate 收尾。依賴正式憑證的 TURN 驗收仍受外部 secret／費用門檻限制；其他可在 repo 內完成的工作持續推進。
 
 ### 目前合併判定與尚缺工作
 
