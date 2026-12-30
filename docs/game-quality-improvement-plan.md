@@ -1,3 +1,21 @@
+2026-12-31 建物受擊繪圖完整狀態邊界（候選、未驗證）：前次靜態檢查已讓 `building()` 內所有建物素材／早退分支有 `save/finally restore`，但 Renderer 仍在外層分別呼叫受損裂痕／火焰、受擊閃光與施工效果。現在抽出 `buildingLayers()`，把建物本體、損傷、命中及施工圖層包在同一個 `try/finally` Canvas 狀態邊界；霧中記憶建物也走同一邊界，僅不畫即時命中／施工效果。這能隔離混色、透明、濾鏡、陰影與裁切狀態，但沒有公開畫面證據證明它就是整屏亮暗的唯一原因；未跑測試、build、E2E 或 Pages 驗收。
+
+2026-12-31 #557／#564 群島 AI 渡運與軍運接手續修（候選、未驗證）：#557 的四方長局末態顯示 team 0 已沒有現役／排隊陸軍，只剩空運輸船 681，卻保留已無目標的舊軍運 route；#564 的渡船則卡在地圖中心中繼，沒有抵達外島。候選已加入無陸軍時釋放唯一空船、清過期路線，以及中心中繼長停後改走實際島岸航點。再覆核發現若長停當輪暫時沒有安全島岸候選，仍會把舊中心中繼留作目標；現在會清掉這個中繼與導航快取，但保留目的島，讓下一輪重試岸點搜尋。新增空船殘留軍運路線與中心航點停滯案例；未跑測試、長局、build 或部署，不能宣稱 #557／#564 已解。
+
+2026-12-31 AI 核防空陣亡單位計數續修（候選、未驗證）：Pages exact-SHA #461 的三地圖自然長局未能在截擊損失後補足六機防線。靜態核對 `aiTurn()` 發現核防空缺額計算雖按存活機數，但後段空軍訓練迴圈仍把 HP 為 0 的飛機算進現役編制，直接跳過補產；現統一只計 HP 大於 0 的空軍，佇列仍計入缺額。新增「五架存活、一架陣亡、敵方 B-2 觸發核警報」時補回截擊機的定向案例草稿。未執行測試、build 或部署，尚不能宣稱 #461／核防空補產已修復。
+
+2026-12-31 核警報攔截固定翼攻擊盤旋速度對齊（候選、未驗證）：靜態比對 `aiRespondToNuclearWarning()` 的攔截追擊速度與固定翼進入攻擊盤旋後的速度，發現前者使用 `NUCLEAR_INTERCEPT_SPEED_MULTIPLIER`（1.4），盤旋分支卻硬編碼 1.2；B-2 靠近後切進盤旋攻擊時會降速，削弱核警報窗口內的攔截。已將盤旋速率與盤旋點追蹤改用相同 1.4 常數，新增近距離核警報下固定翼盤旋速度案例。未執行測試、build 或部署；須驗證攻擊盤旋不會降低攔截成功率或破壞一般固定翼連續飛行。
+
+2026-12-31 群島軍運空船交接清除舊路線（候選、未驗證）：在 `aiExpandIsland()` 將唯一空運輸船留給總攻軍運規劃時，先前只停止接派資源工人，沒有清掉船上已無效的 A* 路線／進度／重試／岸邊脫困狀態；這些殘留會令角色配置繼續把船看成忙碌。現在在交接早退前一併清除四種導航狀態，並在唯一閒置軍運船案例注入舊路線、確認交接時全部歸零。只做 `git diff --check`，尚未執行測試、build 或部署，不能推定 Isles #557 長局已解。
+
+2026-12-31 最新工作狀態（候選未發布）：本機 `main` 與 `origin/main` 都停在 `3ec4476a600dd01cbbf16ff419e5ea14c3bad27f`；Pages publish `52778780082` 成功，該 SHA 的 exact-SHA 驗收 `52778944208` 失敗（662 項中 651 通過、11 失敗）。目前候選有 6 個追蹤路徑：`docs/game-quality-improvement-plan.md`、`src/v2/main.ts`、`src/v2/render.ts`、`src/v2/sim.ts`、`tests/v2-e2e.mjs`、`tests/v2.test.mjs`。程式候選包括 B-2 越點航線／邊界漏投恢復與快照協定 v14、Isles 渡船交接／無陸軍時空船清理／中心中繼停滯後重試安全岸點、AI 防空只計存活空軍補產、固定翼核攔截攻擊盤旋加速對齊，以及建物圖層 Canvas 狀態隔離；回歸測例及失敗診斷已補，但候選尚未跑測試、build、commit 或部署。公開基準的 11 項失敗集中在 B-2／核警報／攔截 9 項及 Isles #557、#564 2 項；TURN endpoint 仍回 503，需正式 Worker secrets 才能做 relay-only 異地驗收。Pages workflow 已將完整驗收排在部署後；候選與草稿案例都不算修復通過。
+
+2026-12-30 最新 Pages 基準：SHA `3ec4476a600dd01cbbf16ff419e5ea14c3bad27f` 已部署（publish run `52778780082`）；exact-SHA run `52778944208` 失敗，662 項中 651 通過、11 失敗。公開資產、Chromium Pages smoke、Signal Worker join contract 與雙端 P2P smoke 通過；`npm test` 失敗後，P2P sync／soak、room、balance、核能 progression、eight-seat 與 Worker 後續 gates 全部跳過。9 項失敗集中在核警報／截擊與 B-2 越點，另 #557／#564 是群島 AI 登陸長局。公開 TURN endpoint 仍回 503 `TURN relay is not configured`。
+
+2026-12-31 #557 群島四方戰渡船末態續查（候選、未驗證）：重新讀取 Pages run `52778944208` 的完整失敗日誌，確認 Isles 四方 AI 局 1200 秒無勝者時，team 0 已沒有可用登陸軍、空運輸船無貨／無待登船者、可見目標為空，卻仍保存指向舊海路的 A* route；這會讓過期軍運路線繼續佔住空船，資源渡船流程也不會接手。現在 `aiTransportAssault()` 在確認無可運軍隊、無貨物、無待登船者時，清掉舊目標、戰略島區、軍運標記與全部導航狀態；AI 角色配置也只在有現役或排隊陸軍時預留軍用船，避免下一輪重新把無用空船圈回去。新增空船舊航線及無陸軍不預留船的定向案例；四方戰失敗快照再補每名待登船兵的座標、岸點到船距離、route/retry，方便區分岸點超出 230 登船半徑與路徑停滯。另發現登船岸點 helper 未保證離接兵船位在 230 內，已加入不同海岸角度與 clearance 的候選搜尋，先選船可接觸的岸點，並補一個 200 單位海岸間隔案例。沒有執行測試或 build，不能推定 #557 四方勝利已解。
+
+2026-12-30 exact-SHA 失敗後續候選（尚未驗證）：靜態追查發現核打擊飛行仍會把爆心附近建築當成一般避障物，這可能讓 B-2 偏離指定投放走廊；現在只在已鎖定核打擊、且建築位於爆心範圍內時略過該建築的飛行碰撞，其他建築仍照常避讓，並新增「穿越爆心正下方目標建築才進入倒數」回歸案例。群島資源渡船的長途安全航線以地圖中心為中繼點；抵達中繼點後，舊邏輯仍把它當成最終 target，現在在中心 220 單位內清除中繼航點並接續前往島岸。兩項都未執行測試、build 或部署；下一個 exact-SHA 必須確認 B-2 仍只有實際越過爆心才投彈，以及渡船真正抵達、卸載並建前哨。
+
 ## 2026-12-28 主計畫整合導覽（研究稿；不代表驗收完成）
 
 此文件是《南海爭霸》改善工作的唯一排序入口。原有版本條目與逐次實測紀錄保留作歷史追溯；本節定義目前各改善計畫的關係、先後順序與決策門。新提案中的週數是單人兼職估算，不作交付承諾。主線完成定義以可重現驗收證據為準；候選程式碼、補上的測例或文件更新都不等同通過。
@@ -298,13 +316,13 @@
 | 3 · P1 平衡與核能 | 先建立量測，再改規則 | 新提案 3-1～3-2；多 seed bootstrap 候選、核能現況與防空／地面反制 | 先跑可重現矩陣並報信賴區間，再用結果決定數值；資源 ±8% seed 只量庫存敏感度，不是地形、AI 策略或真人代表樣本。核能工作先完成新手可控性及無空軍反制；新增第五時代／兵種須等階段 0–2 gate 關閉。 |
 | 4 · P2 工程與交付 | 維護性、載入、安全、CI | 新提案 4-1～4-3；欄位註冊表、素材清冊／按需載入、正式 bundle 與 Pages workflow | `sim.ts`／`main.ts` 拆分以不改行為為界；快照註冊漏項能被測試攔下；資產清冊完整且只載本局所需；乾淨 CI 執行 tests、build、官方 Chromium smoke，且正式 bundle 無長效 TURN 憑證。 |
 
-### 2026-12-30 目前狀態（依目前可核對部署與工作樹）
-- 最新可核對部署、`origin/main` 與本機 `main` 同為 `13541295ef47839d728862086935869ac3f42dda`；Pages publish run `52701305620` 成功。該 SHA 統一驗收 run `52701454066` 為 652 項中 622 通過、30 失敗；後續測項因單元測試失敗跳過。公開版成功發布不等於完整驗收通過。
-- 目前未提交工作樹有 12 個路徑：`src/v2/sim.ts`、`src/v2/main.ts`、`src/v2/audio.ts`、`src/v2/nuclear-presentation.ts`、`src/v2/style.css`、`server/authority.mjs`、`server/signal-worker/src/authority.mjs`、`docs/game-quality-improvement-plan.md`、`README.md`、`tests/v2.test.mjs`、`tests/v2-e2e.mjs`、`tests/bomber-demolish.test.mjs`。程式候選涵蓋 B-2 越點／返航整補／核航線偵測與攔截、固定翼交戰射程、群島 AI 軍運與住房、待登船預約、跨島目標清理、全席核震後段可感知度；checkpoint／多人協定現為 v13，保留 v8–v12 舊存檔遷移。定向 B-2／拆除案例最近記錄為 12/12，checkpoint 遷移／協定案例 3/3；這些只代表該定向範圍，完整套件、build、E2E、部署及 exact-SHA 統一驗收尚未完成。越點前核警報在目標席位顯示持續 banner 與攔截定位，航線偵測使用較短雙音提示，正式投彈倒數仍用三連警報音。Pages 目前仍是舊部署 SHA，候選尚未提交或發布。
-- 最新 exact-SHA 失敗需繼續處理 B-2 釋放與核彈重裝、截擊防禦、偵察機交戰射程、Isles AI 人口／運輸／登陸長局；既有候選未經新 SHA 驗證，不能標為已修。
-- 階段 0-3／0-4 靜態覆核：首頁地圖與多人／進階設定已摺疊，時代／時間已置於頂部 HUD，手機版選取列有血條樣式與操作控制，地圖提示可在 10 秒後收合；但仍缺 390×844 實際 viewport／觸控驗收。
-- 2026-12-30 以 `npx wrangler secret list --config server/signal-worker/wrangler.toml` 唯讀查核，Worker secrets 清單為空陣列；短效 TURN endpoint 與前端 relay-only 檢查已存在，但公開 `/turn-credentials` 因缺 `TURN_KEY_ID`／`TURN_KEY_API_TOKEN` 回 503。設定正式憑證並以 relay-only 異地建房、開戰，仍是外部設定與驗收缺口。
-- 唯一改善計畫仍 active；需先收斂已知 P0／AI 候選，再建立一致候選 SHA、發布 Pages，對該 SHA 完成 unit/service、瀏覽器、多人、Worker、平衡及畫面驗收。階段 0–2 gate 未關閉前不做 N-6 變種單位。
+### 2026-12-31 目前狀態（依目前可核對部署與工作樹）
+- 最新可核對部署、`origin/main` 與本機 `main` 同為 `3ec4476a600dd01cbbf16ff419e5ea14c3bad27f`；Pages publish run `52778780082` 成功，該 SHA 統一驗收 run `52778944208` 為 662 項中 651 通過、11 失敗。公開資產、Chromium Pages smoke、Signal Worker join contract 與雙端 P2P smoke 通過；`npm test` 失敗後，P2P sync／soak、room、balance、核能 progression、eight-seat 與 Worker 後續 gates 全部跳過。
+- 目前候選有 6 個追蹤路徑：`docs/game-quality-improvement-plan.md`、`src/v2/main.ts`、`src/v2/render.ts`、`src/v2/sim.ts`、`tests/v2-e2e.mjs`、`tests/v2.test.mjs`。包含 B-2 pass heading／邊界漏投恢復及快照 v14、Isles worker ferry／空船軍運角色清理、AI 防空按存活空軍補產、建物本體／受擊／施工圖層 Canvas 狀態隔離和對應案例。尚未執行測試、build、commit 或部署；全部仍是候選。
+- 最新 exact-SHA 的 11 項失敗集中在 B-2／核警報／截擊 9 項，以及 Isles #557、#564 2 項。須以新 SHA 驗證候選，不能把靜態修正或新增案例寫成已解。
+- 階段 0-3／0-4 靜態覆核：首頁地圖與多人／進階設定已摺疊，時代／時間已置於頂部 HUD，手機版選取列有血條樣式與操作控制，地圖提示可在 10 秒後收合；仍缺 390×844 實際 viewport／觸控驗收。
+- Worker secrets 清單為空；公開 `/turn-credentials` 回 503 `TURN relay is not configured`。設定正式憑證並以 relay-only 異地建房、開戰，仍是外部設定與驗收缺口。
+- 唯一改善計畫仍 active；需先收斂已知 B-2／Isles 候選，再建立一致候選 SHA、發布 Pages，對該 SHA 完成統一驗收。階段 0–2 gate 未關閉前不做 N-6 變種單位。
 - 以下逐項診斷保留各自的歷史 SHA 與候選背景；以本段部署／工作樹快照及後續帶日期的記錄作最新狀態，不以舊快照數字覆蓋。
 - 2026-12-30 exact-SHA 失敗續修（未驗證）：N-1 已修成所有明確核打擊命令先鎖定爆心並建立 ingress→flyover，不再只處理 24 單位內的命令；既有 #422／#426／#427／#429 覆蓋不同距離、方向、原地接令與邊界。#28 原驗收只觀察到 72 tick，因步兵靶先被偵察機擊殺而提前結束，沒有量滿 10 秒；現把既有靶標耐久提高，保留原射程內零停頓門檻並讓後續驗收觀察完整時間窗。#339 追到 Node signaling `host-changed` 把接收者自己的 peerId 當成新房主 peerId，現改送被提升者；#341 暫時拒絕協定不相容訪客時只在未開戰房間釋放原席位 token reservation，已開戰房間保留 token 供有效席位重連。#82 斷線重連後的 `start` checkpoint 可能在測例註冊 listener 前到達；現於 join 前同時安裝 `joined` 與 `start` listener。#419 舊修正只把機場重建提前到 AI 回合中段，仍晚於工人重新派工；本輪已移到初始建築續工處理之後、工人重分配之前，確保僅剩一名工人時先承接最後機場重建。仍待 exact-SHA 確認。#504 首艘砲艇例外原傳到緊急工人補員參數，未啟用海戰優先預算；現將旗標對齊到第十個 `priorityNavalCombat` 參數，仍需實際付款且只限第一次戰鬥艦接觸。#535／#536 的軍運生命週期測例原未達群島登陸前置時代與時間，現補上 era 1、700 秒情境來驗收合法進攻期的待登船保留／釋放；#520 登陸船卸載仍是未解項，下一輪需取得船艦實際座標與 unload 拒絕原因。#428 原測例把「起點就在爆心、隨後離開」誤判成不穿越；現改測一條距爆心 26 單位的最近航跡，確認走廊外不觸發。#576 也是測例前提錯誤：seat 6 自己在爆心放有單位，依既有視野規則它及盟友能親眼看見核爆；測例現只要求無視野的非攻方不得收到隱藏特效。以上修改未跑測試、build 或部署；接續修正其他明確失敗後再產生候選。
 - 2026-12-30 #419 AI 機場重建選址續修（候選、未驗證）：失敗記錄只能證明 AI 回合後沒有活機場，不能單靠該斷言定位到哪個建造 gate。原機場搜尋只有偏移於主城的政策原點；其局部候選可能落在領土外或不可施工地形。現將主城加入一般機場候選錨點，讓 AI 另從主城附近按相同土地、間距、施工點與領土規則搜尋，不放寬建造合法條件。未跑測試；需用原 #419 場景驗證機場確實建立並由工人施工，並確認非群島與群島地圖都不跨島選址。
@@ -6539,3 +6557,19 @@
 2026-12-30 exact-SHA `52771502669` 失敗後 B-2 進場續修（未驗證）：662 項中 634 通過、28 失敗。B-2 egress、返航、再出擊與 AI 警報案例多筆末態仍在 `ingress`，直接原因是進場切換閘門要求距中心線 24 內、航向誤差 0.25 rad 內和距 entry 0.32 轉彎半徑內；固定翼繞 entry 的弧線可能永遠達不到三條件同時成立。現放寬到 1.05 轉彎半徑橫向包絡、1.1 半徑 entry／along 包絡與 0.9 rad 航向差；此閘門只允許進入 pass controller，不能投彈，投彈仍必須由實際移動線段穿越指定爆心 24 單位走廊觸發。既有 miss recovery 會在越過遠端 pass waypoint 且仍錯過走廊時重新轉入。未執行測試或 build；需驗收全部 B-2 倒數／停戰／續航／機場摧毀／第二擊及攔截案例。其餘失敗仍包括 AI 攔截／核能防空補充，以及 baseline 已失敗的群島四方戰與外島前哨長局，不能用本次 B-2 修正推定通過。
 
 2026-12-30 exact-SHA `52775169637` 續修（未驗證）：新 SHA `11b81e8230c0442aef3c5220af4c51500e1db349` 的 662 項為 635 通過、27 失敗；與前版相比只少 1 項。#90、#437 末態證明放寬後仍停在 `ingress`，例如 B-2 heading `2.906` 與 pass 方向差約 2.26 rad；剩餘航向閘門 `<=0.9` 是直接阻擋條件。現在候選移除 `headingDelta` 進場限制，讓固定翼在轉彎包絡內接手 pass 控制，再由逐段 swept intersection 決定是否投彈，漏過走廊時照舊重新 turn／ingress。#428/#431 也仍未開始倒數，需一併驗證正上方掉頭、地圖邊界與續航；#557/#564 群島長局仍失敗。未執行測試或 build。
+
+2026-12-30 exact-SHA `52778944208` 後續候選（未驗證）：B-2 飛越鎖定爆心建築例外已加上，且 `b2CanStartReleasePass` 現接受剛好位於走廊半徑邊界的起點（`along <= -radius`）；釋放仍由實際移動線段穿越爆心走廊決定。新增回歸案例草稿。診斷補強則在攔截器 checkpoint 失敗時列出原／還原預約 ID 與期限，在 AI 防空數量失敗時輸出現役／佇列、資源、人口、時代與科技，並在群島外島前哨失敗快照加入 tick 與運輸船現座標。候選尚未跑測試、build 或重新部署；上次 SHA 仍是 651/662，B-2 核警報／攔截案例和 #557/#564 群島長局未解，TURN endpoint 回 503。
+
+2026-12-30 失敗日誌續查（候選診斷補強、未驗證）：從 exact-SHA run `52778944208` 確認 #443/#446/#448–#450/#453 多在警報倒數未開始時失敗，#438 最後的攔截爆點／目標存活 assertion 也缺末態；#452 是 checkpoint 後攔截器預約窗；#461 是自然長局現役＋佇列不足六架。新增共同 B-2 mission snapshot（座標、實際航向、鎖定 pass 方向、turn/ingress/pass、瞄準點、航點、續航、返航、路徑進度、攔截器預約及警報事件）到這些失敗訊息。#564 快照確定船 81 載 4 名工人朝 map-center waypoint 但長期沒有路徑進度；後續加入中繼航線逾期後改派實際島岸 approach，避免永遠追逐中間點。未跑本機測試或 build，未推送／部署。
+
+2026-12-31 B-2 固定飛越方向候選（未驗證）：核對 `command()` 與 turn→ingress 交接發現，B-2 到轉向點後以當下機頭重新呼叫 `b2IngressRoute()`，可能把下令時已選定的直線 pass 翻向另一側，增加一段無必要繞行，並讓近距截擊在釋放前摧毀飛機。現新增 checkpoint 可序列化的 `nuclearPassHeading`，由玩家／AI 首次下令鎖定，轉向完成時沿用；miss recovery 才明確選新 heading，釋放、取消與返航時清除。新增近距目標「轉向後仍按原方向飛越」案例，並擴充 AI strike checkpoint heading assertion。尚未執行測試、build 或部署；需檢查 #90/#438/#443/#446–#453、跨 checkpoint、miss recovery、續航及三地圖完整驗收。
+
+2026-12-31 TURN 設定進度：`wrangler whoami` 確認已有 Wrangler 登入，但 signaling Worker secrets 仍為空。Cloudflare Realtime CLI 使用獨立登入態，TURN key create/list 都因該 CLI 未授權而失敗；Wrangler OAuth token 讀取 Realtime TURN key list 回 HTTP 403，證明目前 token 沒有該 API 權限。以一般 Python HTTP client 探測公開端點遇 Cloudflare 1010，但帶瀏覽器 User-Agent 的唯讀請求確認 `/turn-credentials` 仍 HTTP 503 `TURN relay is not configured`。依 Cloudflare 官方建立 TURN key 需 Realtime Admin 權限；待取得此權限後才可安全建立 key、設定 Worker secrets、部署及 relay-only 異地驗收。未留下新 TURN key／Worker secret。
+
+2026-12-31 群島 worker ferry 中繼卡住續修（候選、未驗證）：#564 末態顯示運輸船長期追 map-center 中繼且進度時間戳不前進。當 center target 的剩餘路線無進度達 180 ticks（9 秒），或同一 center navigation retry 到期，現在清除舊路徑並改派實際 destination island 的海上 approach，讓 A* 以真正卸載點重算；仍保留抵達中繼 220 單位內後正常接續島岸航點。新增定向案例模擬已過期中繼路徑，檢查改派 approach、清掉舊 route、工人仍留船。未跑測試或 build，仍待 #564／#557 exact-SHA 長局及卸載／前哨完工驗收。
+
+2026-12-31 B-2 pass heading 協定升版（候選、未驗證）：新增可序列化的 `nuclearPassHeading` 後，靜態檢查發現協定仍標 v13，舊客戶端可能無法理解新增快照欄位。現將 checkpoint、delta 型別／版本、多人體驗握手及本機儲存鍵升至 v14；保留 v13 checkpoint 載入，但拒絕 v13 內出現的 v14 heading 欄位，並保留 v8–v13 存檔遷移。同步更新 unit 與瀏覽器 E2E 的協定／儲存鍵斷言草稿，尚未執行測試、build 或部署；仍需驗證新舊客戶端握手拒絕、v13 本機存檔遷移及 B-2 heading 經 v14 checkpoint 還原一致。
+
+2026-12-31 B-2 邊界 pass 漏投恢復續修（候選、未驗證）：`nuclearPassHeading` 雖已保存，但 pass 階段原先仍從地圖邊界裁切後的 release waypoint 反推航線；近邊界時該向量會旋轉，導致已按鎖定投放線前進的飛機被誤判為越過航點而漏投。現在進度／cross-track／miss 判斷都依 checkpoint 中的鎖定 heading，漏投時仍以新任務航線重新選向；舊 v13 遷移快照沒有 heading 時才由舊航點推算。新增近邊界且航點方向被裁切的狀態案例，尚未執行；須驗證正常越點、真正漏投後重新轉向、邊界核爆點及 v13 中途存檔遷移。
+
+2026-12-31 B-2 checkpoint 航向輸入界限（候選、未驗證）：新同步欄位還原時先前只檢查有限數值；現在沿用一般單位 heading 的合理量級上限，拒絕絕對值超過 `1000π` 的 `nuclearPassHeading`，並加入重算快照 hash 後的拒收案例草稿。正常命令產生的角度仍為 `[-π,π]`。未跑測試／E2E/build；v14 checkpoint、協定握手及遠端快照仍待 exact-SHA 統一驗收。
