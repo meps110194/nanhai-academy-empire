@@ -3174,14 +3174,14 @@ export class RTSGame {
           const entry=u.target,passLength=D(aim,entry),passDx=(aim.x-entry.x)/(passLength||1),passDy=(aim.y-entry.y)/(passLength||1),along=(u.x-aim.x)*passDx+(u.y-aim.y)*passDy,passAngle=Math.atan2(passDy,passDx),headingAlignment=Math.cos((u.heading??passAngle)-passAngle),turnRadius=UNIT_TURN_RADIUS.b2??200
           // A bomber already behind the aim and pointed along the pass can
           // fly straight through without first backtracking to the nominal
-          // ingress point. When the nose is misaligned, steer toward a moving
-          // point well ahead on the pass bearing first. A fixed entry point
-          // can sit inside the aircraft's turn radius and make it orbit that
-          // point forever instead of completing the turn-in.
+          // ingress point. When the nose is misaligned, first acquire a fixed
+          // turn-in point behind the entry on the approach side. Chasing a
+          // point that moves with the bomber makes the aircraft keep flying
+          // down the pass bearing and can run it into the map edge.
           const alreadyAlignedOnPass=along<-NUCLEAR_RELEASE_CORRIDOR_RADIUS&&headingAlignment>=.985
           const headingAligned=headingAlignment>=Math.cos(.32)
           const reachedTurnInEnvelope=along<=-passLength-turnRadius*.8&&D(u,entry)<=turnRadius*1.25
-          if(!alreadyAlignedOnPass&&!headingAligned){const turnAhead={x:clamp(u.x+passDx*turnRadius*3,20,WORLD.width-20),y:clamp(u.y+passDy*turnRadius*3,20,WORLD.height-20)};this.move(u,turnAhead,dt,0,1,true);u.target={...entry};u.targetId=null;continue}
+          if(!alreadyAlignedOnPass&&!headingAligned){const turnAhead={x:clamp(entry.x-passDx*turnRadius*3,20,WORLD.width-20),y:clamp(entry.y-passDy*turnRadius*3,20,WORLD.height-20)};this.move(u,turnAhead,dt,0,1,true);u.target={...entry};u.targetId=null;continue}
           if(!alreadyAlignedOnPass&&!reachedTurnInEnvelope){this.move(u,entry,dt,0,1,true);u.target={...entry};u.targetId=null;continue}
           u.nuclearPassStage='pass'
           const beyondDistance=turnRadius*3
