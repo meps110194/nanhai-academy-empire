@@ -697,6 +697,14 @@ export class Renderer {
     c.restore()
   }
   private building(b:BuildingState,game:RTSGame,team:Team,rememberedEra=game.era[b.team]){
+    // Keep every building branch inside its own canvas-state boundary. Some
+    // sprite and dedicated-art branches return early; an effect changing
+    // alpha, blend mode, filter, shadow, or clipping must not tint the rest
+    // of this frame's battlefield.
+    this.ctx.save()
+    try{return this.drawBuilding(b,game,team,rememberedEra)}finally{this.ctx.restore()}
+  }
+  private drawBuilding(b:BuildingState,game:RTSGame,team:Team,rememberedEra=game.era[b.team]){
     const c=this.ctx,r=BUILDING[b.type].radius,col=game.isAlly(b.team,team)?FACTIONS[game.factions[b.team]].color:'#e17c6d'
     const era=rememberedEra
     if(b.type==='wall'||b.type==='gate'){
@@ -1065,6 +1073,11 @@ export class Renderer {
   }
   private trackBuildingDeaths(game:RTSGame,time:number,team:Team){
     const alive=new Set<number>()
+    const nuclearDestroyed=new Set(game.nuclearDestroyedBuildingIds)
+    // A nuclear tombstone is intentionally opaque: it tells every seat to
+    // forget the building, but does not reveal its location. Do not let the
+    // ordinary local death animation reintroduce that location through fog.
+    for(const id of nuclearDestroyed)this.buildingDeaths.delete(id)
     for(const building of game.buildings){
       alive.add(building.id)
       const previousHealth=this.buildingHealth.get(building.id)
@@ -1074,7 +1087,7 @@ export class Renderer {
       const horizontal=neighbors.reduce((sum,other)=>sum+Math.max(0,Math.abs(other.x-building.x)-Math.abs(other.y-building.y)),0),vertical=neighbors.reduce((sum,other)=>sum+Math.max(0,Math.abs(other.y-building.y)-Math.abs(other.x-building.x)),0)
       this.lastBuildings.set(building.id,{building:structuredClone(building),era:game.era[building.team],visible:game.isAlly(building.team,team)||game.isVisible(team,building),vertical:vertical>horizontal})
     }
-    for(const [id,record] of this.lastBuildings){if(alive.has(id))continue;if(record.visible)this.buildingDeaths.set(id,{...record,started:time});this.lastBuildings.delete(id);this.buildingHealth.delete(id);this.buildingHitAt.delete(id)}
+    for(const [id,record] of this.lastBuildings){if(alive.has(id))continue;if(record.visible&&!nuclearDestroyed.has(id))this.buildingDeaths.set(id,{...record,started:time});this.lastBuildings.delete(id);this.buildingHealth.delete(id);this.buildingHitAt.delete(id)}
     for(const [id,death] of this.buildingDeaths)if(time-death.started>2.5)this.buildingDeaths.delete(id)
     for(const [id,started] of this.buildingHitAt)if(time-started>.36)this.buildingHitAt.delete(id)
   }

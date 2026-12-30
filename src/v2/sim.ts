@@ -556,6 +556,14 @@ function b2IngressRoute(point:Point,heading:number){
   const pass=b2BestPass(point,heading),desiredDistance=Math.max(NUCLEAR_RELEASE_CORRIDOR_RADIUS+96,(UNIT_TURN_RADIUS.b2??200)*2.5),passDistance=Math.min(desiredDistance,Math.max(NUCLEAR_RELEASE_CORRIDOR_RADIUS+1,pass.available-24))
   return{pass,passDistance,entry:{x:point.x-pass.dx*passDistance,y:point.y-pass.dy*passDistance}}
 }
+function b2ApproachHeading(unit:UnitState,point:Point){
+  if(D(unit,point)>NUCLEAR_RELEASE_CORRIDOR_RADIUS)return Math.atan2(point.y-unit.y,point.x-unit.x)
+  // When the bomber is already over the aim, place ingress ahead of its
+  // current nose and fly the release pass back the other way. Reusing the
+  // nose direction for the pass puts ingress behind the aircraft, forcing two
+  // successive 180-degree turns inside a short approach window.
+  return (unit.heading??0)+Math.PI
+}
 function b2BestPassClearance(point:Point){
   return b2BestPass(point).available
 }
@@ -1436,7 +1444,7 @@ export class RTSGame {
     return missing.length?`資源不足：${missing.map(resource=>`${RESOURCE_NAMES[resource]}需 ${price[resource]}（目前 ${Math.floor(this.wallets[team][resource])}）`).join('、')}。`:''
   }
   private pay(team: Team, wallet: Wallet) { if (!this.canAfford(team,wallet)) return false; for(const k of Object.keys(wallet) as Resource[]) this.wallets[team][k]-=wallet[k]; return true }
-  private alertOnce(key: string, message?: string) { if (!this.warnings.has(key)) { this.warnings.add(key); this.events.push({ type: 'warning', message }) } }
+  private alertOnce(key: string, message?: string, repeat=false, team?:Team) { const first=!this.warnings.has(key); if(first)this.warnings.add(key); if(first||repeat)this.events.push({ type: 'warning', message, ...(team===undefined?{}:{team}) }) }
   advanceFailureReason(team:Team=0){
     if(this.winner!==null||this.draw)return '戰局已結束，不能升級時代。'
     if(this.era[team]>=this.maxEra)return this.nuclearEraEnabled?'已達最高時代。':'已達目前規則開放的最高時代。'
@@ -1638,14 +1646,14 @@ export class RTSGame {
     if(this.winner!==null||this.draw||!Number.isFinite(x)||!Number.isFinite(y))return false
     if(mode==='takeoff'){
       const parked=this.units.filter(unit=>unit.type==='b2'&&unit.team===team&&unitIds.includes(unit.id)&&unit.airParked===true)
-      if(!parked.length)return false
+      if(!parked.length){this.alertOnce('takeoff-unavailable','目前沒有停在機場等待起飛的 B-2。',true,team);return false}
       for(const unit of parked){delete unit.airParked;delete unit.nuclearStrikeOrder;delete unit.nuclearPassStage;if(unit.nuclearCountdown===undefined)delete unit.nuclearAim;unit.target=null;unit.targetId=null;unit.attackMove=false;unit.airFlightRemaining??=AIR_SORTIE_SECONDS.b2}
       this.recordReplay({kind:'command',x,y,team,ids:parked.map(unit=>unit.id),mode:'takeoff'})
       return true
     }
     if(mode==='rally'){
       const producers=this.buildings.filter(building=>building.team===team&&building.progress>=1&&unitIds.includes(building.id))
-      if(this.inFallout({x,y})){this.alertOnce('command-fallout','永久核災焦土是禁區；生產集結點不能設在焦土內。');return false}
+      if(this.inFallout({x,y})){this.alertOnce('command-fallout','永久核災焦土是禁區；生產集結點不能設在焦土內。',true,team);return false}
       if(!producers.length)return false
       const point={x:clamp(x,0,WORLD.width),y:clamp(y,0,WORLD.height)}
       for(const building of producers)building.rallyPoint={...point}
@@ -1654,26 +1662,26 @@ export class RTSGame {
     }
     let validIds = unitIds.filter(id => this.units.some(unit => unit.id === id && unit.team === team && unit.type!=='priest'&&!unit.healer&&unit.embarkedOn === null && !unit.buildingId))
     const countdownLockedIds=validIds.filter(id=>{const unit=this.units.find(value=>value.id===id);return unit?.type==='b2'&&unit.nuclearCountdown!==undefined})
-    if(countdownLockedIds.length){this.alertOnce(mode==='demolish'?'demolish-countdown':'nuclear-countdown-locked',mode==='demolish'?'B-2 核打擊倒數中，無法改派拆除任務。':'B-2 已投下核彈並進入倒數，任務航線已鎖定；其他可命令單位仍可照常接令。');validIds=validIds.filter(id=>!countdownLockedIds.includes(id))}
-    if(!validIds.length){if(countdownLockedIds.length){if(mode==='demolish')this.recordReplay({kind:'command',x,y,team,ids:countdownLockedIds.filter(id=>this.units.some(unit=>unit.id===id&&unit.type!=='transport')),mode});return false}if(unitIds.some(id=>this.units.some(unit=>unit.id===id&&unit.team===team&&unit.buildingId!==undefined)))this.alertOnce('builder-working','拓荒者正在施工，建築完成後才能下達其他命令。');return false}
+    if(countdownLockedIds.length){this.alertOnce(mode==='demolish'?'demolish-countdown':'nuclear-countdown-locked',mode==='demolish'?'B-2 核打擊倒數中，無法改派拆除任務。':'B-2 已投下核彈並進入倒數，任務航線已鎖定；其他可命令單位仍可照常接令。',true,team);validIds=validIds.filter(id=>!countdownLockedIds.includes(id))}
+    if(!validIds.length){if(countdownLockedIds.length){if(mode==='demolish')this.recordReplay({kind:'command',x,y,team,ids:countdownLockedIds.filter(id=>this.units.some(unit=>unit.id===id&&unit.type!=='transport')),mode});return false}if(unitIds.some(id=>this.units.some(unit=>unit.id===id&&unit.team===team&&unit.buildingId!==undefined)))this.alertOnce('builder-working','拓荒者正在施工，建築完成後才能下達其他命令。',true,team);return false}
     if(mode!=='behavior-attack'&&mode!=='behavior-defense'&&this.inFallout({x,y})){
       const selectedUnits=validIds.map(id=>this.units.find(unit=>unit.id===id)).filter((unit):unit is UnitState=>!!unit)
       const blocked=selectedUnits.some(unit=>!this.canTraverseFallout(unit))
       if(blocked){
         const mixed=selectedUnits.some(unit=>this.canTraverseFallout(unit))
-        this.alertOnce(mixed?'command-fallout-mixed':'command-fallout',mixed?'混合編隊含地面部隊；本次命令已整批拒絕，任何單位都未移動。請分開下令，空軍與巨神兵可穿越焦土。':'永久核災焦土會阻擋地面部隊；本次命令未執行，請改選安全地點。空軍與巨神兵可穿越焦土。')
+        this.alertOnce(mixed?'command-fallout-mixed':'command-fallout',mixed?'混合編隊含地面部隊；本次命令已整批拒絕，任何單位都未移動。請分開下令，空軍與巨神兵可穿越焦土。':'永久核災焦土會阻擋地面部隊；本次命令未執行，請改選安全地點。空軍與巨神兵可穿越焦土。',true,team)
         return false
       }
     }
-    if(validIds.some(id=>this.units.some(unit=>unit.id===id&&unit.airParked===true))){this.alertOnce('b2-parked','B-2 仍停在機場旁；請先下達起飛命令。');return false}
+    if(validIds.some(id=>this.units.some(unit=>unit.id===id&&unit.airParked===true))){this.alertOnce('b2-parked','B-2 仍停在機場旁；請先下達起飛命令。',true,team);return false}
     if(mode==='nuclear-strike'){
       const bombers=this.units.filter(unit=>validIds.includes(unit.id)&&unit.type==='b2'&&unit.nuclearBombLoaded===true&&unit.nuclearCountdown===undefined)
-      if(!bombers.length){this.alertOnce('nuclear-strike-unavailable','核打擊需要已起飛且裝載核彈的 B-2。');return false}
+      if(!bombers.length){this.alertOnce('nuclear-strike-unavailable','核打擊需要已起飛且裝載核彈的 B-2。',true,team);return false}
       const point={x:clamp(x,0,WORLD.width),y:clamp(y,0,WORLD.height)}
-      if(b2BestPassClearance(point)<B2_MIN_PASS_CLEARANCE){this.alertOnce('nuclear-aim-no-flyover','此爆心太靠近地圖角落，B-2 沒有足夠進場與轉向空間；請把目標移向地圖內側。');return false}
+      if(b2BestPassClearance(point)<B2_MIN_PASS_CLEARANCE){this.alertOnce('nuclear-aim-no-flyover','此爆心太靠近地圖角落，B-2 沒有足夠進場與轉向空間；請把目標移向地圖內側。',true,team);return false}
       const missionReachable=bombers.every(unit=>{
         if(unit.airReturning||unit.airServiceRemaining!==undefined)return false
-        const speed=Math.max(1,this.movementSpeed(unit)),approachHeading=D(unit,point)>NUCLEAR_RELEASE_CORRIDOR_RADIUS?Math.atan2(point.y-unit.y,point.x-unit.x):(unit.heading??0),{passDistance,entry}=b2IngressRoute(point,approachHeading)
+        const speed=Math.max(1,this.movementSpeed(unit)),{passDistance,entry}=b2IngressRoute(point,b2ApproachHeading(unit,point))
         // The command only needs enough sortie left to reach the ingress and
         // complete the release pass. Once countdown begins, the existing
         // nuclear egress takes over and may continue beyond the normal return
@@ -1682,7 +1690,7 @@ export class RTSGame {
         const requiredSeconds=(D(unit,entry)+passDistance+(UNIT_TURN_RADIUS.b2??200)*1.5)/speed+2
         return (unit.airFlightRemaining??AIR_SORTIE_SECONDS.b2??0)>=requiredSeconds
       })
-      if(!missionReachable){this.alertOnce('nuclear-sortie-unreachable','B-2 正在返航／整補，或剩餘續航不足以抵達進場點並完成飛越；請等整補完成或縮短航程後再指定爆心。');return false}
+      if(!missionReachable){this.alertOnce('nuclear-sortie-unreachable','B-2 正在返航／整補，或剩餘續航不足以抵達進場點並完成飛越；請等整補完成或縮短航程後再指定爆心。',true,team);return false}
       for(const unit of bombers){this.movementRoutes.delete(unit.id);this.movementProgress.delete(unit.id);this.movementRetryAt.delete(unit.id);this.movementCoastEscape.delete(unit.id);unit.behavior='attack';unit.target={...point};unit.targetId=null;unit.attackMove=false;unit.nuclearStrikeOrder=true;delete unit.nuclearPassStage;delete unit.nuclearTargetTeam;delete unit.nuclearAim;delete unit.patrol;delete unit.guardPoint;delete unit.demolishTarget}
       this.recordReplay({kind:'command',x:point.x,y:point.y,team,ids:bombers.map(unit=>unit.id),mode:'nuclear-strike'})
       return true
@@ -1696,7 +1704,7 @@ export class RTSGame {
       const nearestOwnedBuilding=this.buildings.filter(value=>value.team===team).map(value=>({building:value,distance:D(value,{x,y})})).filter(value=>value.distance<=buildingCommandPickRadius(value.building.type)||demolishPickHit(value.building,x,y)).sort((a,b)=>a.distance-b.distance||a.building.id-b.building.id)[0]?.building
       const building=nearestOwnedBuilding?.type==='hq'?undefined:nearestOwnedBuilding
       const attackers=this.units.filter(unit=>validIds.includes(unit.id)&&unit.type!=='transport')
-      if(!building||!attackers.length){if(nearestOwnedBuilding?.type==='hq')this.alertOnce('demolish-hq','拆除模式只能指定非主城的己方建築。');else this.alertOnce('demolish-invalid','拆除模式需選取拓荒者或作戰部隊，再指定一座非主城的己方建築。');this.recordReplay({kind:'command',x,y,team,ids:validIds.filter(id=>this.units.some(unit=>unit.id===id&&unit.type!=='transport')),mode});return false}
+      if(!building||!attackers.length){if(nearestOwnedBuilding?.type==='hq')this.alertOnce('demolish-hq','拆除模式只能指定非主城的己方建築。',true,team);else this.alertOnce('demolish-invalid','拆除模式需選取拓荒者或作戰部隊，再指定一座非主城的己方建築。',true,team);this.recordReplay({kind:'command',x,y,team,ids:validIds.filter(id=>this.units.some(unit=>unit.id===id&&unit.type!=='transport')),mode});return false}
       if(!this.units.some(unit=>unit.demolishTarget&&(unit.targetId===building.id||unit.airReturnTargetId===building.id))){building.demolishStartHp=building.hp;building.demolishWork=0}
       for(const unit of attackers){unit.targetId=building.id;unit.target=null;unit.harvestId=null;unit.demolishTarget=true;unit.attackMove=false;if(unit.airReturning){unit.airReturnTarget=null;unit.airReturnTargetId=building.id;unit.targetId=null}this.clearStandingOrder(unit)}
       this.recordReplay({kind:'command',x,y,team,ids:attackers.map(unit=>unit.id),mode})
@@ -1721,7 +1729,7 @@ export class RTSGame {
     const airAttackWarning=this.commandAirAttackWarning(x,y,team,validIds)
     const unfinished=mode==='move'&&!friendlyTransport?this.unfinishedBuildingAt(x,y,team):undefined
     const nearbyNodes=this.nodes.filter(n=>(n.amount>0||this.isNaturalRegrowthNode(n))&&!this.inFallout(n)&&D(n,{x,y})<(n.ruinId!==undefined?112:n.type==='stone'?58:42)).sort((a,b)=>D(a,{x,y})-D(b,{x,y})||a.id-b.id);const node=nearbyNodes.find(candidate=>candidate.ruinId!==undefined)??nearbyNodes[0]
-    if(!unfinished&&node?.type==='fuel'&&this.era[team]<2){for(const id of validIds){const worker=this.units.find(unit=>unit.id===id&&unit.type==='worker');if(worker)worker.harvestId=null}this.events.push({type:'warning',message:'能源採集需要先進入現代時代；目前不能採油。'});return false}
+    if(!unfinished&&node?.type==='fuel'&&this.era[team]<2){for(const id of validIds){const worker=this.units.find(unit=>unit.id===id&&unit.type==='worker');if(worker)worker.harvestId=null}this.events.push({type:'warning',team,message:'能源採集需要先進入現代時代；目前不能採油。'});return false}
     const columns=Math.ceil(Math.sqrt(validIds.length)),rows=Math.ceil(validIds.length/columns)
     let formationIndex=0
     for(const u of this.units){ if(!validIds.includes(u.id)||u.team!==team)continue
@@ -2884,29 +2892,29 @@ export class RTSGame {
       if(u.boardTargetId!==null){
         const ship=this.units.find(unit=>unit.id===u.boardTargetId&&unit.type==='transport'&&unit.team===u.team&&unit.embarkedOn===null)
         const cargo=ship?this.units.filter(unit=>unit.embarkedOn===ship.id).length:TRANSPORT_CAPACITY
-        if(!ship||cargo>=TRANSPORT_CAPACITY||coastDistance(this.mapId,ship.x,ship.y)>160){
+        const pickupRegion=this.mapId==='isles'?landRegionAt(this.mapId,u.x,u.y):-1
+        const targetRegion=ship?.target&&this.mapId==='isles'?this.nearestIslandRegion(ship.target):-1
+        // In island games, target=null can be a short handoff between AI
+        // turns: aiExpandIsland owns the worker ferry and may rebuild its
+        // pickup route later in this same update. Keep the reservation in
+        // that state; release it only after the ship has a clear route away
+        // from the worker's island. Other maps retain the coast-distance timeout.
+        const transportRouteLeavesPickup=pickupRegion>=0&&ship!==undefined&&ship.target!==null&&targetRegion!==pickupRegion
+        const staleBoardingReservation=this.mapId==='isles'?transportRouteLeavesPickup:ship!==undefined&&coastDistance(this.mapId,ship.x,ship.y)>160
+        if(!ship||cargo>=TRANSPORT_CAPACITY||staleBoardingReservation){
           u.boardTargetId=null;u.target=null;u.targetId=null
           this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id)
           continue
-        }
-        // A transport can be near a perfectly valid coast while it has moved
-        // to a different island. A stranded land unit cannot path across the
-        // water to that hull, so release the reservation and let AI regroup it
-        // for a later pickup instead of keeping it assigned forever.
-        if(this.mapId==='isles'){
-          const pickupRegion=landRegionAt(this.mapId,u.x,u.y)
-          if(pickupRegion>=0&&this.nearestIslandRegion(ship)!==pickupRegion){
-            u.boardTargetId=null;u.target=null;u.targetId=null
-            this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id)
-            continue
-          }
         }
         // A generic coastline lookup can snap to a neighboring island when
         // the ship is offshore between land regions. Keep each reserved
         // passenger on the shoreline of its own island so it can actually
         // reach the hull instead of remaining assigned with no path.
-        const pickupRegion=this.mapId==='isles'?landRegionAt(this.mapId,u.x,u.y):-1
-        const shore=pickupRegion>=0?coastalPointForIsland(this.mapId,pickupRegion,ship,'land',55)??coastalPoint(this.mapId,ship,'land',55):coastalPoint(this.mapId,ship,'land',55)
+        const shore=pickupRegion>=0?coastalPointForIsland(this.mapId,pickupRegion,ship,'land',55):coastalPoint(this.mapId,ship,'land',55)
+        // A global fallback may select a neighboring island and preserve a
+        // boarding reservation whose worker can never reach this ship. Release
+        // that assignment so the next AI turn can choose a valid pickup trip.
+        if(!shore){u.boardTargetId=null;u.target=null;u.targetId=null;this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id);continue}
         if(this.move(u,shore,dt,18)&&D(u,ship)<=230){u.embarkedOn=ship.id;u.boardTargetId=null;u.x=ship.x;u.y=ship.y;u.target=null;u.harvestId=null;this.selected.delete(u.id)}
         continue
       }
@@ -3104,7 +3112,7 @@ export class RTSGame {
           // cancel it on the next tick despite enough fuel for its actual pass.
           let releaseDistance:number
           if(!u.nuclearAim){
-            const approachHeading=D(u,aim)>NUCLEAR_RELEASE_CORRIDOR_RADIUS?Math.atan2(aim.y-u.y,aim.x-u.x):(u.heading??0),ingress=b2IngressRoute(aim,approachHeading)
+            const ingress=b2IngressRoute(aim,b2ApproachHeading(u,aim))
             releaseDistance=D(u,ingress.entry)+ingress.passDistance+turnMargin
           }else if(u.nuclearPassStage==='pass')releaseDistance=Math.max(0,D(u,aim)-NUCLEAR_RELEASE_CORRIDOR_RADIUS)+turnMargin
           else releaseDistance=D(u,u.target)+D(u.target,aim)+turnMargin
@@ -3153,15 +3161,25 @@ export class RTSGame {
           // Its current heading may be stale (for example, a new strike order
           // arrives while it is circling), which can otherwise place the
           // entry point behind the aircraft and force a long extra orbit.
-          const approachHeading=D(u,aim)>NUCLEAR_RELEASE_CORRIDOR_RADIUS?Math.atan2(aim.y-u.y,aim.x-u.x):(u.heading??Math.atan2(aim.y-u.y,aim.x-u.x)),{pass,entry}=b2IngressRoute(aim,approachHeading)
+          const {pass,entry}=b2IngressRoute(aim,b2ApproachHeading(u,aim))
           u.nuclearAim=aim
           u.nuclearPassStage='ingress'
           u.target=entry
         }
         if(u.nuclearAim&&u.nuclearPassStage!=='pass'){
           u.nuclearPassStage='ingress'
-          const entry=u.target,passLength=D(aim,entry),passDx=(aim.x-entry.x)/(passLength||1),passDy=(aim.y-entry.y)/(passLength||1),passAngle=Math.atan2(passDy,passDx),along=(u.x-aim.x)*passDx+(u.y-aim.y)*passDy,heading=u.heading??passAngle,headingAlignment=Math.cos(heading-passAngle),turnRadius=UNIT_TURN_RADIUS.b2??200,clearBehind=Math.max(NUCLEAR_RELEASE_CORRIDOR_RADIUS+1,Math.min(passLength*.65,turnRadius*1.5))
-          if(along>-clearBehind||headingAlignment<.985){this.move(u,entry,dt,0,1,true);u.target={...entry};u.targetId=null;continue}
+          const entry=u.target,passLength=D(aim,entry),passDx=(aim.x-entry.x)/(passLength||1),passDy=(aim.y-entry.y)/(passLength||1),along=(u.x-aim.x)*passDx+(u.y-aim.y)*passDy,passAngle=Math.atan2(passDy,passDx),headingAlignment=Math.cos((u.heading??passAngle)-passAngle),turnRadius=UNIT_TURN_RADIUS.b2??200
+          // A bomber already behind the aim and pointed along the pass can
+          // fly straight through without first backtracking to the nominal
+          // ingress point. Otherwise enter the pass while there is still a
+          // full turn-radius of runway before the release corridor. Do not
+          // require pass alignment at the entry: ingress has been steering
+          // toward that entry, and for a bomber starting over the aim that
+          // heading is necessarily opposite the pass. Waiting for alignment
+          // there creates a fixed-wing turn-in deadlock.
+          const alreadyAlignedOnPass=along<-NUCLEAR_RELEASE_CORRIDOR_RADIUS&&headingAlignment>=.985
+          const reachedTurnInEnvelope=along<=-passLength+turnRadius*.32&&D(u,entry)<=turnRadius*1.25
+          if(!alreadyAlignedOnPass&&!reachedTurnInEnvelope){this.move(u,entry,dt,0,1,true);u.target={...entry};u.targetId=null;continue}
           u.nuclearPassStage='pass'
           const beyondDistance=turnRadius*3
           u.target={x:clamp(aim.x+passDx*beyondDistance,20,WORLD.width-20),y:clamp(aim.y+passDy*beyondDistance,20,WORLD.height-20)}
@@ -3273,7 +3291,14 @@ export class RTSGame {
           // 201–217 處炸死、焦土 2 處）。盤旋半徑拉到致死半徑＋70（330），
           // 追蹤移動盤旋點時切角內縮約 29 仍在致死圈外；仍在射程內
           // （B-2 射程 320＋核電廠半徑一半＝344），照常投彈拆除。
-          const orbitDirection=u.id%2===0?1:-1,preferredRadius=Math.max(78,Math.min(150,range*.68)),targetClearance='queue'in target?this.unitObstacleClearance(u,target,u,u.heading)+24:this.collisionRadius(u)+this.collisionRadius(target)+36,demolishBlastClearance=u.type==='b2'&&u.demolishTarget===true&&u.nuclearBombLoaded===true&&'queue'in target&&target.type==='nuclear-plant'&&target.progress>=1?NUCLEAR_LETHAL_RADIUS+70:0,orbitRadius=demolishBlastClearance?this.airOrbitRadius(u,Math.max(preferredRadius,targetClearance,demolishBlastClearance)):Math.min(this.airOrbitRadius(u,Math.max(preferredRadius,targetClearance)),Math.max(targetClearance,gap*.82)),orbitRate=Math.min(.92,this.movementSpeed(u)*.68/orbitRadius,(UNIT[u.type].speed*MAP_SCALE*this.faction(u.team).mobility)/(UNIT_TURN_RADIUS[u.type]??230)*.78),orbitAngle=this.airOrbitAngle(u,target,orbitDirection,(this.time*orbitRate+u.id*.41)*orbitDirection),orbitPoint={x:reflectWithinBounds(target.x+Math.cos(orbitAngle)*orbitRadius,24,WORLD.width-24),y:reflectWithinBounds(target.y+Math.sin(orbitAngle)*orbitRadius,24,WORLD.height-24)}
+          const orbitDirection=u.id%2===0?1:-1,preferredRadius=Math.max(78,Math.min(150,range*.68)),targetClearance='queue'in target?this.unitObstacleClearance(u,target,u,u.heading)+24:this.collisionRadius(u)+this.collisionRadius(target)+36,demolishBlastClearance=u.type==='b2'&&u.demolishTarget===true&&u.nuclearBombLoaded===true&&'queue'in target&&target.type==='nuclear-plant'&&target.progress>=1?NUCLEAR_LETHAL_RADIUS+70:0,turnRadius=UNIT_TURN_RADIUS[u.type]??230,desiredAttackRadius=Math.min(Math.max(preferredRadius,targetClearance),gap*.82),orbitRadius=demolishBlastClearance?this.airOrbitRadius(u,Math.max(preferredRadius,targetClearance,demolishBlastClearance)):Math.max(turnRadius,desiredAttackRadius),orbitRate=Math.min(.92,this.movementSpeed(u)*.68/orbitRadius,(UNIT[u.type].speed*MAP_SCALE*this.faction(u.team).mobility)/turnRadius*.78)
+          // A unit-target orbit exactly at the scout's turn radius (180) sits
+          // on the weapon-range boundary. Steering lag then spends too much
+          // of each pass just outside range. Use a stable, per-aircraft offset
+          // centre so the orbit keeps a real firing arc inside weapon range;
+          // deriving the offset from the aircraft's live position makes the
+          // centre chase the aircraft and prevents a stable circuit.
+          const orbitOffsetAngle=(u.id*2.399963229728653+(target.id??0)*.37)%(Math.PI*2),attackOrbitCentre='queue'in target?target:{x:target.x+Math.cos(orbitOffsetAngle)*48,y:target.y+Math.sin(orbitOffsetAngle)*48},orbitAngle=this.airOrbitAngle(u,attackOrbitCentre,orbitDirection,(this.time*orbitRate+u.id*.41)*orbitDirection),orbitPoint={x:reflectWithinBounds(attackOrbitCentre.x+Math.cos(orbitAngle)*orbitRadius,24,WORLD.width-24),y:reflectWithinBounds(attackOrbitCentre.y+Math.sin(orbitAngle)*orbitRadius,24,WORLD.height-24)}
           // Track the moving orbit point with a one-unit tolerance. A larger
           // arrival deadband let the waypoint advance around the aircraft in
           // sub-gap increments, so a bomber could keep firing while appearing
@@ -3288,8 +3313,9 @@ export class RTSGame {
           // 冷卻次數的 45%；盤旋本身讓飛機持續飛行，所以不會變成
           // 停在原地射擊。2026-12-30 exact-SHA #27／#28 再確認：偵察機
           // 轉彎半徑下限把交戰環推到 207（武器射程 180），偏心圓更使
-          // 首 10 秒只有約 68 tick 在射程內。一般交戰環因此以目標為圓
-          // 心並限制在有效射程內；B-2 拆除核電廠仍保留致死半徑外的
+          // 首 10 秒只有約 68 tick 在射程內。一般攻擊環改用物理最小轉
+          // 彎半徑（不套用待命軌道的 1.15 穩定係數），前置角後的實際軌
+          // 道仍落在武器射程內；B-2 拆除核電廠仍保留致死半徑外的
           // 專用安全環。所有機型仍用 continuousFlight 持續前進。
           attackPositionReached=D(u,target)<=gap
         }else attackPositionReached=this.move(u,target,dt,gap,nuclearIntercept?NUCLEAR_INTERCEPT_SPEED_MULTIPLIER:1,fixedWing)
@@ -3704,6 +3730,14 @@ export class RTSGame {
     // has only one worker can spend the turn on a lower-priority task and keep
     // its air force offline indefinitely after an airfield is destroyed.
     if(this.era[team]>=3&&!this.buildings.some(building=>building.team===team&&building.type==='airfield'&&building.hp>0))this.aiMaintainBuilding(team,'airfield',{x:hq.x+(hq.x<WORLD.width/2?315:-315),y:hq.y-255})
+    // Reserve one real first-contact gunboat before discretionary farms or
+    // housing can spend the exact resources it needs. This is the same
+    // one-hull exception used by the later budget gate: it may cross strategic
+    // reserves, while train() still enforces actual affordability and cap.
+    if(this.aiShouldNavalSortie(team)&&this.aiNavalCombatCount(team)===0){
+      const dock=this.buildings.filter(building=>building.team===team&&building.type==='dock'&&building.hp>0&&building.progress>=1).sort((a,b)=>a.queue.length-b.queue.length||a.id-b.id)[0]
+      if(dock)this.train('gunboat',team,dock.id)
+    }
     const workers=this.units.filter(u=>u.team===team&&u.type==='worker'&&u.hp>0&&!u.buildingId&&!u.healer&&u.embarkedOn===null&&u.boardTargetId===null&&u.shelteredIn===undefined)
     const exposedWorkers=this.units.filter(unit=>unit.team===team&&unit.type==='worker'&&unit.hp>0&&!unit.healer&&unit.embarkedOn===null&&unit.boardTargetId===null&&unit.shelteredIn===undefined)
     const shelteredByAir=this.aiShelterWorkersFromAir(team,exposedWorkers)
@@ -3731,7 +3765,11 @@ export class RTSGame {
     }
     for(let index=workers.length-1;index>=0;index--)if(evacuatingWorkers.has(workers[index].id))workers.splice(index,1)
     const nuclearGoal=this.aiNuclearGoalReserve(team,true)
-    const eraAdvanceGoal=this.nuclearEraEnabled&&this.era[team]===3&&this.time>360?ERA_COST[4]:null
+    const resourceEraDelay=this.aiDifficulty==='easy'?90:0,resourceEraPace=this.aiDifficulty==='hard'?.78:1
+    const nextResourceEra=this.era[team]+1
+    const ordinaryEraDeadline=nextResourceEra===1?65:nextResourceEra===2?150:nextResourceEra===3?270:Infinity
+    const ordinaryEraGoal=!this.eraQueue[team]&&nextResourceEra<=3&&this.time>ordinaryEraDeadline*resourceEraPace+resourceEraDelay?ERA_COST[nextResourceEra]:null
+    const eraAdvanceGoal=ordinaryEraGoal??(!this.eraQueue[team]&&this.nuclearEraEnabled&&this.era[team]===3&&this.time>360?ERA_COST[4]:null)
     const developmentGoal=nuclearGoal??eraAdvanceGoal
     const islandFootholdGoal=this.aiNeedsIslandFoothold(team)?BUILDING.outpost.cost:empty()
     const targetWood=(developmentGoal?.wood??0)+islandFootholdGoal.wood
@@ -3746,6 +3784,8 @@ export class RTSGame {
     const stoneGoalDeficit=Math.max(0,targetStone-this.wallets[team].stone)/Math.max(1,targetStone)
     const metalGoalDeficit=developmentGoal?Math.max(0,developmentGoal.metal-this.wallets[team].metal)/Math.max(1,developmentGoal.metal):0
     const fuelGoalDeficit=developmentGoal?Math.max(0,developmentGoal.fuel-this.wallets[team].fuel)/Math.max(1,developmentGoal.fuel):0
+    const goalHarvestResource=developmentGoal?(Object.keys(developmentGoal) as Resource[]).map(resource=>({resource,deficit:Math.max(0,developmentGoal[resource]-this.wallets[team][resource])/Math.max(1,developmentGoal[resource])})).filter(entry=>entry.deficit>0).sort((a,b)=>b.deficit-a.deficit||Object.keys(RESOURCE_NAMES).indexOf(a.resource)-Object.keys(RESOURCE_NAMES).indexOf(b.resource))[0]?.resource:undefined
+    const goalHarvestRole=workers.length-1
     const prioritizeWoodGoal=needsGoalWood&&woodGoalDeficit>=Math.max(stoneGoalDeficit,metalGoalDeficit,fuelGoalDeficit)
     const urgentMechYardWood=this.nuclearEraEnabled&&this.era[team]>=4&&this.hasTech(team,'giant-mech-engineering')&&!this.buildings.some(building=>building.team===team&&building.type==='mech-yard'&&building.hp>0)
     const navalWoodReserve=this.aiNavalWoodReserve(team)
@@ -3765,9 +3805,15 @@ export class RTSGame {
     for(const u of workers){
       const role=workers.indexOf(u)
       const current=this.nodes.find(n=>n.id===u.harvestId&&(n.amount>0||this.isNaturalRegrowthNode(n)))
+      // Fixed role tables can assign only food/wood to a tiny surviving crew.
+      // Once the next era is eligible, let one available worker gather the
+      // largest remaining upgrade shortfall so stranded transport passengers
+      // cannot indirectly freeze age progression by shrinking the role list.
       const basePreferred=baseResourceForRole(role)
       const extraStoneRole=this.era[team]>=3?workers.length-4:-1
-      const preferred:Resource=woodReserveDeficit>0&&extraWoodRoles.has(role)?'wood':basePreferred
+      const preferred:Resource=role===goalHarvestRole&&goalHarvestResource
+        ?goalHarvestResource
+        :woodReserveDeficit>0&&extraWoodRoles.has(role)?'wood':basePreferred
       const targetPreferred:Resource=needsGoalStone&&role===extraStoneRole&&preferred==='metal'?'stone':preferred
       workerResourceTargets.set(u.id,targetPreferred)
       u.aiResourceTarget=targetPreferred
@@ -3783,8 +3829,18 @@ export class RTSGame {
       const spreadCost=(node:ResourceNode)=>D(u,node)+(plannedHarvesters.get(node.id)??0)*(this.mapId==='isles'?180:90)
       const node=candidates.sort((a,b)=>spreadCost(a)-spreadCost(b)||a.id-b.id)[0];if(node){u.harvestId=node.id;plannedHarvesters.set(node.id,(plannedHarvesters.get(node.id)??0)+1)}
     }
+    // Queue the first combat hull before island expansion or later lower-
+    // priority production can spend the exact reserved resources. Do not take
+    // the outpost budget while an island foothold is still required. The
+    // train() call remains authoritative for real wallet, population, era,
+    // and dock requirements.
+    const earlyNavalTransportCount=this.units.filter(unit=>unit.team===team&&unit.type==='transport'&&unit.hp>0).length+this.buildings.filter(building=>building.team===team).reduce((count,building)=>count+building.queue.filter(item=>item.type==='transport').length,0)
+    const earlyNavalDock=this.buildings.filter(building=>building.team===team&&building.type==='dock'&&building.hp>0&&building.progress>=1).sort((a,b)=>a.id-b.id)[0]
+    let earlyNavalContactQueued=false
+    if(this.era[team]>=1&&this.aiShouldNavalSortie(team)&&this.aiNavalCombatCount(team)===0&&earlyNavalTransportCount>0&&!this.aiNeedsIslandFoothold(team)&&earlyNavalDock)earlyNavalContactQueued=this.train('gunboat',team,earlyNavalDock.id)
     this.aiExpandIsland(team,workers,workerResourceTargets)
-    const canSpendWithoutBlockingEra=(spend:Wallet,priorityTransport=false,priorityNuclear=false,priorityAirforce=false,emergencyDefense=false,priorityFuelProduction=false,restoreInterceptorDefense=false,spendNuclearGoal=false,emergencyWorkerRecovery=false,priorityNavalCombat=false)=>{
+    const canSpendWithoutBlockingEra=(spend:Wallet,priorityTransport=false,priorityNuclear=false,priorityAirforce=false,emergencyDefense=false,priorityFuelProduction=false,restoreInterceptorDefense=false,spendNuclearGoal=false,emergencyWorkerRecovery=false,priority:{navalCombat?:boolean}={})=>{
+      const priorityNavalCombat=priority.navalCombat===true
       if(!this.canAfford(team,spend))return false
       const purchasingUnit=Object.entries(UNIT).find(([,spec])=>spec.cost===spend)?.[0] as UnitType|undefined
       const populationCost=purchasingUnit?UNIT[purchasingUnit].pop:0
@@ -4123,7 +4179,7 @@ export class RTSGame {
       }
     }
     const startNavalContact=this.aiShouldNavalSortie(team)&&this.aiNavalCombatCount(team)===0
-    if(this.era[team]>=1&&transportCount>0&&queuedNavalCount('gunboat')<2&&canSpendWithoutBlockingEra(UNIT.gunboat.cost,false,false,false,false,false,false,false,false,startNavalContact))this.train('gunboat',team)
+    if(!earlyNavalContactQueued&&this.era[team]>=1&&transportCount>0&&queuedNavalCount('gunboat')<2&&canSpendWithoutBlockingEra(UNIT.gunboat.cost,false,false,false,false,false,false,false,false,{navalCombat:startNavalContact}))this.train('gunboat',team)
     if(this.era[team]>=1&&transportCount>0&&queuedNavalCount('fastboat')<2&&canSpendWithoutBlockingEra(UNIT.fastboat.cost))this.train('fastboat',team)
     if(this.era[team]>=2&&queuedNavalCount('warship')<3&&canSpendWithoutBlockingEra(UNIT.warship.cost))this.train('warship',team)
     if(this.era[team]>=3&&queuedNavalCount('destroyer')<1&&canSpendWithoutBlockingEra(UNIT.destroyer.cost))this.train('destroyer',team)
@@ -4410,6 +4466,12 @@ export class RTSGame {
     const transports=this.units.filter(unit=>unit.team===team&&unit.type==='transport'&&unit.hp>0&&unit.embarkedOn===null).sort((a,b)=>a.id-b.id)
     let ship=(preferredShipId===undefined?undefined:transports.find(unit=>unit.id===preferredShipId))??transports.find(unit=>unit.aiArmyTransport)??transports[1]
     if(!hq)return
+    // Worker ferries are owned by aiExpandIsland, which carries them between
+    // resource islands and unfinished outposts. Reassigning one here as an
+    // army transport can erase its worker pickup/delivery route; the result
+    // is a ship with cargo and boarders stranded offshore. Keep the two
+    // transport jobs exclusive until every worker has disembarked.
+    if(ship&&this.units.some(unit=>unit.team===team&&unit.type==='worker'&&(unit.embarkedOn===ship!.id||unit.boardTargetId===ship!.id)))return
     const homeRegion=landRegionAt(this.mapId,hq.x,hq.y),targetRegion=landRegionAt(this.mapId,target.x,target.y)
     if(homeRegion<0||targetRegion<0||homeRegion===targetRegion)return
     if(!ship&&transports.length===1){
@@ -4447,7 +4509,7 @@ export class RTSGame {
       return center
     }
     const transportMargin=navalApproachMargin('transport')
-    const plannedPassengers=cargo.length?cargo:pendingBoarders.length?pendingBoarders:[...(sourceGroup?.units??[])].sort((a,b)=>D(ship,a)-D(ship,b)||a.id-b.id).slice(0,TRANSPORT_CAPACITY),passengerTypes=plannedPassengers.slice(0,TRANSPORT_CAPACITY).map(unit=>unit.type)
+    const plannedPassengers=cargo.length?[...cargo,...pendingBoarders]:pendingBoarders.length?pendingBoarders:[...(sourceGroup?.units??[])].sort((a,b)=>D(ship,a)-D(ship,b)||a.id-b.id).slice(0,TRANSPORT_CAPACITY),passengerTypes=plannedPassengers.slice(0,TRANSPORT_CAPACITY).map(unit=>unit.type)
     const sourceSea=coastalPointForIsland(this.mapId,sourceRegion,MAPS.isles.islands[targetRegion],'sea',transportMargin)??radialSea(sourceRegion,MAPS.isles.islands[targetRegion],transportMargin)
     // Keep the central waypoint only when the straight water corridor is
     // blocked; otherwise it needlessly sends same-side island assaults away
@@ -4687,7 +4749,22 @@ export class RTSGame {
       const passengers=cargo.length?cargo.map(unit=>unit.type):Array(TRANSPORT_CAPACITY).fill('worker')
       return this.safeTransportLanding(region,ship,50,team,passengers)
     }
-    const seaApproachForShip=(region:number,landing:Point=ship)=>coastalPointForIsland(this.mapId,region,landing,'sea',navalApproachMargin('transport'))
+    const seaApproachForShip=(region:number,landing:Point=ship)=>{
+      const margin=navalApproachMargin('transport'),direct=coastalPointForIsland(this.mapId,region,landing,'sea',margin)
+      if(direct)return direct
+      // A legal passenger landing can still have no matching outer-water
+      // waypoint when its shoreline segment is blocked by terrain or another
+      // island. Search the same island around its perimeter before leaving the
+      // worker ferry with cargo, reservations, and no route to follow.
+      const island=MAPS.isles.islands[region]
+      if(!island)return null
+      const passengers=cargo.length?cargo.map(unit=>unit.type):Array(TRANSPORT_CAPACITY).fill('worker')
+      for(let spoke=0;spoke<8;spoke++){
+        const angle=spoke*Math.PI/4,toward={x:island.x+Math.cos(angle)*island.rx*2,y:island.y+Math.sin(angle)*island.ry*2},candidate=this.safeTransportLanding(region,toward,50,team,passengers),approach=candidate?coastalPointForIsland(this.mapId,region,candidate,'sea',margin):null
+        if(candidate&&approach)return approach
+      }
+      return null
+    }
     if(cargo.length){
       const reservedWorkers=this.units.filter(unit=>unit.team===team&&unit.type==='worker'&&unit.boardTargetId===ship.id&&unit.embarkedOn===null)
       if(reservedWorkers.length){

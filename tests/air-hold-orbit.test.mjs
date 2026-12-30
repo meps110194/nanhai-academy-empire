@@ -89,7 +89,7 @@ test('偵察機在射程內攻擊時每個有效 tick 都持續飛行', () => {
     }
     previous = { x: plane.x, y: plane.y }
   }
-  assert.ok(observedTicks >= 100, `偵察機應多次飛入射程開火，實際 ${observedTicks} tick`)
+  assert.ok(observedTicks >= 100, `偵察機應在完整觀察窗內多次飛入射程並開火，實際 ${observedTicks} tick`)
   assert.equal(stoppedTicks, 0, `射程內交戰時不得停在空中，觀察到 ${stoppedTicks} 個停頓 tick`)
 })
 

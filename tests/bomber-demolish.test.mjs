@@ -51,6 +51,12 @@ test('拆除核電廠需多次返航整補：整補後恢復拆除，最終拆�
   const game = makeGame()
   game.spawnBuilding(0, 'airfield', 600, 600, true)
   const target = game.spawnBuilding(0, 'nuclear-plant', 1450, 1000, true)
+  // Keep this a true multi-sortie case even when attack output or the default
+  // building durability changes: the target should outlast two full sortie
+  // legs, so the test observes the return, service, and resumed demolition
+  // lifecycle more than once instead of merely seeing one convenient return.
+  target.maxHp *= 6
+  target.hp = target.maxHp
   const bomber = game.spawnUnit(0, 'bomber', 400, 1000)
   assert.equal(game.command(target.x, target.y, 0, [bomber.id], 'demolish'), true)
   let returns = 0, services = 0, destroyedAt = -1

@@ -76,7 +76,8 @@ const runToBoom = (game, u, target, maxSeconds = 60) => {
     if (tick % 400 === 0) drain(game)
     prev = before
   }
-  return { cdStart, boomAt, dAimAtBoom, totalDisp, zeroTicks }
+  const mission={x:Number(u.x.toFixed(1)),y:Number(u.y.toFixed(1)),heading:Number((u.heading??0).toFixed(3)),countdown:u.nuclearCountdown??null,passStage:u.nuclearPassStage??null,aim:u.nuclearAim?{x:Number(u.nuclearAim.x.toFixed(1)),y:Number(u.nuclearAim.y.toFixed(1))}:null,target:u.target?{x:Number(u.target.x.toFixed(1)),y:Number(u.target.y.toFixed(1))}:null,strikeOrder:u.nuclearStrikeOrder===true,airReturning:u.airReturning===true,airFlightRemaining:Number((u.airFlightRemaining??0).toFixed(1)),airServiceRemaining:u.airServiceRemaining??null}
+  return { cdStart, boomAt, dAimAtBoom, totalDisp, zeroTicks, mission }
 }
 
 test('基準倒數撤離：倒數期間持續飛行、引爆時距爆心 300 以上並存活', () => {
@@ -94,7 +95,7 @@ test('基準倒數撤離：倒數期間持續飛行、引爆時距爆心 300 以
 test('無機場近處倒數：撤離軌道防爆偏移，引爆時距爆心 300 以上並存活', () => {
   const { game, u, target } = setup(1000, 1000, { noAirfield: true, b2: { x: 900, y: 900 } })
   const m = runToBoom(game, u, target)
-  assert.ok(m.boomAt >= 0, '無機場時倒數仍應完成並引爆')
+  assert.ok(m.boomAt >= 0, `無機場時倒數仍應完成並引爆：${JSON.stringify(m)}`)
   assert.ok(m.totalDisp > 1400, `倒數期間應持續飛行，實際 ${m.totalDisp.toFixed(0)}`)
   assert.ok((m.dAimAtBoom ?? 0) >= 300, `引爆時應在設計安全線 300 外，實際 ${m.dAimAtBoom?.toFixed(0)}`)
   assert.ok(u.hp > 0, '引爆後 B-2 應存活（修復前引爆時距爆心 255 而炸死）')
@@ -103,7 +104,7 @@ test('無機場近處倒數：撤離軌道防爆偏移，引爆時距爆心 300 
 test('落點緊貼機場：進場分段被擋、留在偏移撤離軌道上，引爆時存活', () => {
   const { game, u, target } = setup(760, 660)
   const m = runToBoom(game, u, target)
-  assert.ok(m.boomAt >= 0, '倒數應完成並引爆')
+  assert.ok(m.boomAt >= 0, `倒數應完成並引爆；若未引爆，需看最後任務階段／續航／返航狀態：${JSON.stringify(m)}`)
   assert.ok((m.dAimAtBoom ?? 0) >= 300, `引爆時應在設計安全線 300 外，實際 ${m.dAimAtBoom?.toFixed(0)}`)
   assert.ok(u.hp > 0, '引爆後 B-2 應存活（修復前引爆時距爆心 76 而炸死）')
 })
@@ -190,7 +191,8 @@ test('第二次核打擊：整補裝回核彈後再次出擊，引爆時存活',
   const t2 = game.spawnBuilding(1, 'tower', 1400, 1200, true)
   game.command(t1.x, t1.y, 0, [u.id], 'nuclear-strike')
   u.airFlightRemaining = 108
-  let booms = 0, secondCd = -1, secondBoomAt = -1, dAim2 = null, reloaded = false, secondOrdered = false
+  let booms = 0, secondCd = -1, secondBoomAt = -1, dAim2 = null, reloaded = false, secondOrderAccepted = false, rearmState = null
+  const bomberState=()=>({hp:u.hp,x:Number(u.x.toFixed(1)),y:Number(u.y.toFixed(1)),loaded:u.nuclearBombLoaded===true,reloadRemaining:u.nuclearReloadRemaining??null,airReturning:u.airReturning===true,airServiceRemaining:u.airServiceRemaining??null,flightRemaining:Number((u.airFlightRemaining??0).toFixed(1)),countdown:u.nuclearCountdown??null,passStage:u.nuclearPassStage??null,aim:u.nuclearAim??null,target:u.target??null,warheads:game.nuclearWarheads[0]})
   for (let tick = 0; tick < 20 * 600; tick++) {
     const before = { x: u.x, y: u.y }
     game.update(.05)
@@ -201,17 +203,19 @@ test('第二次核打擊：整補裝回核彈後再次出擊，引爆時存活',
     }
     if (booms === 1 && u.nuclearBombLoaded === true && u.nuclearReloadRemaining === undefined && !reloaded) {
       reloaded = true
-      game.command(t2.x, t2.y, 0, [u.id], 'nuclear-strike')
-      secondOrdered = true
+      rearmState=bomberState()
+      secondOrderAccepted=game.command(t2.x, t2.y, 0, [u.id], 'nuclear-strike')
     }
     if (u.nuclearCountdown !== undefined && booms === 1 && secondCd < 0) secondCd = tick / 20
     if (booms >= 2) break
     if (tick % 400 === 0) drain(game)
   }
-  assert.equal(booms, 2, '應完成兩次核爆')
-  assert.equal(reloaded, true, '第一次爆炸後應整補裝回核彈')
-  assert.equal(secondOrdered, true, '裝回核彈後應再下令打第二座塔')
-  assert.ok(secondCd >= 0, '第二次倒數應啟動')
+  const finalState=bomberState(),diagnostic=`first-rearm=${JSON.stringify(rearmState)},final=${JSON.stringify(finalState)},booms=${booms},secondCd=${secondCd},secondBoomAt=${secondBoomAt}`
+  assert.equal(reloaded, true, `第一次爆炸後應存活並整補裝回核彈：${diagnostic}`)
+  assert.ok(u.hp>0, `B-2 必須存活才能執行第二次核打擊：${diagnostic}`)
+  assert.equal(secondOrderAccepted, true, `裝回核彈後第二道指定核打擊必須被接受：${diagnostic}`)
+  assert.equal(booms, 2, `第二道命令接受後應完成兩次核爆：${diagnostic}`)
+  assert.ok(secondCd >= 0, `第二次倒數應啟動：${diagnostic}`)
   assert.ok((dAim2 ?? 0) >= 300, `第二次引爆時應在設計安全線 300 外，實際 ${dAim2?.toFixed(0)}`)
   assert.ok(u.hp > 0, '第二次引爆後 B-2 應存活')
 })
