@@ -2901,7 +2901,9 @@ export class RTSGame {
         const shipCoastDistance=ship?coastDistance(this.mapId,ship.x,ship.y):Infinity
         const shipPickupRegion=ship&&this.mapId==='isles'?this.nearestIslandRegion(ship):-1
         const transportRouteLeavesPickup=pickupRegion>=0&&ship!==undefined&&ship.target!==null&&targetRegion!==pickupRegion
-        const staleBoardingReservation=this.mapId==='isles'?shipCoastDistance>160||(pickupRegion>=0&&shipPickupRegion!==pickupRegion&&shipCoastDistance<160)||transportRouteLeavesPickup:ship!==undefined&&shipCoastDistance>160
+        const workerCargo=ship?this.units.filter(unit=>unit.embarkedOn===ship.id&&unit.type==='worker'):[]
+        const aiWorkerFerryHandoff=Boolean(this.mapId==='isles'&&ship&&this.aiTeams.includes(u.team)&&ship.aiArmyTransport===true&&workerCargo.length>0&&pickupRegion>=0&&workerCargo.every(worker=>landRegionAt(this.mapId,worker.x,worker.y)===pickupRegion))
+        const staleBoardingReservation=this.mapId==='isles'?(!aiWorkerFerryHandoff&&shipCoastDistance>160)||(pickupRegion>=0&&shipPickupRegion!==pickupRegion&&shipCoastDistance<160)||(!aiWorkerFerryHandoff&&transportRouteLeavesPickup):ship!==undefined&&shipCoastDistance>160
         if(!ship||cargo>=TRANSPORT_CAPACITY||staleBoardingReservation){
           u.boardTargetId=null;u.target=null;u.targetId=null
           this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id)
@@ -3172,14 +3174,12 @@ export class RTSGame {
           const entry=u.target,passLength=D(aim,entry),passDx=(aim.x-entry.x)/(passLength||1),passDy=(aim.y-entry.y)/(passLength||1),along=(u.x-aim.x)*passDx+(u.y-aim.y)*passDy,passAngle=Math.atan2(passDy,passDx),headingAlignment=Math.cos((u.heading??passAngle)-passAngle),turnRadius=UNIT_TURN_RADIUS.b2??200
           // A bomber already behind the aim and pointed along the pass can
           // fly straight through without first backtracking to the nominal
-          // ingress point. Otherwise enter the pass while there is still a
-          // full turn-radius of runway before the release corridor. Do not
-          // require pass alignment at the entry: ingress has been steering
-          // toward that entry, and for a bomber starting over the aim that
-          // heading is necessarily opposite the pass. Waiting for alignment
-          // there creates a fixed-wing turn-in deadlock.
+          // ingress point. Otherwise enter the pass with turn runway and the
+          // nose already aligned. Sending a misaligned fixed-wing aircraft
+          // straight to the far endpoint makes it circle while turning and
+          // can consume the sortie before it ever crosses the release line.
           const alreadyAlignedOnPass=along<-NUCLEAR_RELEASE_CORRIDOR_RADIUS&&headingAlignment>=.985
-          const reachedTurnInEnvelope=along<=-passLength-turnRadius*.8&&D(u,entry)<=turnRadius*1.25
+          const reachedTurnInEnvelope=along<=-passLength-turnRadius*.8&&D(u,entry)<=turnRadius*1.25&&headingAlignment>=Math.cos(.32)
           if(!alreadyAlignedOnPass&&!reachedTurnInEnvelope){this.move(u,entry,dt,0,1,true);u.target={...entry};u.targetId=null;continue}
           u.nuclearPassStage='pass'
           const beyondDistance=turnRadius*3
