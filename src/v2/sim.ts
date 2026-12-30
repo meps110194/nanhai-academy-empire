@@ -3367,7 +3367,7 @@ export class RTSGame {
           const turnTarget=u.target,turnTargetDistance=turnTarget?D(u,turnTarget):Infinity
           const headingDelta=Math.abs(Math.atan2(Math.sin(lockedHeading-(u.heading??lockedHeading)),Math.cos(lockedHeading-(u.heading??lockedHeading))))
           const turnCaptureRadius=Math.max(turnRadius,physicalTurnRadius)*1.5
-          if(turnTarget&&(turnTargetDistance>turnCaptureRadius||headingDelta>1.5)){this.move(u,turnTarget,dt,0,1,true,turnRadius);continue}
+          if(turnTarget&&(turnTargetDistance>turnCaptureRadius||headingDelta>1.8)){this.move(u,turnTarget,dt,0,1,true,turnRadius);continue}
           // Keep the selected release corridor after the turn. Rebuilding the
           // pass direction from the aircraft's current position to the aim
           // makes the route depend on the turn waypoint's lateral offset and
@@ -3407,7 +3407,7 @@ export class RTSGame {
           // short, radius-matched turn-in puts it on the release heading
           // before it can cross the entry plane with a large lateral error.
           const alignmentCaptureRadius=Math.max(turnRadius,physicalTurnRadius)*1.5
-          if(D(u,entry)<=alignmentCaptureRadius&&headingDelta>1.2){
+          if(D(u,entry)<=alignmentCaptureRadius&&headingDelta>1.8){
             const needsForwardRunway=b2NeedsForwardRunway(u,aim)
             u.nuclearPassStage=needsForwardRunway?'runway':'turn';u.target=needsForwardRunway?b2MissionRunwayPoint(u):b2MissionTurnPoint(u,aim,{dx:passDx,dy:passDy},turnRadius)
             this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id)

@@ -1,4 +1,4 @@
-2026-12-31 exact-SHA run `52850466233`（公開 SHA `1f4711507c1671ec3c19a98d02c6996350cfacb5`）結果：前置公開頁雜湊、Chromium、Signal Worker join 與雙端 P2P smoke 通過；unit/service 再現 #90 無機場近距離 B-2 在「turn」追點、#92 最近爆心距離 299 未達 300、#95 第二次核打擊未完成，後續 gates 跳過。新候選發現並修正 ingress 標記仍會由「已越過進場平面」回退到 turn 的根因：已越過進場起點且有前向空間時先走跑道，再用獨立轉向點；另把撤離盤旋爆心緩衝由 +120 提高到 +200（理想最近距離 460）。只做靜態覆核與 `git diff --check`，未在本機跑測試／E2E／平衡／build；新候選尚未發布。前一 SHA `619d6d1` 已讓 26 項舊失敗中的 23 項通過，包含核攔截／補產、群島登船與超長渡航。
+2026-12-31 exact-SHA run `52852979285`（公開 SHA `22f5c1cd6231424d553ff0742ab8cea09e8e3d6e`）結果：前置公開頁雜湊、Chromium、Signal Worker join 與雙端 P2P smoke 通過；unit/service 仍有 #90 無機場近距離 B-2 轉向交接、#95 第二次核打擊未完成兩項，#92 撤離最近距離已通過，後續 gates 跳過。新候選把 `turn` 交接與 ingress 回退的角度門檻統一為 1.8 rad，避免固定翼已進轉彎包絡仍追逐不可達 waypoint；靜態檢查通過，未在本機跑測試／E2E／平衡／build，候選尚未發布。前一 SHA `1f47115` 已讓 3 項中的 #92 通過；較早的 `619d6d1` 已讓原始 26 項中的 23 項通過。
 
 2026-12-31 Pages 候選 `d5b8eb1` 建置阻塞與修正（未部署）：`Publish GitHub Pages` run `52842295313` 在 production build 型別檢查失敗，沒有進入 artifact／deploy。錯誤證據是協定已設為 v15，但 `GameCheckpoint`／`GameCheckpointDelta` 型別仍只到 v14，且 `b2InitialMissionRoute()` 的 `stage` 被推斷為 `string`。現已補 v15 型別和明確 `B2MissionStage` 聯集；未重跑建置或測試，修正版尚未提交／推送，公開部署仍為 `07dfc7e`。
 
