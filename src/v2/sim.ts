@@ -16,6 +16,7 @@ const NUCLEAR_FALLOUT_ESCAPE_REFERENCE_RADIUS = 150
 export const NUCLEAR_BLAST_DURATION_SECONDS = 12
 export const NUCLEAR_COUNTDOWN_SECONDS = 15
 export const GAME_PROTOCOL_VERSION = 15
+type B2MissionStage = 'turn' | 'runway' | 'ingress' | 'pass'
 export type Faction = 'jianguo' | 'guoyu' | 'shiyou'
 export type Team = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7
 export type Resource = 'food' | 'wood' | 'stone' | 'metal' | 'fuel'
@@ -361,9 +362,9 @@ export const SNAPSHOT_FIELD_REGISTRY={
   nuclearShockZone:Record<keyof NuclearShockZone,true>
   ceasefire:Record<keyof NonNullable<GameSnapshot['ceasefire']>,true>
 }
-export type GameCheckpoint = { version: 8 | 9 | 10 | 11 | 12 | 13 | 14; hash: string; state: GameSnapshot }
+export type GameCheckpoint = { version: 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15; hash: string; state: GameSnapshot }
 export type GameCheckpointDelta = {
-  version: 14
+  version: 15
   baseHash: string
   hash: string
   fields: Record<string, unknown>
@@ -603,7 +604,8 @@ function b2InitialMissionRoute(unit:UnitState,aim:Point){
   // Player orders, their sortie preflight, and AI assignments must select the
   // same first waypoint and stage; otherwise the shared pass heading can be
   // paired with different turn geometry before the fixed-wing controller runs.
-  const route=b2IngressRoute(aim,b2ApproachHeading(unit,aim)),startsPass=b2CanStartReleasePass(unit,aim,route.pass),headingDelta=Math.atan2(Math.sin(route.pass.angle-(unit.heading??route.pass.angle)),Math.cos(route.pass.angle-(unit.heading??route.pass.angle))),needsForwardRunway=b2NeedsForwardRunway(unit,aim),needsTurn=!startsPass&&(Math.abs(headingDelta)>.9||needsForwardRunway),stage=startsPass?'pass':needsForwardRunway?'runway':'turn'
+  const route=b2IngressRoute(aim,b2ApproachHeading(unit,aim)),startsPass=b2CanStartReleasePass(unit,aim,route.pass),headingDelta=Math.atan2(Math.sin(route.pass.angle-(unit.heading??route.pass.angle)),Math.cos(route.pass.angle-(unit.heading??route.pass.angle))),needsForwardRunway=b2NeedsForwardRunway(unit,aim),needsTurn=!startsPass&&(Math.abs(headingDelta)>.9||needsForwardRunway)
+  const stage:B2MissionStage=startsPass?'pass':needsForwardRunway?'runway':'turn'
   const target=startsPass?b2ReleaseWaypoint(aim,route.pass):needsTurn?b2MissionTurnPoint(unit,aim,route.pass,b2MissionTurnRadius(aim)):route.entry
   return{...route,startsPass,needsForwardRunway,stage,target}
 }
