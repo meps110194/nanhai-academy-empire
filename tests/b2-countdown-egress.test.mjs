@@ -192,6 +192,7 @@ test('第二次核打擊：整補裝回核彈後再次出擊，引爆時存活',
   game.command(t1.x, t1.y, 0, [u.id], 'nuclear-strike')
   u.airFlightRemaining = 108
   let booms = 0, secondCd = -1, secondBoomAt = -1, dAim2 = null, reloaded = false, secondOrderAccepted = false, rearmState = null
+  const secondMissionTrace=[]
   const bomberState=()=>({hp:u.hp,x:Number(u.x.toFixed(1)),y:Number(u.y.toFixed(1)),loaded:u.nuclearBombLoaded===true,reloadRemaining:u.nuclearReloadRemaining??null,airReturning:u.airReturning===true,airServiceRemaining:u.airServiceRemaining??null,flightRemaining:Number((u.airFlightRemaining??0).toFixed(1)),countdown:u.nuclearCountdown??null,passStage:u.nuclearPassStage??null,aim:u.nuclearAim??null,target:u.target??null,warheads:game.nuclearWarheads[0]})
   for (let tick = 0; tick < 20 * 600; tick++) {
     const before = { x: u.x, y: u.y }
@@ -206,11 +207,12 @@ test('第二次核打擊：整補裝回核彈後再次出擊，引爆時存活',
       rearmState=bomberState()
       secondOrderAccepted=game.command(t2.x, t2.y, 0, [u.id], 'nuclear-strike')
     }
+    if(reloaded&&booms===1&&tick%40===0)secondMissionTrace.push({time:Number((tick/20).toFixed(1)),x:Number(u.x.toFixed(1)),y:Number(u.y.toFixed(1)),heading:Number((u.heading??0).toFixed(3)),loaded:u.nuclearBombLoaded===true,strikeOrder:u.nuclearStrikeOrder===true,passStage:u.nuclearPassStage??null,aim:u.nuclearAim?{x:Number(u.nuclearAim.x.toFixed(1)),y:Number(u.nuclearAim.y.toFixed(1))}:null,target:u.target?{x:Number(u.target.x.toFixed(1)),y:Number(u.target.y.toFixed(1))}:null,countdown:u.nuclearCountdown??null,airReturning:u.airReturning===true,airServiceRemaining:u.airServiceRemaining??null,reloadRemaining:u.nuclearReloadRemaining??null,flightRemaining:Number((u.airFlightRemaining??0).toFixed(1))})
     if (u.nuclearCountdown !== undefined && booms === 1 && secondCd < 0) secondCd = tick / 20
     if (booms >= 2) break
     if (tick % 400 === 0) drain(game)
   }
-  const finalState=bomberState(),diagnostic=`first-rearm=${JSON.stringify(rearmState)},final=${JSON.stringify(finalState)},booms=${booms},secondCd=${secondCd},secondBoomAt=${secondBoomAt}`
+  const finalState=bomberState(),diagnostic=`first-rearm=${JSON.stringify(rearmState)},final=${JSON.stringify(finalState)},booms=${booms},secondCd=${secondCd},secondBoomAt=${secondBoomAt},secondMissionTrace=${JSON.stringify(secondMissionTrace)}`
   assert.equal(reloaded, true, `第一次爆炸後應存活並整補裝回核彈：${diagnostic}`)
   assert.ok(u.hp>0, `B-2 必須存活才能執行第二次核打擊：${diagnostic}`)
   assert.equal(secondOrderAccepted, true, `裝回核彈後第二道指定核打擊必須被接受：${diagnostic}`)

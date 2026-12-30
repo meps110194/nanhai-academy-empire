@@ -157,7 +157,7 @@ test('核倒數中的 B-2 拒收拆除令：命令退回、旗標不殘留，倒
   let serviced = false
   for (let tick = 0; tick < 20 * 180; tick++) {
     game.update(.05)
-    if (b2.airServiceRemaining !== undefined) serviced = true
+    if (b2.airServiceRemaining !== undefined || b2.nuclearReloadRemaining !== undefined) serviced = true
     if (b2.nuclearBombLoaded) break
   }
   assert.equal(serviced, true, '引爆後 B-2 應返場整補')

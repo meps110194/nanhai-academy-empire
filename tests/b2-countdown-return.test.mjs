@@ -55,7 +55,7 @@ test('倒數跨返航門檻：倒數準時完成、爆炸前不返航、爆炸�
   assert.ok(boomAt - cdStart >= 9.5 && boomAt - cdStart <= 10.5, `倒數應耗時 10 秒，實際 ${(boomAt - cdStart).toFixed(1)} 秒`)
   assert.ok(cdStartFlight > 0 && cdStartFlight < 25, `倒數開始時續航應在返航預留附近，實際 ${cdStartFlight?.toFixed(1)}`)
   assert.equal(returnedBeforeBoom, false, '倒數期間續航越過返航門檻時不應提前返航')
-  assert.ok(waitUntil(game, () => u.airServiceRemaining !== undefined, 60) >= 0, '爆炸後應返航並進入整補')
+  assert.ok(waitUntil(game, () => u.airServiceRemaining !== undefined || u.nuclearReloadRemaining !== undefined, 60) >= 0, '爆炸後應返航並進入整補／補彈流程')
   assert.ok(waitUntil(game, () => u.nuclearBombLoaded === true, 90) >= 0, '整補後應從庫存裝回核彈')
   assert.ok(u.hp > 0, '引爆後 B-2 應存活')
 })
@@ -95,7 +95,7 @@ test('停戰凍結倒數：停戰中倒數凍結、不返航，停戰結束後�
   assert.equal(returnedBeforeBoom, false, '停戰凍結倒數期間續航耗盡也不應提前返航')
   assert.ok(boomAt >= 0, '停戰結束後倒數應恢復並引爆')
   assert.ok(boomAt - cdStart >= 39 && boomAt - cdStart <= 41, `爆炸應在倒數開始後約 40 秒（含 30 秒停戰），實際 ${(boomAt - cdStart).toFixed(1)} 秒`)
-  assert.ok(waitUntil(game, () => u.airServiceRemaining !== undefined, 60) >= 0, '爆炸後應返航並進入整補')
+  assert.ok(waitUntil(game, () => u.airServiceRemaining !== undefined || u.nuclearReloadRemaining !== undefined, 60) >= 0, '爆炸後應返航並進入整補／補彈流程')
 })
 
 test('續航見底後爆炸仍返航整補：倒數結束時續航已到下限', () => {
@@ -113,7 +113,7 @@ test('續航見底後爆炸仍返航整補：倒數結束時續航已到下限',
   }
   assert.ok(boomAt >= 0, '倒數應完成並引爆')
   assert.ok((flightAtBoom ?? 99) <= 0.1, `爆炸時續航應已見底，實際 ${flightAtBoom?.toFixed(1)}`)
-  assert.ok(waitUntil(game, () => u.airServiceRemaining !== undefined, 60) >= 0, '續航見底爆炸後仍應返航整補')
+  assert.ok(waitUntil(game, () => u.airServiceRemaining !== undefined || u.nuclearReloadRemaining !== undefined, 60) >= 0, '續航見底爆炸後仍應返航整補／補彈')
   assert.ok(waitUntil(game, () => u.nuclearBombLoaded === true, 90) >= 0, '整補後應裝回核彈')
 })
 

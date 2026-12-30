@@ -2784,7 +2784,7 @@ test('各地圖的 AI 長局能維持資源經濟並依地圖推進時代',()=>{
     if(map==='isles'){
       const home=g.buildings.find(building=>building.team===1&&building.type==='hq')
       const region=landRegionAt('isles',home.x,home.y)
-      assert.ok(g.buildings.some(building=>building.team===1&&building.type==='outpost'&&landRegionAt('isles',building.x,building.y)!==region),'群島 AI 應拓展至外島資源點')
+      assert.ok(g.buildings.some(building=>building.team===1&&building.type==='outpost'&&landRegionAt('isles',building.x,building.y)!==region),`群島 AI 應拓展至外島資源點（${JSON.stringify(eraState)}）`)
     }
   }
 })
@@ -3045,11 +3045,13 @@ test('標準難度群島 AI 在 200 秒開啟小隊登陸調度',()=>{
 
 test('標準 AI 會先打海空遭遇戰，主城總攻前仍保留發展時間',()=>{
   const g=new RTSGame('jianguo','guoyu',true,2,[0,1],undefined,'strait','standard')
+  const preAssaultHp=[0,1].map(team=>g.buildings.find(building=>building.team===team&&building.type==='hq')?.hp??0)
   let navalShots=0,airShots=0,firstNavalShot=null,firstAirShot=null
   const navalTimeline=[]
   let nextNavalSample=240
   for(let i=0;i<8000&&g.winner===null;i++){
     g.update(.1)
+    if(g.time<=720)for(const team of [0,1])preAssaultHp[team]=Math.min(preAssaultHp[team],g.buildings.find(building=>building.team===team&&building.type==='hq')?.hp??0)
     for(const event of g.drainEvents())if(event.type==='shot'){
       if(['gunboat','fastboat','warship','destroyer','armoredship'].includes(event.unitType)){navalShots++;firstNavalShot??=g.time}
       if(['aircraft','interceptor','bomber'].includes(event.unitType)){airShots++;firstAirShot??=g.time}
@@ -3066,7 +3068,7 @@ test('標準 AI 會先打海空遭遇戰，主城總攻前仍保留發展時間'
   const woodNodes=g.nodes.filter(node=>node.type==='wood').map(node=>({id:node.id,island:landRegionAt(g.mapId,node.x,node.y),amount:Math.round(node.amount),naturalRegrowth:g.isNaturalRegrowthNode(node)}))
   assert.ok(navalShots>0&&firstNavalShot<840,`艦隊應在陸軍主城總攻前於海上交戰（time=${g.time.toFixed(1)},winner=${g.winner},draw=${g.draw},eras=${JSON.stringify(g.era)},${navalShots} shots,first=${firstNavalShot},airShots=${airShots},economy=${JSON.stringify(economyState)},woodNodes=${JSON.stringify(woodNodes)},navalBuildings=${JSON.stringify(navalBuildings)},fleet=${JSON.stringify(fleetState)},navalTimeline=${JSON.stringify(navalTimeline)}）`)
   assert.ok(airShots>0&&firstAirShot<840,'空軍應在陸軍主城總攻前出擊')
-  for(const team of [0,1]){const hq=g.buildings.find(building=>building.team===team&&building.type==='hq');assert.equal(hq?.hp,hq?.maxHp,'早期海空出擊不得傷害主城')}
+  for(const team of [0,1]){const hq=g.buildings.find(building=>building.team===team&&building.type==='hq');assert.equal(preAssaultHp[team],hq?.maxHp,`標準 AI 720 秒總攻門檻前不得傷害主城（seat=${team}）`)}
 })
 
 test('海戰出擊時間到時首艘砲艇可越過軟預留，但仍受實際資源限制',()=>{
