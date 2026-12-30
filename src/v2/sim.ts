@@ -564,7 +564,13 @@ function b2TurnInPoint(unit:UnitState,target:Point,radius=Math.max(1,UNIT_TURN_R
 }
 function b2NeedsForwardRunway(unit:UnitState,aim:Point){
   const toAim=Math.atan2(aim.y-unit.y,aim.x-unit.x),heading=unit.heading??toAim
-  if(D(unit,aim)>NUCLEAR_RELEASE_CORRIDOR_RADIUS||Math.cos(toAim-heading)<=0)return false
+  const route=b2IngressRoute(aim,b2ApproachHeading(unit,aim)),along=(unit.x-aim.x)*route.pass.dx+(unit.y-aim.y)*route.pass.dy
+  // If the aircraft has already crossed the selected ingress plane, turning
+  // directly toward that waypoint makes a fixed-wing chase it from the wrong
+  // side. First clear forward, then turn onto the locked release corridor.
+  const alreadyPastIngress=along>-route.passDistance+NUCLEAR_RELEASE_CORRIDOR_RADIUS
+  const nearAimForwardRunway=D(unit,aim)<=NUCLEAR_RELEASE_CORRIDOR_RADIUS&&Math.cos(toAim-heading)>0
+  if(!alreadyPastIngress&&!nearAimForwardRunway)return false
   const runway=(UNIT_TURN_RADIUS.b2??200)*4,x=unit.x+Math.cos(heading)*runway,y=unit.y+Math.sin(heading)*runway
   return x>=20&&x<=WORLD.width-20&&y>=20&&y<=WORLD.height-20
 }
@@ -577,16 +583,12 @@ function b2MissionTurnRadius(aim:Point){
   // not by asking the aircraft to make an impossible tighter turn.
   return UNIT_TURN_RADIUS.b2??200
 }
+function b2MissionRunwayPoint(unit:UnitState){
+  const heading=unit.heading??0
+  const runway=(UNIT_TURN_RADIUS.b2??200)*4
+  return{x:clamp(unit.x+Math.cos(heading)*runway,20,WORLD.width-20),y:clamp(unit.y+Math.sin(heading)*runway,20,WORLD.height-20)}
+}
 function b2MissionTurnPoint(unit:UnitState,aim:Point,pass:Pick<ReturnType<typeof b2BestPass>,'dx'|'dy'>,turnRadius=Math.max(1,UNIT_TURN_RADIUS.b2??200)){
-  const heading=unit.heading??Math.atan2(pass.dy,pass.dx)
-  if(b2NeedsForwardRunway(unit,aim)){
-    // A bomber ordered over its current position first clears the release
-    // corridor, then needs enough forward room for a full fixed-wing reversal
-    // before it can line up with the ingress. Two radii only place the turn
-    // point; they do not leave room for the actual half-circle turn.
-    const runway=(UNIT_TURN_RADIUS.b2??200)*4
-    return{x:clamp(unit.x+Math.cos(heading)*runway,20,WORLD.width-20),y:clamp(unit.y+Math.sin(heading)*runway,20,WORLD.height-20)}
-  }
   return b2TurnInPoint(unit,{x:unit.x+pass.dx,y:unit.y+pass.dy},turnRadius)
 }
 function b2ApproachHeading(unit:UnitState,point:Point){
@@ -611,7 +613,7 @@ function b2InitialMissionRoute(unit:UnitState,aim:Point){
   // paired with different turn geometry before the fixed-wing controller runs.
   const route=b2IngressRoute(aim,b2ApproachHeading(unit,aim)),startsPass=b2CanStartReleasePass(unit,aim,route.pass),headingDelta=Math.atan2(Math.sin(route.pass.angle-(unit.heading??route.pass.angle)),Math.cos(route.pass.angle-(unit.heading??route.pass.angle))),needsForwardRunway=b2NeedsForwardRunway(unit,aim),needsTurn=!startsPass&&(Math.abs(headingDelta)>.9||needsForwardRunway)
   const stage:B2MissionStage=startsPass?'pass':needsForwardRunway?'runway':needsTurn?'turn':'ingress'
-  const target=startsPass?b2ReleaseWaypoint(aim,route.pass):needsTurn?b2MissionTurnPoint(unit,aim,route.pass,b2MissionTurnRadius(aim)):route.entry
+  const target=startsPass?b2ReleaseWaypoint(aim,route.pass):needsForwardRunway?b2MissionRunwayPoint(unit):needsTurn?b2MissionTurnPoint(unit,aim,route.pass,b2MissionTurnRadius(aim)):route.entry
   return{...route,startsPass,needsForwardRunway,stage,target}
 }
 function b2ReleaseWaypoint(aim:Point,pass:Pick<ReturnType<typeof b2BestPass>,'dx'|'dy'>){
@@ -3171,8 +3173,8 @@ export class RTSGame {
       // 255 而被自己的核爆炸死；有機場、落點在整補點 300 外時飛行
       // 路徑距爆心最近僅 11（B-2 id 奇偶翻轉的掃描），引爆時存活全
       // 靠相位運氣。圓心沿「落點→圓心」方向外移，使圓心距落點 ≥ 軌
-      // 道半徑＋致死半徑＋120（=610），為固定翼轉彎掃掠保留緩衝；
-      // 整圈理想軌道距爆心至少 380；B-2 飛
+      // 道半徑＋致死半徑＋200（=690），為固定翼轉彎掃掠保留緩衝；
+      // 整圈理想軌道距爆心至少 460；B-2 飛
       // 向偏移圓心即是遠離落點，倒數結束時必在安全圈上。只在倒數期
       // 間（nuclearAim 存在）生效；逐 tick 由現有位置確定性算出，不
       // 新增狀態欄位，快照／重播不用改。偏移圓心箝制在地圖內，避免
@@ -3184,7 +3186,7 @@ export class RTSGame {
         const aim=u.nuclearAim
         if(!aim)return centre
         const orbitRadius=this.airOrbitRadius(u,126)
-        const need=orbitRadius+NUCLEAR_LETHAL_RADIUS+120
+        const need=orbitRadius+NUCLEAR_LETHAL_RADIUS+200
         const d=D(centre,aim)
         if(d>=need)return centre
         const dx=d<1?1:(centre.x-aim.x)/d,dy=d<1?0:(centre.y-aim.y)/d,shift=need-d
@@ -3345,7 +3347,7 @@ export class RTSGame {
           if(crossTrack>NUCLEAR_RELEASE_CORRIDOR_RADIUS&&(along>releaseDistance+NUCLEAR_RELEASE_CORRIDOR_RADIUS||passedAimOffCorridor)){
             const route=b2IngressRoute(aim,b2ApproachHeading(u,aim))
             const needsForwardRunway=b2NeedsForwardRunway(u,aim)
-            u.nuclearPassStage=needsForwardRunway?'runway':'turn';u.nuclearPassHeading=route.pass.angle;u.target=b2MissionTurnPoint(u,aim,route.pass,b2MissionTurnRadius(aim))
+            u.nuclearPassStage=needsForwardRunway?'runway':'turn';u.nuclearPassHeading=route.pass.angle;u.target=needsForwardRunway?b2MissionRunwayPoint(u):b2MissionTurnPoint(u,aim,route.pass,b2MissionTurnRadius(aim))
             this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id)
           }
         }
@@ -3396,7 +3398,7 @@ export class RTSGame {
           const passedEntryOffCorridor=along>-passLength+NUCLEAR_RELEASE_CORRIDOR_RADIUS&&crossTrack>NUCLEAR_RELEASE_CORRIDOR_RADIUS
           if(passedEntryOffCorridor){
             const route=b2IngressRoute(aim,b2ApproachHeading(u,aim)),needsForwardRunway=b2NeedsForwardRunway(u,aim)
-            u.nuclearPassStage=needsForwardRunway?'runway':'turn';u.nuclearPassHeading=route.pass.angle;u.target=b2MissionTurnPoint(u,aim,route.pass,b2MissionTurnRadius(aim))
+            u.nuclearPassStage=needsForwardRunway?'runway':'turn';u.nuclearPassHeading=route.pass.angle;u.target=needsForwardRunway?b2MissionRunwayPoint(u):b2MissionTurnPoint(u,aim,route.pass,b2MissionTurnRadius(aim))
             this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id)
             continue
           }
@@ -3407,7 +3409,7 @@ export class RTSGame {
           const alignmentCaptureRadius=Math.max(turnRadius,physicalTurnRadius)*1.5
           if(D(u,entry)<=alignmentCaptureRadius&&headingDelta>1.2){
             const needsForwardRunway=b2NeedsForwardRunway(u,aim)
-            u.nuclearPassStage=needsForwardRunway?'runway':'turn';u.target=b2MissionTurnPoint(u,aim,{dx:passDx,dy:passDy},turnRadius)
+            u.nuclearPassStage=needsForwardRunway?'runway':'turn';u.target=needsForwardRunway?b2MissionRunwayPoint(u):b2MissionTurnPoint(u,aim,{dx:passDx,dy:passDy},turnRadius)
             this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id)
             continue
           }
