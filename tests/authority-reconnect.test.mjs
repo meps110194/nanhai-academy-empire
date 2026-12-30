@@ -115,11 +115,12 @@ test('authority 23 項：快照帶 roundId、token 重連回原席、重複加�
   await packet(host, p => p.type === 'room-status' && p.connected === 1)
   const rejoined = await connect(url); sockets.push(rejoined)
   const reclaimed = packet(rejoined, p => p.type === 'joined')
+  const restored = packet(rejoined, p => p.type === 'start')
   rejoined.send(JSON.stringify({ type: 'join', code: room.code, faction: 'guoyu', clientId: guestId, reconnectToken: guestToken }))
   assert.equal((await reclaimed).team, 1, '憑 token 重連必須回到原席位')
-  const restored = await packet(rejoined, p => p.type === 'start')
-  assert.equal(restored.roundId, 1)
-  assert.ok(restored.state.state.tick >= trainedTick, '重連快照不可倒退回斷線前的舊戰局')
+  const restoredCheckpoint = await restored
+  assert.equal(restoredCheckpoint.roundId, 1)
+  assert.ok(restoredCheckpoint.state.state.tick >= trainedTick, '重連快照不可倒退回斷線前的舊戰局')
 
   // 不存在的房間：明確分類為 room-ended，客戶端不可再重試同一房間。
   const ghost = await connect(url); sockets.push(ghost)

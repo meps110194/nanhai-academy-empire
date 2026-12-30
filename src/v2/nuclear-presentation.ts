@@ -16,10 +16,10 @@ export function nuclearShockOffset(age:number|readonly number[]|undefined,reduce
   let x=0,y=0
   for(const pulseAge of ages){
     if(pulseAge<0||pulseAge>NUCLEAR_QUAKE_DURATION_SECONDS)continue
-    const progress=pulseAge/NUCLEAR_QUAKE_DURATION_SECONDS,primary=Math.exp(-pulseAge*.92),aftershock=.58*Math.exp(-Math.pow((pulseAge-2.7)/.94,2)),rumble=.13*Math.exp(-pulseAge/5.2)
-    const strength=14*(primary+aftershock+rumble)*Math.pow(1-progress,.42)
-    x+=Math.sin(pulseAge*43+1.1)*strength
-    y+=Math.sin(pulseAge*55+2.3)*strength*.66
+    const progress=pulseAge/NUCLEAR_QUAKE_DURATION_SECONDS,primary=Math.exp(-pulseAge*.92),aftershock=.58*Math.exp(-Math.pow((pulseAge-2.7)/.94,2)),rumble=.56*Math.exp(-pulseAge/8)
+    const strength=10*(primary+aftershock+rumble)*Math.pow(1-progress,.42)
+    x+=Math.sin(pulseAge*15+1.1)*strength
+    y+=Math.sin(pulseAge*19+2.3)*strength*.66
   }
   const length=Math.hypot(x,y),scale=length>16?16/length:1
   return{x:x*scale,y:y*scale}

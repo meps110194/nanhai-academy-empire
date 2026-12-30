@@ -74,6 +74,10 @@ test('偵察機在射程內攻擊時每個有效 tick 都持續飛行', () => {
   const game = makeGame()
   game.spawnBuilding(0, 'airfield', 600, 600, true)
   const target = game.spawnUnit(1, 'infantry', 1000, 1000)
+  // Keep the target alive for the full 10-second observation window. Without
+  // this, the scout kills the infantry after 72 ticks and the loop exits
+  // before it can establish whether the plane keeps flying while in range.
+  target.hp = target.maxHp = 10000
   const plane = game.spawnUnit(0, 'aircraft', 1000, 900)
   game.command(target.x, target.y, 0, [plane.id])
   let stoppedTicks = 0, observedTicks = 0, previous = { x: plane.x, y: plane.y }

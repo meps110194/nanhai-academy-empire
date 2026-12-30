@@ -86,7 +86,6 @@ export interface ResearchBlockerInput {
   researchQueue: QueuedWork | null
   facilityName: string
   facility: 'ready' | 'building' | 'missing'
-  facilityProgressPercent?: number
   resources: RequirementResource[]
   gameEnded: boolean
 }
@@ -95,7 +94,7 @@ export interface ResearchBlockerInput {
  * 研究卡片的阻擋原因摘要：全部未符合的條件以「 · 」串起，
  * 而非 sim.ts researchFailureReason 只回第一項阻擋。
  * 資源逐項列「還差多少（目前／需求）」，設施區分「尚未建造」與
- * 「施工中 N%」，時代列出目前時代。全部符合時回傳空字串。
+ * 「施工中」，時代列出目前時代。全部符合時回傳空字串。
  * 升級本身的判定仍在 sim.ts；本函數只做顯示。
  */
 export function researchBlockerSummary(input: ResearchBlockerInput): string {
@@ -104,7 +103,7 @@ export function researchBlockerSummary(input: ResearchBlockerInput): string {
   if (!input.eraMet) parts.push(`需要${input.requiredEraName}（目前${input.currentEraName}）`)
   if (input.researchQueue) parts.push(`請等待「${input.researchQueue.name}」研究完成（約剩 ${Math.ceil(input.researchQueue.remainingSeconds)} 秒）`)
   if (input.facility === 'missing') parts.push(`需要先建造${input.facilityName}`)
-  else if (input.facility === 'building') parts.push(`${input.facilityName}施工中 ${Math.floor(input.facilityProgressPercent ?? 0)}%`)
+  else if (input.facility === 'building') parts.push(`${input.facilityName}施工中`)
   for (const resource of input.resources) {
     const shortfall = Math.max(0, Math.ceil(resource.required - resource.current))
     if (shortfall > 0) parts.push(`${resource.name}還差 ${shortfall}（目前 ${Math.floor(resource.current)}／需 ${resource.required}）`)

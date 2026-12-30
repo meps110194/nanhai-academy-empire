@@ -100,13 +100,14 @@ test('研究多重阻擋：時代、設施、每項資源缺額全部列出，�
   assert.match(summary, /能源還差 520（目前 0／需 520）/)
 })
 
-test('研究設施施工中：列出施工進度，而非只說需要建造', () => {
+test('研究設施施工中：保留狀態提示，不顯示施工百分比', () => {
   const summary = researchBlockerSummary({
     requiredEraName: ERAS[2], currentEraName: ERAS[2], eraMet: true, researchQueue: null,
-    facilityName: '港口', facility: 'building', facilityProgressPercent: 45,
+    facilityName: '港口', facility: 'building',
     resources: [{ name: '木材', current: 480, required: 100 }], gameEnded: false,
   })
-  assert.match(summary, /港口施工中 45%/)
+  assert.match(summary, /港口施工中/)
+  assert.doesNotMatch(summary, /%/)
   assert.ok(!summary.includes('還差'), '資源足額時不應列缺額')
 })
 

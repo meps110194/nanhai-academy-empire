@@ -71,7 +71,7 @@ function closeRoom(ws) {
       const handoffEvidence = { positionTick: position.tick, readyTick: successorReady.tick, positionHash: position.hash, readyHash: successorReady.hash, positionAgeMs: Math.max(0, now - position.receivedAt), readyAgeMs: Math.max(0, now - successorReady.receivedAt), readyAfterPositionMs: successorReady.receivedAt - position.receivedAt }
       const handoff = { type: 'host-promoted', peerId: successorId, team: Number(successorId.slice(1)), leaderEpoch: room.handoffEpoch, roundId: successorReady.roundId, tick: successorReady.tick, guests, handoffEvidence }
       send(successor, handoff)
-      for (const [peerId, guest] of room.guests) send(guest, { type: 'host-changed', leaderEpoch: room.handoffEpoch, peerId })
+      for (const guest of room.guests.values()) send(guest, { type: 'host-changed', leaderEpoch: room.handoffEpoch, peerId: successorId })
       room.handoffReady.clear()
       clients.delete(ws)
       return
@@ -288,8 +288,10 @@ wss.on('connection', ws => {
         const peerId = typeof msg.peerId === 'string' ? msg.peerId : ''
         const guest = room?.guests.get(peerId)
         if (room && guest) {
+          const guestState = clients.get(guest)
           send(guest, { type: 'error', message: typeof msg.data?.message === 'string' ? msg.data.message : '戰局已開始，無法加入此房間。' })
           room.guests.delete(peerId)
+          if (!room.started && guestState?.seatToken && room.seats.get(guestState.seatToken) === peerId) room.seats.delete(guestState.seatToken)
           clients.delete(guest)
           send(ws, { type: 'peer-left', peerId, rejected: true })
           guest.close(4001, '房間已開戰')

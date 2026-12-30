@@ -1369,7 +1369,8 @@ export class Renderer {
       }else{c.save();c.shadowColor=p.color;c.shadowBlur=8;c.strokeStyle=p.color;c.globalAlpha=.65;c.lineWidth=2;c.beginPath();c.moveTo(p.x-Math.cos(angle)*12,p.y-Math.sin(angle)*12);c.lineTo(p.x,p.y);c.stroke();c.globalAlpha=1;c.fillStyle=p.color;c.beginPath();c.arc(p.x,p.y,2.8,0,Math.PI*2);c.fill();c.restore()}
     }
     for(const e of game.effects){
-      if(nuclearOverlay&&!shouldOverlayNuclearEffectThroughFog(e,team,e.nuclearTeam!==undefined&&game.isAlly(team,e.nuclearTeam)))continue
+      const overlaysFog=shouldOverlayNuclearEffectThroughFog(e,team,e.nuclearTeam!==undefined&&game.isAlly(team,e.nuclearTeam))
+      if(nuclearOverlay?!overlaysFog:overlaysFog)continue
       const nuclearBlast=e.type==='blast'&&e.size>=450,key=`${Math.round(e.x)}:${Math.round(e.y)}`
       if(nuclearBlast&&!this.nuclearBlastStarts.has(key)){this.nuclearBlastStarts.set(key,time-(e.maxTime-e.time));this.nuclearBlastRemaining.set(key,e.time);this.nuclearBlastAtlasMode.set(key,this.nuclearBlastAtlas.complete&&this.nuclearBlastAtlas.naturalWidth>=2&&this.nuclearBlastAtlas.naturalHeight>=2)}
       const extent=e.type==='blast'?e.size*3.25:e.type==='dust'?e.size*1.6:e.size*1.5+48
