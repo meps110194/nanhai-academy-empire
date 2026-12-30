@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { RTSGame } from '../src/v2/sim.ts'
+import { NUCLEAR_COUNTDOWN_SECONDS, RTSGame } from '../src/v2/sim.ts'
 
 // B-2 核倒數返航門檻（盤點 A-5，v1.775）：已進入核打擊倒數的 B-2 暫緩
 // 續航強制返航，倒數及核爆落點照常完成，爆炸後再設定 airReturning 並
 // 接上機場整補／無機場盤旋流程；倒數前的續航返航門檻仍照常生效。
 // 倒數本身的守衛（返航門檻分支要求 nuclearCountdown===undefined）已在
-// HEAD，倒數 10 秒準時完成；本輪修的是爆炸後返航鏈在焦土邊緣的死鎖——
+// HEAD，倒數以共用常數準時完成；本輪修的是爆炸後返航鏈在焦土邊緣的死鎖——
 // move() 的轉向進度只存在區域變數，船頭只在實際位移時更新，前進一步
 // 進焦土被擋下時零位移、航向永遠不動（實測停在爆心 152 處 70 秒不動，
 // 整補／補彈全斷）。修法：空中單位下一步被焦土擋住而零位移時，以本
@@ -52,7 +52,7 @@ test('倒數跨返航門檻：倒數準時完成、爆炸前不返航、爆炸�
   }
   assert.ok(cdStart >= 0, 'B-2 應啟動核倒數')
   assert.ok(boomAt >= 0, '倒數應完成並引爆')
-  assert.ok(boomAt - cdStart >= 9.5 && boomAt - cdStart <= 10.5, `倒數應耗時 10 秒，實際 ${(boomAt - cdStart).toFixed(1)} 秒`)
+  assert.ok(boomAt - cdStart >= NUCLEAR_COUNTDOWN_SECONDS - 0.5 && boomAt - cdStart <= NUCLEAR_COUNTDOWN_SECONDS + 0.5, `倒數應耗時 ${NUCLEAR_COUNTDOWN_SECONDS} 秒，實際 ${(boomAt - cdStart).toFixed(1)} 秒`)
   assert.ok(cdStartFlight > 0 && cdStartFlight < 25, `倒數開始時續航應在返航預留附近，實際 ${cdStartFlight?.toFixed(1)}`)
   assert.equal(returnedBeforeBoom, false, '倒數期間續航越過返航門檻時不應提前返航')
   assert.ok(waitUntil(game, () => u.airServiceRemaining !== undefined || u.nuclearReloadRemaining !== undefined, 60) >= 0, '爆炸後應返航並進入整補／補彈流程')
@@ -94,7 +94,7 @@ test('停戰凍結倒數：停戰中倒數凍結、不返航，停戰結束後�
   assert.equal(frozenOk, true, '停戰期間核倒數應凍結')
   assert.equal(returnedBeforeBoom, false, '停戰凍結倒數期間續航耗盡也不應提前返航')
   assert.ok(boomAt >= 0, '停戰結束後倒數應恢復並引爆')
-  assert.ok(boomAt - cdStart >= 39 && boomAt - cdStart <= 41, `爆炸應在倒數開始後約 40 秒（含 30 秒停戰），實際 ${(boomAt - cdStart).toFixed(1)} 秒`)
+  assert.ok(boomAt - cdStart >= NUCLEAR_COUNTDOWN_SECONDS + 29 && boomAt - cdStart <= NUCLEAR_COUNTDOWN_SECONDS + 31, `爆炸應在倒數開始後約 ${NUCLEAR_COUNTDOWN_SECONDS + 30} 秒（含 30 秒停戰），實際 ${(boomAt - cdStart).toFixed(1)} 秒`)
   assert.ok(waitUntil(game, () => u.airServiceRemaining !== undefined || u.nuclearReloadRemaining !== undefined, 60) >= 0, '爆炸後應返航並進入整補／補彈流程')
 })
 

@@ -569,8 +569,13 @@ function b2NeedsForwardRunway(unit:UnitState,aim:Point){
   return x>=20&&x<=WORLD.width-20&&y>=20&&y<=WORLD.height-20
 }
 function b2MissionTurnRadius(aim:Point){
-  const nearFlightEdge=Math.min(aim.x,aim.y,WORLD.width-aim.x,WORLD.height-aim.y)<400
-  return Math.min(UNIT_TURN_RADIUS.b2??200,nearFlightEdge?88:24)
+  // Mission geometry must use the same radius as the fixed-wing steering
+  // controller. Smaller tactical radii placed the turn waypoint inside the
+  // aircraft's physical arc, so the B-2 kept circling the waypoint and never
+  // reached its release corridor (especially on short, already-aligned runs).
+  // Edge targets are handled by selecting a pass with enough map clearance,
+  // not by asking the aircraft to make an impossible tighter turn.
+  return UNIT_TURN_RADIUS.b2??200
 }
 function b2MissionTurnPoint(unit:UnitState,aim:Point,pass:Pick<ReturnType<typeof b2BestPass>,'dx'|'dy'>,turnRadius=Math.max(1,UNIT_TURN_RADIUS.b2??200)){
   const heading=unit.heading??Math.atan2(pass.dy,pass.dx)
@@ -3025,18 +3030,18 @@ export class RTSGame {
             if(alternative&&D(alternative,boardingRetry!.goal)>48){shore=alternative;break}
           }
         }
-        if(pickupRegion>=0&&(!shore||D(shore,shoreToward)>210)){
+        if(pickupRegion>=0&&(!shore||D(shore,shoreToward)>230)){
           // The nearest safe shore returned by the geometric helper can be
           // around a headland and farther than the transport's 230-unit
           // boarding radius. A passenger then reaches its target but can
           // never embark. Search deterministic spokes and progressively
-          // closer land clearances, preferring points the ship can board from.
+          // closer land clearances, accepting the full actual boarding radius.
           const island=MAPS[this.mapId].islands[pickupRegion],boardingShores:Point[]=[]
           for(let spoke=0;spoke<16;spoke++){
             const angle=spoke*Math.PI/8,toward={x:island.x+Math.cos(angle)*island.rx*2,y:island.y+Math.sin(angle)*island.ry*2}
             for(const clearance of [55,28,10]){
               const candidate=coastalPointForIsland(this.mapId,pickupRegion,toward,'land',clearance)
-              if(candidate&&D(candidate,shoreToward)<=210&&!boardingShores.some(point=>D(point,candidate)<8))boardingShores.push(candidate)
+              if(candidate&&D(candidate,shoreToward)<=230&&!boardingShores.some(point=>D(point,candidate)<8))boardingShores.push(candidate)
             }
           }
           boardingShores.sort((a,b)=>D(a,shoreToward)-D(b,shoreToward)||D(a,u)-D(b,u)||a.x-b.x||a.y-b.y)
@@ -3045,11 +3050,20 @@ export class RTSGame {
         // If the island has no valid land approach inside boarding range,
         // never leave the passenger stopped at the first geometric shore.
         // The ferry planner can release and reassign this reservation.
-        if(pickupRegion>=0&&shore&&D(shore,shoreToward)>210)shore=null
+        if(pickupRegion>=0&&shore&&D(shore,shoreToward)>230)shore=null
         // A global fallback may select a neighboring island and preserve a
         // boarding reservation whose worker can never reach this ship. Release
         // that assignment so the next AI turn can choose a valid pickup trip.
-        if(!shore){u.boardTargetId=null;u.target=null;u.targetId=null;this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id);continue}
+        if(!shore){
+          // A route-less AI worker ferry is between planner ticks. Preserve
+          // its reservation until aiExpandIsland assigns the hull a pickup
+          // route; the passenger cannot choose a meaningful shore from the
+          // ferry's current offshore position. Clear any old shore navigation
+          // so the worker waits for that handoff instead of walking to a stale
+          // point beyond the hull's boarding range.
+          if(aiWorkerFerryHandoff){u.target=null;this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id);continue}
+          u.boardTargetId=null;u.target=null;u.targetId=null;this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id);continue
+        }
         // Keep the selected shore explicit even when `move()` can use a clear
         // direct segment and therefore has no A* route object. This also keeps
         // the passenger on the ship's destination-side shore while the hull
@@ -3157,7 +3171,8 @@ export class RTSGame {
       // 255 而被自己的核爆炸死；有機場、落點在整補點 300 外時飛行
       // 路徑距爆心最近僅 11（B-2 id 奇偶翻轉的掃描），引爆時存活全
       // 靠相位運氣。圓心沿「落點→圓心」方向外移，使圓心距落點 ≥ 軌
-      // 道半徑＋致死半徑＋40（=530），整圈軌道距落點 ≥300；B-2 飛
+      // 道半徑＋致死半徑＋96（=586），為固定翼轉彎掃掠保留緩衝；
+      // 整圈理想軌道距爆心至少 356；B-2 飛
       // 向偏移圓心即是遠離落點，倒數結束時必在安全圈上。只在倒數期
       // 間（nuclearAim 存在）生效；逐 tick 由現有位置確定性算出，不
       // 新增狀態欄位，快照／重播不用改。偏移圓心箝制在地圖內，避免
@@ -3169,7 +3184,7 @@ export class RTSGame {
         const aim=u.nuclearAim
         if(!aim)return centre
         const orbitRadius=this.airOrbitRadius(u,126)
-        const need=orbitRadius+NUCLEAR_LETHAL_RADIUS+40
+        const need=orbitRadius+NUCLEAR_LETHAL_RADIUS+96
         const d=D(centre,aim)
         if(d>=need)return centre
         const dx=d<1?1:(centre.x-aim.x)/d,dy=d<1?0:(centre.y-aim.y)/d,shift=need-d
@@ -4163,7 +4178,11 @@ export class RTSGame {
       }
       return (Object.keys(spend) as Resource[]).every(resource=>spend[resource]===0||this.wallets[team][resource]-spend[resource]>=reserve[resource])
     }
-    const canSpendReservedNuclearGoal=(spend:Wallet)=>canSpendWithoutBlockingEra(spend,false,false,true,false,false,false,true)
+    // Once nuclear weapons and a warhead exist, queue one B-2 before holding
+    // its population slot for a future giant mech. The hard cap and real
+    // wallet still apply; this only makes the already-earned nuclear strike
+    // capability outrank a not-yet-built offensive unit reservation.
+    const canSpendReservedNuclearGoal=(spend:Wallet)=>canSpendWithoutBlockingEra(spend,false,true,true,false,false,false,true)
     if(this.nuclearEraEnabled&&this.era[team]>=4&&this.hasTech(team,'strategic-nuclear-weapons')){
       const airfield=this.buildings.filter(building=>building.team===team&&building.type==='airfield'&&building.hp>0&&building.progress>=1).sort((a,b)=>a.queue.length-b.queue.length||a.id-b.id)[0]
       const b2Count=this.units.filter(unit=>unit.team===team&&unit.type==='b2').length+this.buildings.filter(building=>building.team===team).reduce((count,building)=>count+building.queue.filter(item=>item.type==='b2').length,0)
@@ -5107,6 +5126,8 @@ export class RTSGame {
       }
       return null
     }
+    const needsCenterTransit=(target:Point)=>D(ship,target)>1400
+    const centerTransitPoint={x:WORLD.width/2,y:WORLD.height/2}
     if(cargo.length){
       const reservedWorkers=this.units.filter(unit=>unit.team===team&&unit.type==='worker'&&unit.boardTargetId===ship.id&&unit.embarkedOn===null)
       if(reservedWorkers.length){
@@ -5160,7 +5181,7 @@ export class RTSGame {
         const destinationRegion=ship.aiTransportDestinationRegion,island=MAPS.isles.islands[destinationRegion],landing=landingForShip(destinationRegion)
         if(!island||!landing){delete ship.aiTransportDestinationRegion;return}
         let approach=seaApproachForShip(destinationRegion,landing)
-        const centerTransitPoint={x:WORLD.width/2,y:WORLD.height/2},onCenterTransit=Boolean(ship.target&&D(ship.target,centerTransitPoint)<1)
+        const onCenterTransit=Boolean(ship.target&&D(ship.target,centerTransitPoint)<1)
         // Long island crossings can use the map center as a safe-water
         // waypoint. Once that leg is complete, release it and start the
         // actual island approach; otherwise the persistent target causes the
@@ -5214,7 +5235,7 @@ export class RTSGame {
         if(!landing)return
         ship.aiTransportDestinationRegion=homeRegion
         const homeSea=seaApproachForShip(homeRegion,landing)
-        if(D(ship,landing)>220){if(!homeSea)return;ship.target=homeSea}
+        if(D(ship,landing)>220){if(!homeSea)return;ship.target=needsCenterTransit(homeSea)?centerTransitPoint:homeSea}
         else this.unloadTransport(ship.id,landing.x,landing.y,team,homeRegion)
       }
       if(!destination){returnCargoToHome();return}
@@ -5232,7 +5253,7 @@ export class RTSGame {
             const sourceIsland=MAPS.isles.islands[nearby.region],targetIsland=MAPS.isles.islands[targetRegion]
             if(!target)return
             ship.aiTransportDestinationRegion=targetRegion
-            ship.target=sourceIsland&&targetIsland&&Math.abs(sourceIsland.y-targetIsland.y)>500&&!hasSafeSeaCorridor(this.mapId,ship,target,navalApproachMargin('transport'))?{x:WORLD.width/2,y:WORLD.height/2}:target
+            ship.target=needsCenterTransit(target)||Boolean(sourceIsland&&targetIsland&&Math.abs(sourceIsland.y-targetIsland.y)>500&&!hasSafeSeaCorridor(this.mapId,ship,target,navalApproachMargin('transport')))?centerTransitPoint:target
           }
           if(cargo.length>=tripSize&&pendingBoarders===0&&passengers.length===0&&!ship.target)returnCargoToHome()
           return
@@ -5240,7 +5261,7 @@ export class RTSGame {
       }
       const targetRegion=landRegionAt(this.mapId,destination.x,destination.y),landing=landingForShip(targetRegion)
       if(!landing)return
-      if(D(ship,landing)>220){const approach=seaApproachForShip(targetRegion,landing);if(!approach)return;ship.aiTransportDestinationRegion=targetRegion;ship.target=approach;return}
+      if(D(ship,landing)>220){const approach=seaApproachForShip(targetRegion,landing);if(!approach)return;ship.aiTransportDestinationRegion=targetRegion;ship.target=needsCenterTransit(approach)?centerTransitPoint:approach;return}
       if(this.unloadTransport(ship.id,landing.x,landing.y,team,targetRegion)){
         const destinationRegion=landRegionAt(this.mapId,landing.x,landing.y)
         if(destinationRegion>=0&&!this.buildings.some(b=>b.team===team&&b.type==='outpost'&&b.hp>0&&b.progress>=1&&landRegionAt(this.mapId,b.x,b.y)===destinationRegion)){

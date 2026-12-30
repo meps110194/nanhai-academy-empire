@@ -4170,7 +4170,7 @@ test('群島陸軍登船岸點必須落在運輸船登船半徑內',()=>{
 
   assert.ok(passenger.target,'the passenger should receive a reachable shoreline target')
   assert.equal(landRegionAt('isles',passenger.target.x,passenger.target.y),region,'the alternate boarding shore must remain on the pickup island')
-  assert.ok(Math.hypot(passenger.target.x-ship.x,passenger.target.y-ship.y)<=210,'the passenger must not stop at a shore outside boarding range')
+  assert.ok(Math.hypot(passenger.target.x-ship.x,passenger.target.y-ship.y)<=230,'the passenger must not stop at a shore outside boarding range')
   assert.equal(passenger.boardTargetId,ship.id,'the reachable shore must preserve the boarding reservation')
 })
 

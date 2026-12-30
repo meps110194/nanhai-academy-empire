@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { RTSGame } from '../src/v2/sim.ts'
+import { NUCLEAR_COUNTDOWN_SECONDS, RTSGame } from '../src/v2/sim.ts'
 
-// B-2 核倒數期間保持撤離飛行（盤點 A-6，v1.772）：B-2 到達核打擊位置後
-// 進入 10 秒倒數，倒數期間應持續撤離飛行、遠離爆心，而非停在半空。
+// B-2 核倒數期間保持撤離飛行（盤點 A-6，v1.772）：B-2 飛越爆心後
+// 進入 NUCLEAR_COUNTDOWN_SECONDS 倒數，期間持續撤離飛行、遠離爆心。
 // 本輪修的三個未收斂案例（皆為實測定位）：
 // （一）撤離軌道圓心未防爆偏移：軌道以整補點（或待命中心）為圓心、
 // 半徑 230，落點離圓心不到 490 時軌道切進致死半徑 260——無機場、
@@ -85,7 +85,7 @@ test('基準倒數撤離：倒數期間持續飛行、引爆時距爆心 300 以
   const m = runToBoom(game, u, target)
   assert.ok(m.cdStart >= 0, 'B-2 應啟動核倒數')
   assert.ok(m.boomAt >= 0, '倒數應完成並引爆')
-  assert.ok(m.boomAt - m.cdStart >= 9.5 && m.boomAt - m.cdStart <= 10.5, `倒數應耗時 10 秒，實際 ${(m.boomAt - m.cdStart).toFixed(1)} 秒`)
+  assert.ok(m.boomAt - m.cdStart >= NUCLEAR_COUNTDOWN_SECONDS - 0.5 && m.boomAt - m.cdStart <= NUCLEAR_COUNTDOWN_SECONDS + 0.5, `倒數應耗時 ${NUCLEAR_COUNTDOWN_SECONDS} 秒，實際 ${(m.boomAt - m.cdStart).toFixed(1)} 秒`)
   assert.ok(m.totalDisp > 1400, `倒數期間應持續飛行（總位移約 1540），實際 ${m.totalDisp.toFixed(0)}`)
   assert.ok(m.zeroTicks <= 3, `倒數期間不應長時間停駐（零位移 tick 應只有倒數開始與引爆當 tick），實際 ${m.zeroTicks}`)
   assert.ok((m.dAimAtBoom ?? 0) >= 300, `引爆時應在設計安全線 300 外，實際 ${m.dAimAtBoom?.toFixed(0)}`)

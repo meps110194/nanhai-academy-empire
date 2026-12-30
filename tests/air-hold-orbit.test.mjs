@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { RTSGame } from '../src/v2/sim.ts'
+import { NUCLEAR_COUNTDOWN_SECONDS, RTSGame } from '../src/v2/sim.ts'
 
 // 固定翼待命盤旋（盤點 A-4，v1.757）：偵察機／截擊機／B-2 的待命盤旋。
 // v1.785 只修了一般轟炸機（盤旋半徑下限、相對相位前置角、射程內按冷卻
@@ -149,9 +149,9 @@ test('B-2 核倒數期間保持單倍速撤離飛行，不穿過整補點、不�
     if (tick % 400 === 0) drain(game)
   }
   assert.ok(detonated, 'B-2 應引爆核彈')
-  // B-2 速度上限 154，10 秒倒數最多移動約 1540；修復前同一 tick 移動
-  // 兩次（撤離盤旋＋直飛整補點），量測移動 3056，屬兩倍速。
+  // B-2 速度上限 154；十五秒倒數最多移動約 2310。修復前同一 tick
+  // 移動兩次（撤離盤旋＋直飛整補點），量測約為單倍速上限的兩倍。
   assert.ok(moved > 1200, `倒數期間 B-2 應持續撤離飛行，實際移動 ${moved.toFixed(0)}`)
-  assert.ok(moved < 2000, `倒數期間 B-2 不應兩倍速移動，實際移動 ${moved.toFixed(0)}`)
+  assert.ok(moved < 154 * NUCLEAR_COUNTDOWN_SECONDS * 1.15, `倒數期間 B-2 不應兩倍速移動，實際移動 ${moved.toFixed(0)}`)
   assert.ok(u.hp > 0, '引爆後 B-2 應存活並返航，而非被自己的核爆波及')
 })
