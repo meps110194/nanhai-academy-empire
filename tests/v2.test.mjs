@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { RTSGame, ERAS, ERA_COST, ERA_TIME, UNIT, UNIT_NAMES, BUILDING, COUNTERS, FACTIONS, coastlineAt, coastDistance, coastalPoint, coastalPointForIsland, isLandAt, landRegionAt, loadReplay, TRANSPORT_CAPACITY, GIANT_MECH_WADING_DEPTH, diffCheckpoint, applyCheckpointDelta, checkpointTransfer, SNAPSHOT_FIELD_REGISTRY, WORLD, MAPS, NUCLEAR_BLAST_DURATION_SECONDS, NUCLEAR_SHOCK_RADIUS, NUCLEAR_SHOCK_DURATION, NUCLEAR_SHOCK_EFFICIENCY, NUCLEAR_FALLOUT_RADIUS, minimumBuildingSpacing, unitVisionRadius, buildingVisionRadius, segmentCrossesPoint } from '../src/v2/sim.ts'
+import { RTSGame, ERAS, ERA_COST, ERA_TIME, UNIT, UNIT_NAMES, BUILDING, COUNTERS, FACTIONS, coastlineAt, coastDistance, coastalPoint, coastalPointForIsland, isLandAt, landRegionAt, loadReplay, TRANSPORT_CAPACITY, GIANT_MECH_WADING_DEPTH, diffCheckpoint, applyCheckpointDelta, checkpointTransfer, SNAPSHOT_FIELD_REGISTRY, WORLD, MAPS, NUCLEAR_BLAST_DURATION_SECONDS, NUCLEAR_COUNTDOWN_SECONDS, NUCLEAR_SHOCK_RADIUS, NUCLEAR_SHOCK_DURATION, NUCLEAR_SHOCK_EFFICIENCY, NUCLEAR_FALLOUT_RADIUS, minimumBuildingSpacing, unitVisionRadius, buildingVisionRadius, segmentCrossesPoint } from '../src/v2/sim.ts'
 import { minimapRectForViewport } from '../src/v2/layout.ts'
 import { navalApproachMargin } from '../src/v2/movement.ts'
 import { AI_NUCLEAR_B2_FLEET_TARGET } from '../src/v2/ai.ts'
@@ -99,7 +99,7 @@ test('權威 checkpoint 差量可還原逐單位變動並拒絕錯誤基準', ()
   const second = game.checkpointFor(0)
   const delta = diffCheckpoint(first, second)
   assert.ok(delta)
-  assert.equal(delta.version,14,'checkpoint deltas must use the current v14 protocol')
+  assert.equal(delta.version,15,'checkpoint deltas must use the current v15 protocol')
   assert.ok(delta.entities.units.upsert.some(change => change.id === unit.id && !change.full))
   assert.deepEqual(applyCheckpointDelta(first, delta), second)
   assert.equal(applyCheckpointDelta(second, delta), null, '差量必須套用於正確基準 checkpoint')
@@ -1167,12 +1167,17 @@ test('玩家 B-2 必須明確起飛與指定地點，不會自動搜尋敵人投
   for(let tick=0;tick<90&&bomber.nuclearCountdown===undefined;tick++)game.update(.1)
   assert.ok(bomber.x>=aim.x,`B-2 必須先跨過指定爆心投放線才會進入核警報倒數（position=${Math.round(bomber.x)},${Math.round(bomber.y)},heading=${Number((bomber.heading??0).toFixed(3))},stage=${bomber.nuclearPassStage??null},target=${JSON.stringify(bomber.target)},flight=${Number((bomber.airFlightRemaining??0).toFixed(1))},aim=${JSON.stringify(bomber.nuclearAim)},countdown=${bomber.nuclearCountdown??null})`)
   assert.deepEqual(bomber.nuclearAim,aim,'核打擊倒數的爆心必須使用玩家指定座標')
-  assert.equal(bomber.nuclearCountdown,10,'只有 B-2 飛越指定爆心投放走廊後才開始完整警報倒數')
+  assert.equal(bomber.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,'只有 B-2 飛越指定爆心投放走廊後才開始完整警報倒數')
+  assert.ok(game.events.some(event=>event.type==='nuclear-global-alert'&&event.countdownSeconds===NUCLEAR_COUNTDOWN_SECONDS),'the synchronized all-player warning must carry the full fifteen-second interception window')
+  assert.ok(game.events.some(event=>event.type==='nuclear-warning'&&event.message?.includes(`${NUCLEAR_COUNTDOWN_SECONDS} 秒後爆炸`)),'the target-side warning copy must match the authoritative countdown value')
+  const warningRestore=new RTSGame('jianguo')
+  assert.equal(warningRestore.restoreCheckpoint(game.checkpoint()),true,'a checkpoint captured during the fifteen-second nuclear warning must restore')
+  assert.equal(warningRestore.units.find(unit=>unit.id===bomber.id)?.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,'restored warning checkpoint must retain the full remaining countdown')
   assert.ok(game.units.includes(enemy),'附近敵軍存在時不應取代玩家指定的爆心')
   const positionAtWarning={x:bomber.x,y:bomber.y}
   for(let tick=0;tick<5;tick++)game.update(.1)
   assert.ok(Math.hypot(bomber.x-positionAtWarning.x,bomber.y-positionAtWarning.y)>0,'B-2 must keep flying during its nuclear warning instead of hovering over the target')
-  assert.ok(Math.abs(bomber.nuclearCountdown-9.5)<1e-9,'the B-2 should maintain flight while its warning countdown advances')
+  assert.ok(Math.abs(bomber.nuclearCountdown-(NUCLEAR_COUNTDOWN_SECONDS-.5))<1e-9,'the B-2 should maintain flight while its warning countdown advances')
 })
 
 test('同座標再次核爆會重開演出時間軸，暫停中的特效不會被反覆重置',()=>{
@@ -1288,9 +1293,43 @@ test('B-2 沿轉向弧進入機體捕捉半徑且已對準時可交接進場',()
   assert.equal(bomber.nuclearCountdown,undefined,'turn-to-ingress capture must not start the warning')
 })
 
+test('B-2 近距整補後第二次打擊不會停在轉向點耗盡續航',()=>{
+  // Copy the #95 exact-SHA failure neighborhood: the accepted second strike
+  // stayed at this short turn waypoint for ~86 seconds before returning.
+  const game=new RTSGame('jianguo','guoyu',false,2,[],undefined,'lowland','easy',true),aim={x:1400,y:1200},bomber=game.spawnUnit(0,'b2',685.3,602.8),turnPoint={x:661.5,y:643.7}
+  bomber.heading=-2.785;bomber.airFlightRemaining=30;bomber.nuclearBombLoaded=true;bomber.nuclearStrikeOrder=true;bomber.nuclearPassStage='turn';bomber.nuclearPassHeading=Math.atan2(aim.y-bomber.y,aim.x-bomber.x);bomber.nuclearAim={...aim};bomber.target={...turnPoint}
+  const start={x:bomber.x,y:bomber.y}
+
+  for(let tick=0;tick<240;tick++)game.update(.05)
+
+  const displacement=Math.hypot(bomber.x-start.x,bomber.y-start.y)
+  assert.ok(displacement>80,`the bomber must keep moving through its corrective turn instead of orbiting the short waypoint (${nuclearMissionDebug(game,[bomber])})`)
+  assert.notEqual(bomber.airReturning,true,`the second-strike mission must not be cancelled into a return sortie (${nuclearMissionDebug(game,[bomber])})`)
+  assert.equal(bomber.nuclearBombLoaded,true,'the reloaded warhead must remain loaded until the second pass begins')
+})
+
+test('玩家與 AI 對同一起點／爆心選擇相同的 B-2 初始航點與階段',()=>{
+  const aim={x:1400,y:1200},start={x:700,y:600},heading=Math.atan2(aim.y-start.y,aim.x-start.x)+.4
+  const playerGame=new RTSGame('jianguo','guoyu',false,2,[],undefined,'lowland','easy',true),playerBomber=playerGame.spawnUnit(0,'b2',start.x,start.y)
+  playerBomber.heading=heading;playerBomber.nuclearBombLoaded=true
+  assert.equal(playerGame.command(aim.x,aim.y,0,[playerBomber.id],'nuclear-strike'),true,'the player strike order should pass normal sortie validation')
+
+  const aiGame=new RTSGame('jianguo','guoyu',false,2,[],undefined,'lowland','easy',true),enemyHq=aiGame.buildings.find(building=>building.team===1&&building.type==='hq'),aiBomber=aiGame.spawnUnit(0,'b2',start.x,start.y)
+  assert.ok(enemyHq,'the AI route fixture needs an enemy main base')
+  enemyHq.x=aim.x;enemyHq.y=aim.y;aiGame.aiTeams=[0]
+  aiBomber.heading=heading;aiBomber.nuclearBombLoaded=true;aiBomber.targetId=enemyHq.id
+  aiGame.update(.05)
+
+  assert.equal(aiBomber.nuclearStrikeOrder,true,'AI assignment should enter the explicit nuclear route')
+  assert.equal(aiBomber.nuclearPassStage,playerBomber.nuclearPassStage,'player and AI must use the same first mission stage')
+  assert.equal(aiBomber.nuclearPassHeading,playerBomber.nuclearPassHeading,'player and AI must lock the same release pass heading')
+  assert.deepEqual(aiBomber.target,playerBomber.target,'player and AI must use the same first mission waypoint')
+  assert.deepEqual(aiBomber.nuclearAim,playerBomber.nuclearAim,'both routes must preserve the exact commanded blast point')
+})
+
 test('B-2 前向跑道進入機體捕捉半徑後安裝第二段掉頭弧',()=>{
   const game=new RTSGame('jianguo','guoyu',false,2,[],undefined,'lowland','easy',true),aim={x:1000,y:1000},bomber=game.spawnUnit(0,'b2',480,1000),runwayEnd={x:200,y:1000}
-  bomber.heading=Math.PI;bomber.nuclearBombLoaded=true;bomber.nuclearStrikeOrder=true;bomber.nuclearPassStage='turn';bomber.nuclearPassHeading=0;bomber.nuclearAim={...aim};bomber.target={...runwayEnd}
+  bomber.heading=Math.PI;bomber.nuclearBombLoaded=true;bomber.nuclearStrikeOrder=true;bomber.nuclearPassStage='runway';bomber.nuclearPassHeading=0;bomber.nuclearAim={...aim};bomber.target={...runwayEnd}
 
   game.update(.05)
 
@@ -1319,7 +1358,7 @@ test('B-2 從指定爆心正上方接令仍須完成一次真正飛越才投彈'
     if(startAlong<=1e-6&&endAlong>1e-6&&closest<=24)actualPointCrossing=true
     previous={x:bomber.x,y:bomber.y}
   }
-  assert.equal(bomber.nuclearCountdown,10,`the bomber should complete a pass over the commanded point before starting its warning (${nuclearMissionDebug(game,[bomber])})`)
+  assert.equal(bomber.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`the bomber should complete a pass over the commanded point before starting its warning (${nuclearMissionDebug(game,[bomber])})`)
   assert.equal(clearedWithoutArming,true,'a bomber already inside the release corridor must first reposition without arming')
   assert.ok(turnRunwayAtPassEntry>200,'the bomber must enter the pass with more than one B-2 turn radius before the release corridor')
   assert.equal(actualPointCrossing,true,'the warning must begin only on a later movement segment that actually crosses the commanded blast point')
@@ -1369,7 +1408,7 @@ test('B-2 近地圖邊界爆心仍選得到雙側可飛航線，角落無法越�
   edgeBomber.nuclearBombLoaded=true
   assert.equal(edgeGame.command(edgeAim.x,edgeAim.y,0,[edgeBomber.id],'nuclear-strike'),true,'a blast at the flight boundary should use a vertical or otherwise feasible pass with room on both sides')
   for(let tick=0;tick<1600&&edgeBomber.nuclearCountdown===undefined;tick++)edgeGame.update(.1)
-  assert.equal(edgeBomber.nuclearCountdown,10,`a near-edge B-2 must reach a feasible ingress side and cross the release corridor; terminal=${JSON.stringify({x:edgeBomber.x,y:edgeBomber.y,heading:edgeBomber.heading,target:edgeBomber.target,nuclearAim:edgeBomber.nuclearAim,nuclearPassStage:edgeBomber.nuclearPassStage,nuclearStrikeOrder:edgeBomber.nuclearStrikeOrder,nuclearCountdown:edgeBomber.nuclearCountdown,airReturning:edgeBomber.airReturning,airFlightRemaining:edgeBomber.airFlightRemaining})}`)
+  assert.equal(edgeBomber.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`a near-edge B-2 must reach a feasible ingress side and cross the release corridor; terminal=${JSON.stringify({x:edgeBomber.x,y:edgeBomber.y,heading:edgeBomber.heading,target:edgeBomber.target,nuclearAim:edgeBomber.nuclearAim,nuclearPassStage:edgeBomber.nuclearPassStage,nuclearStrikeOrder:edgeBomber.nuclearStrikeOrder,nuclearCountdown:edgeBomber.nuclearCountdown,airReturning:edgeBomber.airReturning,airFlightRemaining:edgeBomber.airFlightRemaining})}`)
   assert.deepEqual(edgeBomber.nuclearAim,edgeAim,'the edge pass must preserve the exact requested blast point')
 
   const cornerGame=new RTSGame('jianguo','guoyu',false,2,[],undefined,'strait','easy',true),cornerBomber=cornerGame.spawnUnit(0,'b2',300,300)
@@ -1502,12 +1541,15 @@ test('AI 收到投彈前核偵測會按地圖、難度與勢力派附近截擊�
     game.update(.05)
     const detectedBeforeCountdown=game.events.some(event=>event.type==='nuclear-detected'&&event.team===1)&&bomber.nuclearCountdown===undefined
     const earlyAssignments=defenders.every(unit=>unit.targetId===bomber.id)
+    game.update(.05)
+    const earlyInterception=game.projectiles.some(projectile=>projectile.targetId===bomber.id&&projectile.type==='interceptor')
     updateUntilNuclearWarnings(game,[bomber])
     const context=`${mapId}/${attackerFaction}/${defenderFaction}/${difficulty}`
     const missionState=JSON.stringify({accepted,hp:Number(bomber.hp.toFixed(1)),x:Number(bomber.x.toFixed(1)),y:Number(bomber.y.toFixed(1)),heading:Number((bomber.heading??0).toFixed(3)),countdown:bomber.nuclearCountdown??null,passStage:bomber.nuclearPassStage??null,aim:bomber.nuclearAim??null,strikeOrder:bomber.nuclearStrikeOrder===true,airReturning:bomber.airReturning===true,flightRemaining:Number((bomber.airFlightRemaining??0).toFixed(1)),events:game.events.map(event=>({type:event.type,team:event.team,x:event.x,y:event.y}))})
     assert.equal(accepted,true,`${context}: the configured B-2 strike should be accepted: ${missionState}`)
     assert.equal(detectedBeforeCountdown,true,`${context}: the target alliance should receive early route detection before the release countdown: ${missionState}`)
     assert.equal(earlyAssignments,true,`${context}: AI should assign nearby interceptors and anti-air vehicles while the B-2 is still on its ingress route: ${missionState}`)
+    assert.equal(earlyInterception,true,`${context}: a nearby interceptor should be allowed to fire as soon as the B-2 route is detected, before the release countdown: ${missionState}`)
     for(let tick=0;tick<200&&bomber.hp>0;tick++)game.update(.05)
     assert.equal(bomber.hp<=0,true,`${context}: AI interceptors should shoot down the bomber inside the warning window`)
     const explosion=game.events.find(event=>event.type==='nuclear-explosion')
@@ -1533,7 +1575,7 @@ test('AI B-2 指派核目標後使用越點航線並在倒數前通知目標席�
   assert.ok(bomber.target&&Number.isFinite(bomber.target.x)&&Number.isFinite(bomber.target.y),'AI target assignment must produce a finite turn or ingress waypoint')
   assert.equal(bomber.targetId,null,'the building id should be replaced by the controlled flyover route')
   assert.ok(game.events.some(event=>event.type==='nuclear-detected'&&event.team===target.team&&event.x===target.x&&event.y===target.y),'the target alliance should be warned while countdown has not started')
-  assert.equal(bomber.nuclearCountdown,undefined,'the strike must not start its ten-second countdown before crossing the release corridor')
+  assert.equal(bomber.nuclearCountdown,undefined,'the strike must not start its fifteen-second countdown before crossing the release corridor')
   const restored=new RTSGame('jianguo','guoyu',true,2,[1],[0,1],'lowland','standard',true)
   assert.equal(restored.restoreCheckpoint(game.checkpoint()),true,'the AI turn/ingress/pass mission should survive checkpoint restore')
   const restoredBomber=restored.units.find(unit=>unit.id===bomber.id)
@@ -1550,7 +1592,7 @@ test('B-2 核打擊可飛越爆心正下方的目標建築再開始倒數',()=>{
   const target=game.spawnBuilding(1,'tower',1550,850,true)
   assert.equal(game.command(target.x,target.y,0,[bomber.id],'nuclear-strike'),true)
   for(let tick=0;tick<20*30&&bomber.nuclearCountdown===undefined;tick++)game.update(.05)
-  assert.equal(bomber.nuclearCountdown,10,'the countdown should begin only after the B-2 crosses the commanded blast point')
+  assert.equal(bomber.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,'the countdown should begin only after the B-2 crosses the commanded blast point')
   assert.deepEqual(bomber.nuclearAim,{x:target.x,y:target.y},'the building center should remain the commanded blast point')
 })
 
@@ -1564,7 +1606,7 @@ test('B-2 抵達轉向點後仍沿下令時鎖定的方向飛越爆心',()=>{
   const lockedHeading=bomber.nuclearPassHeading
   assert.ok(Number.isFinite(lockedHeading),'command should lock the selected eastbound pass')
   for(let tick=0;tick<20*30&&bomber.nuclearCountdown===undefined;tick++)game.update(.05)
-  assert.equal(bomber.nuclearCountdown,10,`B-2 should complete the selected release pass (${nuclearMissionDebug(game,[bomber])})`)
+  assert.equal(bomber.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`B-2 should complete the selected release pass (${nuclearMissionDebug(game,[bomber])})`)
   assert.equal(bomber.nuclearAim.x,target.x)
   assert.equal(bomber.nuclearAim.y,target.y)
   assert.equal(bomber.nuclearPassHeading,undefined,'the pass direction should clear after release')
@@ -1607,7 +1649,7 @@ test('核警報中的截擊機在衝擊區會補償減速並維持正常巡航�
   const game=new RTSGame('jianguo','guoyu',false,2,[],undefined,'strait','easy',true)
   const interceptor=game.spawnUnit(0,'interceptor',1200,850),bomber=game.spawnUnit(1,'b2',1800,850)
   interceptor.targetId=bomber.id;interceptor.attackTimer=1
-  bomber.nuclearBombLoaded=true;bomber.nuclearCountdown=10;bomber.nuclearAim={x:1850,y:850}
+  bomber.nuclearBombLoaded=true;bomber.nuclearCountdown=NUCLEAR_COUNTDOWN_SECONDS;bomber.nuclearAim={x:1850,y:850}
   game.units=[interceptor,bomber]
   game.nuclearShockZones.push({x:interceptor.x,y:interceptor.y,radius:NUCLEAR_SHOCK_RADIUS,remaining:10,duration:NUCLEAR_SHOCK_DURATION})
   const before={x:interceptor.x,y:interceptor.y}
@@ -1631,7 +1673,7 @@ test('核警報中的截擊機進入固定翼攻擊盤旋後仍維持攔截加�
   assert.ok(movement>=UNIT.interceptor.speed*1.4*.05-.05,`fixed-wing nuclear interception orbit should use the same 1.4 speed multiplier as direct pursuit, moved ${movement}`)
 })
 
-test('AI 六架守衛截擊機會在十秒倒數內追出守衛範圍擊落 B-2',()=>{
+test('AI 六架守衛截擊機會在十五秒倒數內追出守衛範圍擊落 B-2',()=>{
   for(const mapId of ['strait','lowland','isles']){
     const game=new RTSGame('jianguo','guoyu',true,2,[1],[0,1],mapId,'standard',true)
     game.era[0]=4
@@ -1647,7 +1689,7 @@ test('AI 六架守衛截擊機會在十秒倒數內追出守衛範圍擊落 B-2'
       return unit
     })
     updateUntilNuclearWarnings(game,[bomber])
-    assert.equal(bomber.nuclearCountdown,10,`${mapId}: B-2 should start a ten-second countdown (${nuclearMissionDebug(game,[bomber])})`)
+    assert.equal(bomber.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`${mapId}: B-2 should start a fifteen-second countdown (${nuclearMissionDebug(game,[bomber])})`)
     assert.ok(defenders.every(unit=>unit.targetId===bomber.id),`${mapId}: each assigned defender must retain its target outside the post radius`)
     for(let tick=0;tick<200&&bomber.hp>0;tick++)game.update(.05)
     assert.ok(bomber.hp<=0,`${mapId}: six interceptors outside the guard radius should destroy the B-2 before detonation`)
@@ -1668,7 +1710,7 @@ test('AI 六架截擊機從航線偵測起便可攔截三張地圖全距離的 B
     const post={x:2600-distance,y:850}
     const defenders=Array.from({length:6},(_,index)=>game.spawnUnit(1,'interceptor',post.x+index*10,post.y))
     updateUntilNuclearWarnings(game,[bomber])
-    assert.ok(bomber.hp<=0||bomber.nuclearCountdown===10,`${mapId}/${distance}: interception may destroy the bomber before release, otherwise it must enter the normal ten-second warning: ${JSON.stringify({hp:bomber.hp,countdown:bomber.nuclearCountdown,stage:bomber.nuclearPassStage,target:bomber.target,defenders:defenders.map(unit=>({id:unit.id,targetId:unit.targetId}))})}`)
+    assert.ok(bomber.hp<=0||bomber.nuclearCountdown===NUCLEAR_COUNTDOWN_SECONDS,`${mapId}/${distance}: interception may destroy the bomber before release, otherwise it must enter the normal fifteen-second warning: ${JSON.stringify({hp:bomber.hp,countdown:bomber.nuclearCountdown,stage:bomber.nuclearPassStage,target:bomber.target,defenders:defenders.map(unit=>({id:unit.id,targetId:unit.targetId}))})}`)
     assert.equal(defenders.filter(unit=>unit.targetId===bomber.id).length,6,`${mapId}/${distance}: AI should assign six interceptors`)
     for(let tick=0;tick<205&&bomber.hp>0;tick++)game.update(.05)
     assert.ok(bomber.hp<=0,`${mapId}/${distance}: AI group should shoot down the bomber before detonation`)
@@ -1676,7 +1718,7 @@ test('AI 六架截擊機從航線偵測起便可攔截三張地圖全距離的 B
   }
 })
 
-test('全圖距離 B-2 攔截的十秒警報與截擊加速可由 replay 重現',()=>{
+test('全圖距離 B-2 攔截的十五秒警報與截擊加速可由 replay 重現',()=>{
   const game=new RTSGame('jianguo','guoyu',true,2,[1],[0,1],'strait','standard',true)
   game.era[0]=4
   game.spawnBuilding(0,'airfield',500,850,true)
@@ -1694,7 +1736,7 @@ test('全圖距離 B-2 攔截的十秒警報與截擊加速可由 replay 重現'
   for(let tick=0;tick<240&&!replay.replayComplete;tick++){replay.update(.05);replayEvents.push(...replay.drainEvents())}
   replay.drainEvents()
   assert.equal(replay.replayComplete,true,'replay should reach the same terminal tick')
-  assert.equal(replay.replayVerified,true,'temporary interceptor speed and the ten-second countdown should preserve the final hash')
+  assert.equal(replay.replayVerified,true,'temporary interceptor speed and the fifteen-second countdown should preserve the final hash')
   assert.equal(replayEvents.filter(event=>event.type==='nuclear-explosion').length,1,'replay should reproduce exactly one interception explosion')
 })
 
@@ -1708,11 +1750,11 @@ test('AI 收到第二個 B-2 核警報時不會抽走已出動攔截第一架的
   game.command(firstTarget.x,firstTarget.y,0,[first.id],'nuclear-strike');game.command(secondTarget.x,secondTarget.y,0,[second.id],'nuclear-strike')
   const defenders=Array.from({length:6},(_,index)=>game.spawnUnit(1,'interceptor',1410+index*10,830))
   updateUntilNuclearWarnings(game,[first])
-  assert.equal(first.nuclearCountdown,10,`first bomber should trigger its normal ten-second warning (${nuclearMissionDebug(game,[first,second])})`)
+  assert.equal(first.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`first bomber should trigger its normal fifteen-second warning (${nuclearMissionDebug(game,[first,second])})`)
   assert.ok(defenders.every(unit=>unit.targetId===first.id),'first warning should assign the full interceptor group')
   second.x=1400;second.y=830
   updateUntilNuclearWarnings(game,[second])
-  assert.equal(second.nuclearCountdown,10,`second bomber should trigger a separate warning while the first is active (${nuclearMissionDebug(game,[first,second])})`)
+  assert.equal(second.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`second bomber should trigger a separate warning while the first is active (${nuclearMissionDebug(game,[first,second])})`)
   assert.equal(game.events.filter(event=>event.type==='nuclear-warning').length,2,'both incoming bombs should be announced')
   assert.ok(defenders.every(unit=>unit.targetId===first.id),'second warning should not pull the first interceptor group off its active target')
 })
@@ -1727,8 +1769,8 @@ test('AI 有十二架截擊機時會分組並在全圖攔截兩架同時來襲�
   game.command(firstTarget.x,firstTarget.y,0,[first.id],'nuclear-strike');game.command(secondTarget.x,secondTarget.y,0,[second.id],'nuclear-strike')
   const defenders=Array.from({length:12},(_,index)=>game.spawnUnit(1,'interceptor',index<6?900+(index%6)*10:2190+(index%6)*10,850))
   updateUntilNuclearWarnings(game,[first,second])
-  assert.equal(first.nuclearCountdown,10)
-  assert.equal(second.nuclearCountdown,10)
+  assert.equal(first.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS)
+  assert.equal(second.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS)
   assert.ok(defenders.slice(0,6).every(unit=>unit.targetId===first.id),'first bomber should receive one six-interceptor group')
   assert.ok(defenders.slice(6).every(unit=>unit.targetId===second.id),'second bomber should receive the reserve group')
   for(let tick=0;tick<205&&(first.hp>0||second.hp>0);tick++)game.update(.05)
@@ -1747,14 +1789,14 @@ test('核警報期間第一組截擊機傷亡時保留剩餘兵力並守住第�
   const activeIds=new Set([first.id,...defenders.map(unit=>unit.id)])
   game.units=game.units.filter(unit=>activeIds.has(unit.id))
   updateUntilNuclearWarnings(game,[first])
-  assert.equal(first.nuclearCountdown,10,`first bomber should start a full warning window (${nuclearMissionDebug(game,[first])})`)
+  assert.equal(first.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`first bomber should start a full warning window (${nuclearMissionDebug(game,[first])})`)
   assert.ok(defenders.slice(0,6).every(unit=>unit.targetId===first.id),'first post should commit one interceptor group')
   defenders.slice(0,5).forEach(unit=>unit.hp=0)
 
   const second=game.spawnUnit(0,'b2',2600,1400);second.nuclearBombLoaded=true
   const secondTarget=game.spawnBuilding(1,'tower',2624,1400,true);game.command(secondTarget.x,secondTarget.y,0,[second.id],'nuclear-strike')
   updateUntilNuclearWarnings(game,[second])
-  assert.equal(second.nuclearCountdown,10,`second bomber should start its own warning (${nuclearMissionDebug(game,[first,second])})`)
+  assert.equal(second.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`second bomber should start its own warning (${nuclearMissionDebug(game,[first,second])})`)
   assert.equal(defenders[5].targetId,first.id,'the surviving interceptor should keep defending the first target')
   assert.ok(defenders.slice(6).every(unit=>unit.targetId===second.id),'the intact reserve group should defend the second target')
 
@@ -1789,7 +1831,7 @@ test('三地圖三架同時來襲的 B-2 由十八架截擊機分組攔截',()=>
     })
     updateUntilNuclearWarnings(game,bombers)
     for(let group=0;group<3;group++){
-      assert.equal(bombers[group].nuclearCountdown,10,`${mapId}: bomber ${group+1} should trigger its warning (${nuclearMissionDebug(game,bombers)})`)
+      assert.equal(bombers[group].nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`${mapId}: bomber ${group+1} should trigger its warning (${nuclearMissionDebug(game,bombers)})`)
       assert.ok(defenders.slice(group*6,group*6+6).every(unit=>unit.targetId===bombers[group].id),`${mapId}: bomber ${group+1} should receive its own six-interceptor group`)
     }
     const explosions=[]
@@ -1825,7 +1867,7 @@ test('三地圖三波相隔零、兩與四點五秒且部署距離 1200 至 2575
       bombers.push(bomber);targets.push(target)
       updateUntilNuclearWarnings(game,[bomber])
       explosions.push(...game.drainEvents().filter(event=>event.type==='nuclear-explosion'))
-      assert.equal(bomber.nuclearCountdown,10,`${mapId}/${warningGap}s/x${defenseX}: wave ${group+1} should trigger its warning (${nuclearMissionDebug(game,[...bombers,bomber])})`)
+      assert.equal(bomber.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`${mapId}/${warningGap}s/x${defenseX}: wave ${group+1} should trigger its warning (${nuclearMissionDebug(game,[...bombers,bomber])})`)
       assert.equal(defenders.filter(unit=>unit.targetId===bomber.id).length,6,`${mapId}/${warningGap}s/x${defenseX}: wave ${group+1} should receive a fresh six-interceptor group`)
     }
     for(let tick=0;tick<240;tick++){
@@ -1930,7 +1972,7 @@ test('AI 會在三張地圖的不同警報間隔下保留第二處防線並混�
     const firstTarget=game.spawnBuilding(1,'tower',posts[0].x-direction*190,posts[0].y,true)
     game.command(firstTarget.x,firstTarget.y,0,[first.id],'nuclear-strike')
     updateUntilNuclearWarnings(game,[first])
-    assert.equal(first.nuclearCountdown,10,`${mapId}/${warningGap}: first bomber should trigger a warning (${nuclearMissionDebug(game,[first])})`)
+    assert.equal(first.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`${mapId}/${warningGap}: first bomber should trigger a warning (${nuclearMissionDebug(game,[first])})`)
     const postGroup=(post)=>defenders.filter(unit=>unit.guardPoint&&Math.hypot(unit.guardPoint.x-post.x,unit.guardPoint.y-post.y)<1)
     const firstPostGroup=postGroup(posts[0]),secondPostGroup=postGroup(posts[1])
     assert.ok(firstPostGroup.length>0&&firstPostGroup.every(unit=>unit.targetId===first.id),`${mapId}/${warningGap}: interceptors assigned to the first post should intercept the first bomber (${JSON.stringify(firstPostGroup.map(unit=>({id:unit.id,targetId:unit.targetId,guardPoint:unit.guardPoint})))})`)
@@ -1943,7 +1985,7 @@ test('AI 會在三張地圖的不同警報間隔下保留第二處防線並混�
     const secondTarget=game.spawnBuilding(1,'tower',posts[1].x-direction*190,posts[1].y,true)
     game.command(secondTarget.x,secondTarget.y,0,[second.id],'nuclear-strike')
     updateUntilNuclearWarnings(game,[second])
-    assert.equal(second.nuclearCountdown,10,`${mapId}/${warningGap}: second bomber should trigger a separate warning (${nuclearMissionDebug(game,[first,second])})`)
+    assert.equal(second.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`${mapId}/${warningGap}: second bomber should trigger a separate warning (${nuclearMissionDebug(game,[first,second])})`)
     assert.ok(firstPostGroup.every(unit=>unit.targetId===first.id),`${mapId}/${warningGap}: the first post group must keep its target`)
     assert.ok(secondPostGroup.every(unit=>unit.targetId===second.id),`${mapId}/${warningGap}: the second post group should respond from its post`)
     assert.ok(antiAir.every(unit=>unit.targetId===(mapId==='isles'?second.id:first.id)),`${mapId}/${warningGap}: anti-air vehicles must keep their island-local target`)
@@ -2112,6 +2154,26 @@ test('核警報後 AI 不會把陣亡截擊機算入現役防空數量',()=>{
   game.aiTurn(1)
 
   assert.ok(airfield.queue.some(item=>item.type==='interceptor'),'one lost interceptor should leave room for a replacement in the six-aircraft nuclear defense group')
+})
+
+test('已建立核防空編制可用核工程預留補回截擊機',()=>{
+  const game=new RTSGame('jianguo','guoyu',true,2,[1],[0,1],'strait','standard',true)
+  game.era[1]=5
+  game.technologies[1]=['nuclear-engineering','strategic-nuclear-weapons','giant-mech-engineering']
+  game.wallets[1]={food:5000,wood:5000,stone:5000,metal:480,fuel:280}
+  const hq=game.buildings.find(building=>building.team===1&&building.type==='hq')
+  assert.ok(hq)
+  const airfield=game.spawnBuilding(1,'airfield',hq.x+250,hq.y+180,true)
+  game.spawnBuilding(1,'nuclear-plant',hq.x-260,hq.y+180,true)
+  game.spawnBuilding(1,'mech-yard',hq.x-260,hq.y-180,true)
+  for(let index=0;index<10;index++)game.spawnBuilding(1,'house',hq.x-320+index*70,hq.y-260,true)
+  game.spawnUnit(1,'interceptor',hq.x+40,hq.y+90)
+  game.spawnUnit(1,'interceptor',hq.x+80,hq.y+90)
+  assert.ok((game.aiNuclearGoalReserve(1,true)?.metal??0)>game.wallets[1].metal,'the fixture must have funds for interceptors but less than the competing nuclear reserve')
+
+  game.aiTurn(1)
+
+  assert.ok(airfield.queue.some(item=>item.type==='interceptor'),'nuclear engineering reserves must not suppress replacement training for the established six-interceptor defense')
 })
 
 test('三張地圖的自然 AI 長局都能完成核能鏈並在防空損失後實際補回截擊機',()=>{
@@ -4118,7 +4180,7 @@ test('群島乘客不會保留停在鄰島岸外的無航點船隻預約',()=>{
   assert.ok(hq)
   const pickupRegion=landRegionAt('isles',hq.x,hq.y),remoteRegion=MAPS.isles.islands.findIndex((_,region)=>region!==pickupRegion)
   assert.ok(remoteRegion>=0,'the fixture needs a neighboring island')
-  const remote=MAPS.isles.islands[remoteRegion],shipPoint=coastalPointForIsland('isles',remoteRegion,{x:remote.x+remote.rx*2,y:remote.y},'sea',200)
+  const remote=MAPS.isles.islands[remoteRegion],shipPoint=coastalPointForIsland('isles',remoteRegion,{x:remote.x+remote.rx*2,y:remote.y},'sea',navalApproachMargin('transport'))
   assert.ok(shipPoint,'the ship needs a safe offshore position on the neighboring island')
   const ship=game.spawnUnit(0,'transport',shipPoint.x,shipPoint.y),passenger=game.spawnUnit(0,'infantry',hq.x+35,hq.y+30)
   passenger.boardTargetId=ship.id
@@ -4650,6 +4712,32 @@ test('群島工人渡船的中心中繼長時間停滯後改走實際島岸航�
   assert.notDeepEqual(ship.target,center,'the map center is an intermediate waypoint, not the worker drop-off')
   assert.equal(g.movementRoutes.has(ship.id),false,'discard the failed intermediate route before the direct island approach is replanned')
   assert.equal(workers.every(worker=>worker.embarkedOn===ship.id),true,'keep the worker cargo aboard until the real island landing is reached')
+})
+
+test('群島渡船中心中繼沿岸脫困停滯時不等未到期重試',()=>{
+  const g=new RTSGame('jianguo','guoyu',true,2,[1],[0,1],'isles','standard')
+  g.tick=300;g.time=15;g.aiTeams=[1]
+  const home=g.buildings.find(building=>building.team===1&&building.type==='hq')
+  assert.ok(home)
+  const ship=g.units.find(unit=>unit.team===1&&unit.type==='transport'&&unit.hp>0)??g.spawnUnit(1,'transport',WORLD.width/2,WORLD.height/2)
+  for(const other of g.units.filter(unit=>unit.team===1&&unit.type==='transport'&&unit.id!==ship.id))other.hp=0
+  const workers=g.units.filter(unit=>unit.team===1&&unit.type==='worker').slice(0,4)
+  for(const worker of workers){worker.embarkedOn=ship.id;worker.target=null;worker.targetId=null}
+  const homeRegion=landRegionAt('isles',home.x,home.y),destinationRegion=MAPS.isles.islands.findIndex((island,region)=>region!==homeRegion&&!g.buildings.some(building=>building.type==='hq'&&building.team!==1&&landRegionAt('isles',building.x,building.y)===region)&&g.nodes.some(node=>landRegionAt('isles',node.x,node.y)===region&&node.amount>0)&&g.safeTransportLanding(region,island,80,1,['worker']))
+  assert.ok(destinationRegion>=0,'the fixture needs a stocked remote island')
+  const center={x:WORLD.width/2,y:WORLD.height/2}
+  ship.x=center.x;ship.y=center.y+340;ship.aiTransportDestinationRegion=destinationRegion;ship.target={...center}
+  g.movementRetryAt.set(ship.id,{goal:{...center},tick:g.tick+8})
+  g.movementCoastEscape.set(ship.id,{heading:Math.PI/3,tick:g.tick-190})
+
+  g.aiExpandIsland(1,[])
+
+  assert.ok(ship.target,'coast escape stagnation should trigger a real island approach before the retry lock expires')
+  assert.notDeepEqual(ship.target,center,'a stalled center waypoint must be replaced by a destination-island approach')
+  assert.equal(g.movementRoutes.has(ship.id),false,'discard the failed center route before replanning')
+  assert.equal(g.movementRetryAt.has(ship.id),false,'discard the future retry lock when coastal escape has stalled')
+  assert.equal(g.movementCoastEscape.has(ship.id),false,'clear the obsolete center-waypoint escape state')
+  assert.equal(workers.every(worker=>worker.embarkedOn===ship.id),true,'keep cargo aboard until a legal island landing is reached')
 })
 
 test('群島工人渡船目的島岸點重試逾時後改選同島安全航點',()=>{
@@ -5221,17 +5309,17 @@ test('教學只接受對應的採集、民居與步兵訓練行為', () => {
   assert.equal(tutorialStepComplete(game,11,initialInfantry),false,'延伸概念步驟不得越過教學範圍')
 })
 
-test('支援 checkpoint v8 至 v13 遷移到 v14，並隔離核爆與飛越任務 schema', async () => {
+test('支援 checkpoint v8 至 v14 遷移到 v15，並隔離核爆與飛越任務 schema', async () => {
   const checkpoint=JSON.parse(await readFile(new URL('./fixtures/checkpoints/checkpoint-v9-initial.json',import.meta.url),'utf8'))
   const restored=new RTSGame('jianguo')
   assert.equal(restored.restoreCheckpoint(checkpoint),true)
   assert.equal(restored.stateHash(),checkpoint.hash)
-  assert.equal(restored.checkpoint().version,14,'legacy v9 input should export only as the current v14 format')
+  assert.equal(restored.checkpoint().version,15,'legacy v9 input should export only as the current v15 format')
   const legacy={...structuredClone(checkpoint),version:8}
   for(const key of ['playerNames','researchQueue','eraQueue','nuclearEraEnabled','nuclearWarheads','nuclearBombQueue','falloutZones','nuclearShockZones','aiDifficulty','alarmClock','alarmClearClock','airRaidActive','airRaidTeams','aiLostBuildings','draw'])delete legacy.state[key]
   legacy.hash=checkpointHash(legacy.state)
   assert.equal(restored.restoreCheckpoint(legacy),true,'checkpoint v8 應先驗舊狀態 hash，再補現行預設欄位')
-  assert.equal(restored.checkpoint().version,14,'v8 還原後匯出的 checkpoint 應使用最新版 v14')
+  assert.equal(restored.checkpoint().version,15,'v8 還原後匯出的 checkpoint 應使用最新版 v15')
   assert.equal(restored.restoreCheckpoint({...checkpoint,state:undefined}),false,'缺少快照內容必須拒絕')
 
   const mislabeledV9=structuredClone(checkpoint)
@@ -5247,26 +5335,33 @@ test('支援 checkpoint v8 至 v13 遷移到 v14，並隔離核爆與飛越任�
   modern.nuclearQuakePulses.push(modern.time);modern.nuclearDestroyedBuildingIds.push(123)
   modern.events.push({type:'nuclear-detected',team:1,x:900,y:700,message:'航線已偵測'})
   const checkpointV12=modern.checkpoint()
-  assert.equal(checkpointV12.version,14,'核爆／震感與偵測事件必須使用最新版 v14')
-  assert.equal(checkpointTransfer(checkpoint,checkpointV12)?.kind,'full','v9 到 v14 只能送完整快照，不可套用 v14 差量')
+  assert.equal(checkpointV12.version,15,'核爆／震感與偵測事件必須使用最新版 v15')
+  assert.equal(checkpointTransfer(checkpoint,checkpointV12)?.kind,'full','v9 到 v15 只能送完整快照，不可套用 v15 差量')
   const modernRestored=new RTSGame('jianguo')
-  assert.equal(modernRestored.restoreCheckpoint(checkpointV12),true,'v14 核爆特效、飛越階段與偵測事件快照應能還原')
+  assert.equal(modernRestored.restoreCheckpoint(checkpointV12),true,'v15 核爆特效、飛越階段與偵測事件快照應能還原')
   assert.equal(modernRestored.stateHash(),checkpointV12.hash)
-  assert.deepEqual(modernRestored.nuclearQuakePulses,[0],'v14 checkpoint should preserve location-free quake timing')
-  assert.deepEqual(modernRestored.nuclearDestroyedBuildingIds,[123],'v14 checkpoint should preserve opaque nuclear building tombstones')
-  assert.deepEqual(modernRestored.events,[{type:'nuclear-detected',team:1,x:900,y:700,message:'航線已偵測'}],'v14 checkpoint should preserve the distinct pre-release detection event')
+  assert.deepEqual(modernRestored.nuclearQuakePulses,[0],'v15 checkpoint should preserve location-free quake timing')
+  assert.deepEqual(modernRestored.nuclearDestroyedBuildingIds,[123],'v15 checkpoint should preserve opaque nuclear building tombstones')
+  assert.deepEqual(modernRestored.events,[{type:'nuclear-detected',team:1,x:900,y:700,message:'航線已偵測'}],'v15 checkpoint should preserve the distinct pre-release detection event')
   const legacyV12=structuredClone(checkpointV12);legacyV12.version=12;legacyV12.state.events=legacyV12.state.events.filter(event=>event.type!=='nuclear-detected');legacyV12.hash=checkpointHash(legacyV12.state)
-  assert.equal(modernRestored.restoreCheckpoint(legacyV12),true,'valid v12 checkpoints should remain loadable after the v14 protocol bump')
-  assert.equal(modernRestored.checkpoint().version,14,'v12 checkpoint migration should emit v14')
+  assert.equal(modernRestored.restoreCheckpoint(legacyV12),true,'valid v12 checkpoints should remain loadable after the v15 protocol bump')
+  assert.equal(modernRestored.checkpoint().version,15,'v12 checkpoint migration should emit v15')
   const turning=new RTSGame('jianguo'),turningBomber=turning.spawnUnit(0,'b2',500,700)
   turningBomber.nuclearBombLoaded=true;turningBomber.nuclearStrikeOrder=true;turningBomber.nuclearPassStage='turn';turningBomber.nuclearPassHeading=.7;turningBomber.nuclearAim={x:1400,y:1200};turningBomber.target={x:760,y:920}
   const turningCheckpoint=turning.checkpoint(),turningRestored=new RTSGame('jianguo')
-  assert.equal(turningRestored.restoreCheckpoint(turningCheckpoint),true,'v14 checkpoint should preserve a bomber in the turn-in stage')
+  assert.equal(turningRestored.restoreCheckpoint(turningCheckpoint),true,'v15 checkpoint should preserve a bomber in the turn-in stage')
   assert.equal(turningRestored.units.find(unit=>unit.id===turningBomber.id)?.nuclearPassStage,'turn')
-  assert.equal(turningRestored.units.find(unit=>unit.id===turningBomber.id)?.nuclearPassHeading,.7,'v14 checkpoint should preserve the locked B-2 pass heading')
+  assert.equal(turningRestored.units.find(unit=>unit.id===turningBomber.id)?.nuclearPassHeading,.7,'v15 checkpoint should preserve the locked B-2 pass heading')
+  const legacyV14=structuredClone(turningCheckpoint);legacyV14.version=14
+  assert.equal(turningRestored.restoreCheckpoint(legacyV14),true,'v14 checkpoints with a turn stage and locked heading remain loadable')
+  assert.equal(turningRestored.checkpoint().version,15,'v14 checkpoint migration should emit v15')
+  const runwayCheckpoint=structuredClone(turningCheckpoint);runwayCheckpoint.state.units.find(unit=>unit.id===turningBomber.id).nuclearPassStage='runway';runwayCheckpoint.hash=checkpointHash(runwayCheckpoint.state)
+  assert.equal(turningRestored.restoreCheckpoint(runwayCheckpoint),true,'v15 checkpoints should preserve explicit forward-runway intent')
+  const mislabeledV14Runway=structuredClone(runwayCheckpoint);mislabeledV14Runway.version=14
+  assert.equal(turningRestored.restoreCheckpoint(mislabeledV14Runway),false,'v14 checkpoints must reject the v15-only runway stage')
   const legacyV13Pass=structuredClone(turningCheckpoint);legacyV13Pass.version=13;delete legacyV13Pass.state.units.find(unit=>unit.id===turningBomber.id).nuclearPassHeading;legacyV13Pass.hash=checkpointHash(legacyV13Pass.state)
   assert.equal(turningRestored.restoreCheckpoint(legacyV13Pass),true,'valid v13 checkpoint without the v14 pass heading should remain loadable')
-  assert.equal(turningRestored.checkpoint().version,14,'v13 checkpoint migration should emit v14')
+  assert.equal(turningRestored.checkpoint().version,15,'v13 checkpoint migration should emit v15')
   const mislabeledV13Pass=structuredClone(turningCheckpoint);mislabeledV13Pass.version=13
   assert.equal(turningRestored.restoreCheckpoint(mislabeledV13Pass),false,'v13 checkpoint must reject the v14-only locked pass heading')
   const invalidPassHeading=structuredClone(turningCheckpoint);invalidPassHeading.state.units.find(unit=>unit.id===turningBomber.id).nuclearPassHeading=Math.PI*1001;invalidPassHeading.hash=checkpointHash(invalidPassHeading.state)
@@ -5281,7 +5376,7 @@ test('支援 checkpoint v8 至 v13 遷移到 v14，並隔離核爆與飛越任�
   legacyV11.state.events=legacyV11.state.events.filter(event=>event.type!=='nuclear-detected')
   legacyV11.hash=checkpointHash(legacyV11.state)
   assert.equal(modernRestored.restoreCheckpoint(legacyV11),true,'v11 save should migrate when it does not contain the v12-only detection event')
-  assert.equal(modernRestored.checkpoint().version,14,'v11 save migration should emit the current v14 checkpoint')
+  assert.equal(modernRestored.checkpoint().version,15,'v11 save migration should emit the current v15 checkpoint')
 
   const replayData=JSON.parse(await readFile(new URL('./fixtures/checkpoints/replay-v1-training.json',import.meta.url),'utf8'))
   const replay=loadReplay(replayData)
@@ -5309,18 +5404,18 @@ test('支援 checkpoint v8 至 v13 遷移到 v14，並隔離核爆與飛越任�
   assert.equal(loadReplay({...replayData,actions:[{kind:'train',unit:'infantry',team:0,tick:replayData.endTick+1}]}),null,'超出重播範圍的命令必須拒絕')
 })
 
-test('本機 v9／v10／v11／v12／v13 存檔會遷移到 v14 儲存鍵',async()=>{
+test('本機 v9 至 v14 存檔會遷移到 v15 儲存鍵',async()=>{
   const source=await readFile(new URL('../src/v2/main.ts',import.meta.url),'utf8')
-  assert.match(source,/const CHECKPOINT_KEY='nanhai-v2-checkpoint-v14'/,'new local saves should use the v14 storage namespace')
-  assert.match(source,/LEGACY_CHECKPOINT_KEYS=\['nanhai-v2-checkpoint-v13','nanhai-v2-checkpoint-v12','nanhai-v2-checkpoint-v11','nanhai-v2-checkpoint-v10','nanhai-v2-checkpoint-v9'\]/,'v9 through v13 local saves should remain discoverable')
-  assert.match(source,/\.\.\.LEGACY_CHECKPOINT_KEYS\.map\(key=>\(\{key,value:localStorage\.getItem\(key\)\}\)\)/,'load should fall back to legacy save keys when the v14 save is missing or invalid')
-  assert.match(source,/loadedKey!==CHECKPOINT_KEY\)try\{localStorage\.setItem\(CHECKPOINT_KEY,JSON\.stringify\(game\.checkpoint\(\)\)\)\}/,'successfully restored legacy data should be rewritten as v14')
+  assert.match(source,/const CHECKPOINT_KEY='nanhai-v2-checkpoint-v15'/,'new local saves should use the v15 storage namespace')
+  assert.match(source,/LEGACY_CHECKPOINT_KEYS=\['nanhai-v2-checkpoint-v14','nanhai-v2-checkpoint-v13','nanhai-v2-checkpoint-v12','nanhai-v2-checkpoint-v11','nanhai-v2-checkpoint-v10','nanhai-v2-checkpoint-v9'\]/,'v9 through v14 local saves should remain discoverable')
+  assert.match(source,/\.\.\.LEGACY_CHECKPOINT_KEYS\.map\(key=>\(\{key,value:localStorage\.getItem\(key\)\}\)\)/,'load should fall back to legacy save keys when the v15 save is missing or invalid')
+  assert.match(source,/loadedKey!==CHECKPOINT_KEY\)try\{localStorage\.setItem\(CHECKPOINT_KEY,JSON\.stringify\(game\.checkpoint\(\)\)\)\}/,'successfully restored legacy data should be rewritten as v15')
 })
 
 test('P2P 只同步相同遊戲協定版本的 checkpoint',async()=>{
   const source=await readFile(new URL('../src/v2/main.ts',import.meta.url),'utf8')
   const sim=await readFile(new URL('../src/v2/sim.ts',import.meta.url),'utf8')
-  assert.match(sim,/export const GAME_PROTOCOL_VERSION = 14/,'checkpoint v14 requires an explicit multiplayer protocol version')
+  assert.match(sim,/export const GAME_PROTOCOL_VERSION = 15/,'checkpoint v15 requires an explicit multiplayer protocol version')
   assert.match(source,/type:'hello',protocolVersion:GAME_PROTOCOL_VERSION/,'P2P guests must identify their checkpoint protocol')
   assert.match(source,/p\.protocolVersion!==GAME_PROTOCOL_VERSION[\s\S]{0,240}network\.rejectPeer\(peerId,reason\)/,'the host must reject incompatible peers before they can trigger snapshot resync loops')
   assert.match(source,/if\(peerProtocolVersions\.get\(peerId\)!==GAME_PROTOCOL_VERSION\)return false/,'a checkpoint must not be sent before protocol compatibility is established')
