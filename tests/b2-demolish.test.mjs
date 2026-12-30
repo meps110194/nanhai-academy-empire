@@ -111,15 +111,19 @@ test('無彈 B-2 有庫存時拆除中返航：整補後補彈一枚再恢復拆
   game.nuclearWarheads[0] = 2
   assert.equal(game.command(target.x, target.y, 0, [b2.id], 'demolish'), true)
   let destroyedAt = -1, reloads = 0
-  let wasReloading = false
+  let wasReloading = false, resumedAfterReload = false
   for (let tick = 0; tick < 20 * 400; tick++) {
     game.update(.05)
     if (b2.nuclearReloadRemaining !== undefined && !wasReloading) reloads++
+    if (wasReloading && b2.nuclearReloadRemaining === undefined && target.hp > 0) {
+      resumedAfterReload ||= b2.targetId === target.id && b2.demolishTarget === true
+    }
     wasReloading = b2.nuclearReloadRemaining !== undefined
     if (target.hp <= 0) { destroyedAt = tick; break }
   }
   assert.ok(destroyedAt > 0, '整補後應恢復拆除並拆完兵營')
   assert.ok(reloads >= 1, '無彈 B-2 返場時應開始補彈')
+  assert.equal(resumedAfterReload, true, '補彈完成後應恢復原拆除目標，不能只停在機場')
   assert.equal(game.nuclearWarheads[0], 1, '補彈應從庫存扣一枚預留核彈')
   step(game, 60)
   assert.equal(b2.nuclearBombLoaded, true, '拆完後 B-2 應回場完成補彈')

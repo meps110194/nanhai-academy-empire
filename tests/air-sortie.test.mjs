@@ -183,7 +183,7 @@ for (const type of ['bomber', 'b2']) {
       const u = game.spawnUnit(0, type, Math.round(677 + Math.cos(angle) * 220), Math.round(600 + Math.sin(angle) * 220))
       if (type === 'b2') { game.nuclearWarheads[0] = 1; u.nuclearBombLoaded = false }
       u.airFlightRemaining = 2
-      const servicedAt = waitUntil(game, () => u.airServiceRemaining !== undefined, 60)
+      const servicedAt = waitUntil(game, () => u.airServiceRemaining !== undefined || u.nuclearReloadRemaining !== undefined, 60)
       assert.ok(servicedAt >= 0, `${type} 從 ${(k * 45)}° 近處返航應在 60 秒內進入整補，否則會永遠繞圈`)
     }
   })

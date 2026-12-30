@@ -552,7 +552,7 @@ function b2BestPass(point:Point,heading=0){
   if(safeApproach)return safeApproach
   return candidates.filter(candidate=>bestClearance-candidate.available<1e-6).sort((a,b)=>a.turn-b.turn||a.index-b.index)[0]
 }
-function b2IngressRoute(point:Point,heading:number){
+function b2IngressRoute(point:Point,heading=0){
   const pass=b2BestPass(point,heading),desiredDistance=Math.max(NUCLEAR_RELEASE_CORRIDOR_RADIUS+96,(UNIT_TURN_RADIUS.b2??200)*2.5),passDistance=Math.min(desiredDistance,Math.max(NUCLEAR_RELEASE_CORRIDOR_RADIUS+1,pass.available-24))
   return{pass,passDistance,entry:{x:point.x-pass.dx*passDistance,y:point.y-pass.dy*passDistance}}
 }
@@ -567,11 +567,17 @@ function b2MissionTurnPoint(unit:UnitState,aim:Point,pass:Pick<ReturnType<typeof
 }
 function b2ApproachHeading(unit:UnitState,point:Point){
   if(D(unit,point)>NUCLEAR_RELEASE_CORRIDOR_RADIUS)return Math.atan2(point.y-unit.y,point.x-unit.x)
-  // When the bomber is already over the aim, place ingress ahead of its
-  // current nose and fly the release pass back the other way. Reusing the
-  // nose direction for the pass puts ingress behind the aircraft, forcing two
-  // successive 180-degree turns inside a short approach window.
+  // A bomber ordered directly over the aim needs its first repositioning leg
+  // ahead of the current nose, then it can turn onto a real release pass.
   return (unit.heading??0)+Math.PI
+}
+function b2CanStartReleasePass(unit:UnitState,aim:Point,pass:Pick<ReturnType<typeof b2BestPass>,'dx'|'dy'>){
+  const turnRadius=UNIT_TURN_RADIUS.b2??200,along=(unit.x-aim.x)*pass.dx+(unit.y-aim.y)*pass.dy,crossTrack=Math.abs((unit.x-aim.x)*pass.dy-(unit.y-aim.y)*pass.dx),headingDelta=Math.abs(Math.atan2(Math.sin(Math.atan2(pass.dy,pass.dx)-(unit.heading??0)),Math.cos(Math.atan2(pass.dy,pass.dx)-(unit.heading??0))))
+  return along< -NUCLEAR_RELEASE_CORRIDOR_RADIUS&&crossTrack<=turnRadius*.65&&headingDelta<=.7
+}
+function b2ReleaseWaypoint(aim:Point,pass:Pick<ReturnType<typeof b2BestPass>,'dx'|'dy'>){
+  const beyondDistance=(UNIT_TURN_RADIUS.b2??200)*3
+  return{x:clamp(aim.x+pass.dx*beyondDistance,20,WORLD.width-20),y:clamp(aim.y+pass.dy*beyondDistance,20,WORLD.height-20)}
 }
 function b2BestPassClearance(point:Point){
   return b2BestPass(point).available
@@ -1692,24 +1698,25 @@ export class RTSGame {
       if(b2BestPassClearance(point)<B2_MIN_PASS_CLEARANCE){this.alertOnce('nuclear-aim-no-flyover','此爆心太靠近地圖角落，B-2 沒有足夠進場與轉向空間；請把目標移向地圖內側。',true,team);return false}
       const missionReachable=bombers.every(unit=>{
         if(unit.airReturning||unit.airServiceRemaining!==undefined)return false
-        const speed=Math.max(1,this.movementSpeed(unit)),{passDistance,entry,pass}=b2IngressRoute(point,b2ApproachHeading(unit,point)),passHeading=Math.atan2(pass.dy,pass.dx),headingDelta=Math.atan2(Math.sin(passHeading-(unit.heading??passHeading)),Math.cos(passHeading-(unit.heading??passHeading))),turnPoint=Math.abs(headingDelta)>.9?b2MissionTurnPoint(unit,point,pass):entry
+        const speed=Math.max(1,this.movementSpeed(unit)),{passDistance,entry,pass}=b2IngressRoute(point,b2ApproachHeading(unit,point)),passHeading=Math.atan2(pass.dy,pass.dx),headingDelta=Math.atan2(Math.sin(passHeading-(unit.heading??passHeading)),Math.cos(passHeading-(unit.heading??passHeading))),turnPoint=b2CanStartReleasePass(unit,point,pass)?b2ReleaseWaypoint(point,pass):Math.abs(headingDelta)>.9?b2MissionTurnPoint(unit,point,pass):entry
         // The command only needs enough sortie left to reach the ingress and
         // complete the release pass. Once countdown begins, the existing
         // nuclear egress takes over and may continue beyond the normal return
         // threshold; requiring a whole round trip here would reject valid
         // strikes that can still return during the ten-second egress window.
-        const requiredSeconds=(D(unit,turnPoint)+D(turnPoint,entry)+passDistance+(UNIT_TURN_RADIUS.b2??200)*2.3)/speed+2
+        const routeDistance=b2CanStartReleasePass(unit,point,pass)?D(unit,point)+D(point,turnPoint):D(unit,turnPoint)+D(turnPoint,entry)+passDistance
+        const requiredSeconds=(routeDistance+(UNIT_TURN_RADIUS.b2??200)*2.3)/speed+2
         return (unit.airFlightRemaining??AIR_SORTIE_SECONDS.b2??0)>=requiredSeconds
       })
       if(!missionReachable){this.alertOnce('nuclear-sortie-unreachable','B-2 正在返航／整補，或剩餘續航不足以抵達進場點並完成飛越；請等整補完成或縮短航程後再指定爆心。',true,team);return false}
       for(const unit of bombers){
         this.movementRoutes.delete(unit.id);this.movementProgress.delete(unit.id);this.movementRetryAt.delete(unit.id);this.movementCoastEscape.delete(unit.id)
-        const {pass}=b2IngressRoute(point,b2ApproachHeading(unit,point)),turnPoint=b2MissionTurnPoint(unit,point,pass),targetTeam=this.buildings.filter(building=>building.type==='hq'&&building.hp>0&&!this.isAlly(building.team,unit.team)).sort((a,b)=>D(a,point)-D(b,point)||a.team-b.team)[0]?.team
+        const {pass}=b2IngressRoute(point,b2ApproachHeading(unit,point)),startsPass=b2CanStartReleasePass(unit,point,pass),turnPoint=startsPass?b2ReleaseWaypoint(point,pass):b2MissionTurnPoint(unit,point,pass),targetTeam=this.buildings.filter(building=>building.type==='hq'&&building.hp>0&&!this.isAlly(building.team,unit.team)).sort((a,b)=>D(a,point)-D(b,point)||a.team-b.team)[0]?.team
         // Always enter the turn/ingress controller first. Sending an already
         // aligned bomber straight to the far-side waypoint can consume its
         // sortie guard before the controlled pass starts, especially after a
         // return flight or when the aim is close to the airfield.
-        unit.behavior='attack';unit.target={...turnPoint};unit.targetId=null;unit.attackMove=false;unit.nuclearStrikeOrder=true;unit.nuclearPassStage='turn';unit.nuclearAim={...point}
+        unit.behavior='attack';unit.target={...turnPoint};unit.targetId=null;unit.attackMove=false;unit.nuclearStrikeOrder=true;unit.nuclearPassStage=startsPass?'pass':'turn';unit.nuclearAim={...point}
         if(targetTeam!==undefined){unit.nuclearTargetTeam=targetTeam;this.events.push({type:'nuclear-detected',team:targetTeam,x:point.x,y:point.y,message:'偵測到敵方 B-2 核打擊航線；投彈倒數尚未開始，立即派截擊機或防空部隊攔截！'})}else delete unit.nuclearTargetTeam
         delete unit.nuclearDefenseGroupCommitted;delete unit.patrol;delete unit.guardPoint;delete unit.demolishTarget
       }
@@ -1967,7 +1974,7 @@ export class RTSGame {
     const stat=UNIT[u.type],wading=u.type==='giant-mech'&&!isLandAt(this.mapId,u.x,u.y),shockFactor=this.nuclearShockFactor(u,timeOffset),urgentShockCompensation=speedMultiplier>1?speedMultiplier/shockFactor:speedMultiplier
     return stat.speed*MAP_SCALE*this.faction(u.team).mobility*(NAVAL_COMBAT_TYPES.includes(u.type)&&this.hasTech(u.team,'naval')?1.2:1)*(u.type==='cavalry'&&this.factions[u.team]==='guoyu'&&this.hasTech(u.team,'swiftcavalry')?1.25:1)*urgentShockCompensation*(wading?.48:1)*shockFactor
   }
-  private move(u: UnitState,p:Point,dt:number,gap:number,speedMultiplier=1,continuousFlight=false) {
+  private move(u: UnitState,p:Point,dt:number,gap:number,speedMultiplier=1,continuousFlight=false,turnRadiusOverride?:number) {
     const outsideWorld=p.x<20||p.x>WORLD.width-20||p.y<20||p.y>WORLD.height-20
     if(outsideWorld){
       p={x:clamp(p.x,20,WORLD.width-20),y:clamp(p.y,20,WORLD.height-20)}
@@ -1975,7 +1982,7 @@ export class RTSGame {
     }
     const previousRetry=this.movementRetryAt.get(u.id)
     if(previousRetry&&D(previousRetry.goal,p)>48)this.movementRetryAt.delete(u.id)
-    const destinationDistance=D(u,p),stat=UNIT[u.type],speed=this.movementSpeed(u,speedMultiplier),turnRadius=UNIT_TURN_RADIUS[u.type]??(stat.domain==='sea'?190:230),arrivalGap=stat.domain==='sea'?gap+(gap<60?Math.min(34,Math.max(20,this.collisionRadius(u)*.9)):1):gap+1
+    const destinationDistance=D(u,p),stat=UNIT[u.type],speed=this.movementSpeed(u,speedMultiplier),turnRadius=turnRadiusOverride??UNIT_TURN_RADIUS[u.type]??(stat.domain==='sea'?190:230),arrivalGap=stat.domain==='sea'?gap+(gap<60?Math.min(34,Math.max(20,this.collisionRadius(u)*.9)):1):gap+1
     // Fixed-wing orbit waypoints advance every tick. The normal arrival deadband
     // can otherwise turn one close pass into a zero-motion hover for that tick.
     if(destinationDistance<=arrivalGap&&!continuousFlight){this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id);return true}
@@ -2961,6 +2968,12 @@ export class RTSGame {
         // boarding reservation whose worker can never reach this ship. Release
         // that assignment so the next AI turn can choose a valid pickup trip.
         if(!shore){u.boardTargetId=null;u.target=null;u.targetId=null;this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id);continue}
+        // Keep the selected shore explicit even when `move()` can use a clear
+        // direct segment and therefore has no A* route object. This also keeps
+        // the passenger on the ship's destination-side shore while the hull
+        // moves, instead of making the current ship position look like a new
+        // pickup destination on the next tick.
+        u.target={x:shore.x,y:shore.y};u.targetId=null
         if(this.move(u,shore,dt,18)&&D(u,ship)<=230){u.embarkedOn=ship.id;u.boardTargetId=null;u.x=ship.x;u.y=ship.y;u.target=null;u.harvestId=null;this.selected.delete(u.id)}
         continue
       }
@@ -3042,11 +3055,11 @@ export class RTSGame {
       // generic sortie-reserve handling. Otherwise the return branch can
       // take ownership on the same tick that the later combat section would
       // have converted the target into a nuclear strike order.
-      if(u.type==='b2'&&u.nuclearBombLoaded&&this.aiTeams.includes(u.team)&&!u.demolishTarget&&u.nuclearStrikeOrder!==true){
+      if(u.type==='b2'&&u.nuclearBombLoaded&&this.aiTeams.includes(u.team)&&!u.demolishTarget&&u.nuclearStrikeOrder!==true&&!u.airReturning&&u.airServiceRemaining===undefined){
         const assigned=this.buildings.find(building=>building.id===u.targetId&&building.hp>0&&!this.isAlly(building.team,u.team))
         if(assigned){
-          const aim={x:assigned.x,y:assigned.y},{pass}=b2IngressRoute(aim,b2ApproachHeading(u,aim))
-          u.nuclearStrikeOrder=true;u.nuclearAim=aim;u.nuclearPassStage='turn';u.target=b2MissionTurnPoint(u,aim,pass);u.targetId=null;u.nuclearTargetTeam=assigned.team
+          const aim={x:assigned.x,y:assigned.y},{pass}=b2IngressRoute(aim,b2ApproachHeading(u,aim)),startsPass=b2CanStartReleasePass(u,aim,pass)
+          u.nuclearStrikeOrder=true;u.nuclearAim=aim;u.nuclearPassStage=startsPass?'pass':'turn';u.target=startsPass?b2ReleaseWaypoint(aim,pass):b2MissionTurnPoint(u,aim,pass);u.targetId=null;u.nuclearTargetTeam=assigned.team
           this.events.push({type:'nuclear-detected',team:assigned.team,x:aim.x,y:aim.y,message:'偵測到敵方 B-2 核打擊航線；投彈倒數尚未開始，立即派截擊機或防空部隊攔截！'})
         }
       }
@@ -3198,7 +3211,7 @@ export class RTSGame {
       }
       if(u.type==='b2'&&!u.nuclearBombLoaded&&u.nuclearReloadRemaining!==undefined){
         if(!ownAirfield){this.nuclearWarheads[u.team]=Math.min(9,this.nuclearWarheads[u.team]+1);delete u.nuclearReloadRemaining;delete u.nuclearReloadTotal;this.events.push({type:'warning',team:u.team,message:'機場已失去，B-2 補彈中斷，預留核彈已返還庫存。'})}
-        else if(D(u,ownAirfield)<=BUILDING.airfield.radius+45){u.nuclearReloadRemaining=Math.max(0,u.nuclearReloadRemaining-dt);u.target=null;if(u.nuclearReloadRemaining===0){u.nuclearBombLoaded=true;delete u.nuclearReloadRemaining;delete u.nuclearReloadTotal;this.events.push({type:'warning',team:u.team,message:'B-2 已在機場完成核彈裝載。'})}}
+        else if(D(u,ownAirfield)<=BUILDING.airfield.radius+45){u.nuclearReloadRemaining=Math.max(0,u.nuclearReloadRemaining-dt);u.target=null;if(u.nuclearReloadRemaining===0){u.nuclearBombLoaded=true;delete u.nuclearReloadRemaining;delete u.nuclearReloadTotal;u.target=u.airReturnTarget??null;u.targetId=u.airReturnTargetId??null;delete u.airReturnTarget;delete u.airReturnTargetId;this.events.push({type:'warning',team:u.team,message:'B-2 已在機場完成核彈裝載。'})}}
         else if(airfieldServicePoint){const approach=this.airServiceApproachPoint(u,ownAirfield,airfieldServicePoint);u.target=approach}
       }
       if(u.type==='b2'&&!u.nuclearBombLoaded&&u.nuclearReloadRemaining===undefined&&ownAirfield&&this.nuclearWarheads[u.team]>0&&D(u,ownAirfield)<=BUILDING.airfield.radius+45){this.nuclearWarheads[u.team]--;u.nuclearReloadTotal=12;u.nuclearReloadRemaining=12;u.target=null;this.events.push({type:'warning',team:u.team,message:'B-2 已開始補彈，約需 12 秒。'})}
@@ -3228,15 +3241,22 @@ export class RTSGame {
           // can send a correctly turned bomber onto a different, unsafe line.
           // Freeze the next leg as an ingress point; ingress then owns the
           // fixed entry-to-aim corridor used by the strict flyover check.
-          const heading=u.heading??b2ApproachHeading(u,aim),{entry}=b2IngressRoute(aim,heading)
+          // The turn-in waypoint was built for a selected release corridor;
+          // after reaching it, the aircraft heading is the corridor to keep.
+          // Re-aiming from the offset position can rotate the pass line and
+          // send a correctly turned bomber toward a different ingress.
+          const {entry}=b2IngressRoute(aim,u.heading??b2ApproachHeading(u,aim))
           u.nuclearPassStage='ingress';u.target=entry
           this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id)
         }
         if(u.nuclearPassStage==='ingress'){
           const entry=u.target??b2IngressRoute(aim,b2ApproachHeading(u,aim)).entry,passLength=D(aim,entry),passDx=(aim.x-entry.x)/(passLength||1),passDy=(aim.y-entry.y)/(passLength||1),turnRadius=UNIT_TURN_RADIUS.b2??200,along=(u.x-aim.x)*passDx+(u.y-aim.y)*passDy,crossTrack=Math.abs((u.x-aim.x)*passDy-(u.y-aim.y)*passDx)
-          if(D(u,entry)<=turnRadius*1.1&&along<=-passLength+turnRadius*1.1&&crossTrack<=turnRadius*.65){
-            const beyondDistance=turnRadius*3
-            u.nuclearPassStage='pass';u.target={x:clamp(aim.x+passDx*beyondDistance,20,WORLD.width-20),y:clamp(aim.y+passDy*beyondDistance,20,WORLD.height-20)}
+          // Capture the release leg from the aircraft's turn-radius envelope.
+          // Requiring a narrow cross-track miss here can strand a bomber just
+          // beside the ingress point: it keeps circling the waypoint and never
+          // advances to the flyover even though its next leg points across aim.
+          if(D(u,entry)<=turnRadius*1.1&&along<=-passLength+turnRadius*1.1&&crossTrack<=turnRadius*1.05){
+            u.nuclearPassStage='pass';u.target=b2ReleaseWaypoint(aim,{dx:passDx,dy:passDy})
           }else{this.move(u,entry,dt,turnRadius*.85,1,true);u.target={...entry};u.targetId=null;continue}
         }
         const beforeMove={x:u.x,y:u.y},passTarget=u.target
@@ -3351,19 +3371,18 @@ export class RTSGame {
           // 201–217 處炸死、焦土 2 處）。盤旋半徑拉到致死半徑＋70（330），
           // 追蹤移動盤旋點時切角內縮約 29 仍在致死圈外；仍在射程內
           // （B-2 射程 320＋核電廠半徑一半＝344），照常投彈拆除。
-          const orbitDirection=u.id%2===0?1:-1,preferredRadius=Math.max(78,Math.min(150,range*.68)),targetClearance='queue'in target?this.unitObstacleClearance(u,target,u,u.heading)+24:this.collisionRadius(u)+this.collisionRadius(target)+36,demolishBlastClearance=u.type==='b2'&&u.demolishTarget===true&&u.nuclearBombLoaded===true&&'queue'in target&&target.type==='nuclear-plant'&&target.progress>=1?NUCLEAR_LETHAL_RADIUS+70:0,turnRadius=UNIT_TURN_RADIUS[u.type]??230,desiredAttackRadius=Math.min(Math.max(preferredRadius,targetClearance),gap*.82),unitAttackRadius=!('queue'in target),orbitRadius=demolishBlastClearance?this.airOrbitRadius(u,Math.max(preferredRadius,targetClearance,demolishBlastClearance)):unitAttackRadius?Math.min(Math.max(desiredAttackRadius,turnRadius),Math.max(60,gap)):Math.max(turnRadius,desiredAttackRadius),orbitRate=Math.min(this.movementSpeed(u)/Math.max(1,orbitRadius),this.movementSpeed(u)/turnRadius)
-          // Match the moving orbit point's angular speed to the aircraft's
-          // actual movement speed and turn radius. A slower point made the
-          // plane overtake and chase it, widening the flown circuit beyond
-          // weapon range; the waypoint may not demand a tighter turn than the
-          // unit can fly. Unit attacks may bias the circuit toward home within
-          // the remaining range margin; building attacks keep their clearance.
+          const orbitDirection=u.id%2===0?1:-1,preferredRadius=Math.max(78,Math.min(150,range*.68)),targetClearance='queue'in target?this.unitObstacleClearance(u,target,u,u.heading)+24:this.collisionRadius(u)+this.collisionRadius(target)+36,demolishBlastClearance=u.type==='b2'&&u.demolishTarget===true&&u.nuclearBombLoaded===true&&'queue'in target&&target.type==='nuclear-plant'&&target.progress>=1?NUCLEAR_LETHAL_RADIUS+70:0,turnRadius=UNIT_TURN_RADIUS[u.type]??230,unitAttackRadius=!('queue'in target),desiredAttackRadius=Math.min(Math.max(preferredRadius,targetClearance),gap*.72)
+          // Unit attacks use a tighter, explicit bank radius so the entire
+          // circuit retains room inside weapon range. Building attacks keep
+          // their physical turn-radius clearance; B-2 nuclear-plant demolition
+          // keeps its separate lethal-radius safety orbit.
+          const orbitRadius=demolishBlastClearance?this.airOrbitRadius(u,Math.max(preferredRadius,targetClearance,demolishBlastClearance)):unitAttackRadius?Math.min(Math.max(desiredAttackRadius,turnRadius*.72),Math.max(60,gap*.72)):Math.max(turnRadius,desiredAttackRadius),attackTurnRadius=unitAttackRadius?orbitRadius:turnRadius,orbitRate=this.movementSpeed(u,nuclearIntercept?1.2:1)/Math.max(1,orbitRadius)
           const orbitHome=ownAirfield??this.buildings.find(building=>building.team===u.team&&building.type==='hq'),homeDx=orbitHome?orbitHome.x-target.x:0,homeDy=orbitHome?orbitHome.y-target.y:0,homeLength=Math.hypot(homeDx,homeDy)||1,attackOffset=unitAttackRadius?Math.min(72,gap*.4,Math.max(0,range-orbitRadius-4)):0,attackOrbitCentre=unitAttackRadius?{x:target.x+homeDx/homeLength*attackOffset,y:target.y+homeDy/homeLength*attackOffset}:target,orbitAngle=this.airOrbitAngle(u,attackOrbitCentre,orbitDirection,(this.time*orbitRate+u.id*.41)*orbitDirection),orbitPoint={x:reflectWithinBounds(attackOrbitCentre.x+Math.cos(orbitAngle)*orbitRadius,24,WORLD.width-24),y:reflectWithinBounds(attackOrbitCentre.y+Math.sin(orbitAngle)*orbitRadius,24,WORLD.height-24)}
           // Track the moving orbit point with a one-unit tolerance. A larger
           // arrival deadband let the waypoint advance around the aircraft in
           // sub-gap increments, so a bomber could keep firing while appearing
           // to hover in place.
-          this.move(u,orbitPoint,dt,0,nuclearIntercept?1.2:1,true)
+          this.move(u,orbitPoint,dt,0,nuclearIntercept?1.2:1,true,attackTurnRadius)
           // A fixed-wing aircraft fires on its cooldown while it is inside
           // weapon range and flying the attack orbit. Gating its shots on
           // landing within one unit of the moving orbit point delayed its
@@ -4008,7 +4027,11 @@ export class RTSGame {
     }
     bootstrapRenewables=this.nuclearEraEnabled&&this.era[team]>=3&&developmentGoal&&this.wallets[team].fuel<developmentGoal.fuel&&!this.hasTech(team,'renewables')?['renewables']:[]
     if(nuclearPriority.length||bootstrapTrade.length||bootstrapRenewables.length){
-      techOrder=[...nuclearPriority,...bootstrapTrade,...bootstrapRenewables,...techOrder.filter(tech=>!nuclearPriority.includes(tech)&&!bootstrapTrade.includes(tech)&&!bootstrapRenewables.includes(tech))]
+      // Trade is the recovery path when metal is below the nuclear reserve.
+      // Queue it before expensive nuclear research so the AI can buy back the
+      // missing metal instead of repeatedly spending the remaining budget on
+      // the engineering branch first.
+      techOrder=[...bootstrapTrade,...nuclearPriority,...bootstrapRenewables,...techOrder.filter(tech=>!nuclearPriority.includes(tech)&&!bootstrapTrade.includes(tech)&&!bootstrapRenewables.includes(tech))]
     }
     const difficultyDelay=this.aiDifficulty==='easy'?90:0
     const eraPace=this.aiDifficulty==='hard'?.78:1
@@ -4417,6 +4440,11 @@ export class RTSGame {
     // 的 targetId 一旦被改成威脅／出擊目標，下個 tick 即因找不到教堂而
     // 被治療流程移除，治療中斷。神父的行動只由教堂治療流程驅動。
     if(target)for(const u of ai.filter(u=>u.type!=='worker'&&u.type!=='priest'&&!u.healer&&u.type!=='transport'&&u.nuclearDefenseTargetId===undefined&&!(u.type==='interceptor'&&u.guardPoint)&&!(u.type==='aa-vehicle'&&this.units.some(enemy=>enemy.id===u.targetId&&enemy.hp>0&&enemy.type==='b2'&&enemy.nuclearBombLoaded&&enemy.nuclearCountdown!==undefined&&this.aiNuclearThreatensTeam(team,enemy))))){
+      // Once an AI B-2 has an explicit nuclear pass, its ingress/release
+      // waypoint owns target state until release or cancellation. Reassigning
+      // its HQ target here clears `target` while leaving the strike stage set,
+      // so update() can no longer advance the mission to the warning.
+      if(u.type==='b2'&&u.nuclearStrikeOrder===true&&u.nuclearCountdown===undefined)continue
       if(u.aiRecoveryBuildingId!==undefined){const recovery=this.buildings.find(building=>building.id===u.aiRecoveryBuildingId&&building.team===team&&building.type==='church'&&building.hp>0);if(recovery&&u.hp/u.maxHp<.72){u.behavior='defense';u.targetId=null;u.target=u.guardPoint&&D(u,u.guardPoint)>32?{...u.guardPoint}:null;u.attackMove=false;delete u.patrol;continue}delete u.aiRecoveryBuildingId;delete u.guardPoint;if(u.behavior==='defense'){u.behavior='attack';u.targetId=null;u.target=null}}
       const earlyHarass=earlyHarassOrders.get(u.id)
       if(earlyHarass){
@@ -4858,6 +4886,18 @@ export class RTSGame {
       const passengers=cargo.length?cargo.map(unit=>unit.type):Array(TRANSPORT_CAPACITY).fill('worker')
       return this.safeTransportLanding(region,ship,50,team,passengers)
     }
+    const radialSeaApproach=(region:number,toward:Point,margin:number):Point|null=>{
+      const island=MAPS.isles.islands[region]
+      if(!island)return null
+      let dx=(toward.x-island.x)/island.rx,dy=(toward.y-island.y)/island.ry,length=Math.hypot(dx,dy)
+      if(!length){dx=1;dy=0;length=1}
+      const baseRadius=1+Math.max(170,margin)/Math.min(island.rx,island.ry)
+      for(let attempt=0;attempt<12;attempt++){
+        const radius=baseRadius+attempt*.12,candidate={x:clamp(island.x+dx/length*island.rx*radius,25,WORLD.width-25),y:clamp(island.y+dy/length*island.ry*radius,25,WORLD.height-25)}
+        if(!isLandAt(this.mapId,candidate.x,candidate.y)&&coastDistance(this.mapId,candidate.x,candidate.y)>=Math.max(170,margin))return candidate
+      }
+      return null
+    }
     const seaApproachForShip=(region:number,landing:Point=ship,skipDirect=false)=>{
       const margin=navalApproachMargin('transport'),direct=skipDirect?null:coastalPointForIsland(this.mapId,region,landing,'sea',margin)
       if(direct)return direct
@@ -4870,7 +4910,7 @@ export class RTSGame {
       const passengers=cargo.length?cargo.map(unit=>unit.type):Array(TRANSPORT_CAPACITY).fill('worker')
       const phase=Math.floor(this.tick/20+ship.id)%8
       for(let offset=0;offset<8;offset++){
-        const angle=((phase+offset)%8)*Math.PI/4,toward={x:island.x+Math.cos(angle)*island.rx*2,y:island.y+Math.sin(angle)*island.ry*2},candidate=this.safeTransportLanding(region,toward,50,team,passengers),approach=candidate?coastalPointForIsland(this.mapId,region,candidate,'sea',margin):null
+        const angle=((phase+offset)%8)*Math.PI/4,toward={x:island.x+Math.cos(angle)*island.rx*2,y:island.y+Math.sin(angle)*island.ry*2},candidate=this.safeTransportLanding(region,toward,50,team,passengers),approach=candidate?(coastalPointForIsland(this.mapId,region,candidate,'sea',margin)??radialSeaApproach(region,candidate,margin)):null
         if(candidate&&approach)return approach
       }
       return null
@@ -4890,7 +4930,12 @@ export class RTSGame {
         if(boardersSharePickup&&!atPickupCoast){
           const retry=this.movementRetryAt.get(ship.id),retryMatchesTarget=Boolean(ship.target&&retry&&D(retry.goal,ship.target)<=48),retryExpired=retryMatchesTarget&&this.tick>=retry!.tick,pickup=seaApproachForShip(pickupRegion,reservedWorkers[0],retryExpired)
           if(pickup){
-            const keepsPickupRoute=ship.target!==null&&this.nearestIslandRegion(ship.target)===pickupRegion&&D(ship.target,pickup)<=96&&!retryExpired
+            // Any live waypoint on the reserved pickup island remains the
+            // active route until that exact waypoint's retry expires. The
+            // radial fallback can select a different shoreline sample on a
+            // later AI tick; comparing it to the previous sample would clear
+            // navigation every turn and strand cargo plus boarding workers.
+            const keepsPickupRoute=ship.target!==null&&this.nearestIslandRegion(ship.target)===pickupRegion&&!retryExpired
             if(!keepsPickupRoute){
               delete ship.aiTransportDestinationRegion
               this.movementRoutes.delete(ship.id);this.movementProgress.delete(ship.id);this.movementRetryAt.delete(ship.id);this.movementCoastEscape.delete(ship.id)

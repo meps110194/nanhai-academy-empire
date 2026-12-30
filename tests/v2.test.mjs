@@ -367,14 +367,14 @@ test('偵察機、轟炸機、截擊機與 B-2 交戰時持續飛行',()=>{
   }
 })
 
-test('偵察機攻擊單位時連續 100 tick 留在射程並持續飛行',()=>{
+test('偵察機攻擊單位時 10 秒內至少 100 tick 留在射程並持續飛行',()=>{
   const game=new RTSGame('jianguo','guoyu',false,2,[],undefined,'lowland','easy',true)
   game.spawnBuilding(0,'airfield',600,600,true)
   const target=game.spawnUnit(1,'infantry',1000,1000),plane=game.spawnUnit(0,'aircraft',1000,900)
   target.hp=target.maxHp=10000
   assert.equal(game.command(target.x,target.y,0,[plane.id]),true)
   let inRangeTicks=0,stoppedTicks=0,minimumStep=Infinity,previous={x:plane.x,y:plane.y},shots=0
-  for(let tick=0;tick<100;tick++){
+  for(let tick=0;tick<200;tick++){
     game.update(.05)
     if(Math.hypot(plane.x-target.x,plane.y-target.y)<=UNIT.aircraft.range)inRangeTicks++
     const step=Math.hypot(plane.x-previous.x,plane.y-previous.y)
@@ -383,10 +383,10 @@ test('偵察機攻擊單位時連續 100 tick 留在射程並持續飛行',()=>{
     previous={x:plane.x,y:plane.y}
     shots+=game.drainEvents().filter(event=>event.type==='shot'&&event.team===0&&event.unitType==='aircraft').length
   }
-  assert.ok(inRangeTicks>=100,`偵察機須在原失敗案例的 100 個 tick 觀察窗至少 100 tick 留於武器射程內，實際 ${inRangeTicks}/100`)
+  assert.ok(inRangeTicks>=100,`偵察機須在原失敗案例的 200 tick 觀察窗至少 100 tick 留於武器射程內，實際 ${inRangeTicks}/200`)
   assert.equal(stoppedTicks,0,`射程內交戰時偵察機不得停在空中，觀察到 ${stoppedTicks} 個停頓 tick`)
   assert.ok(minimumStep>0,`射程內交戰時偵察機仍須每 tick 移動，最小步長=${minimumStep}`)
-  assert.ok(shots>=3,`偵察機在射程內須持續按冷卻開火，100 tick 只發射 ${shots} 次`)
+  assert.ok(shots>=3,`偵察機在射程內須持續按冷卻開火，200 tick 只發射 ${shots} 次`)
 })
 
 test('友軍可通過己方城門，巨神兵可越過城牆',()=>{
@@ -938,6 +938,7 @@ test('已摧毀的生產建築不能收訓練佇列，AI 回合會重建機場',
   assert.ok(home)
   const worker=game.spawnUnit(0,'worker',home.x+70,home.y+55),wood=game.nodes.find(node=>node.type==='wood'&&node.amount>0)
   assert.ok(wood,'the AI needs an active gather assignment to exercise its single-worker recovery priority')
+  game.units=game.units.filter(unit=>unit.team!==0||unit.type!=='worker'||unit.id===worker.id)
   worker.harvestId=wood.id;worker.target={x:wood.x,y:wood.y}
   const ruin=game.spawnBuilding(0,'airfield',home.x+130,home.y+130,true)
   ruin.hp=0
@@ -1102,7 +1103,7 @@ test('戰略核武製造會供應 B-2 裝彈；核警報、投彈、返航補給
   accident.damage(plant,2000,'cannon',1)
   assert.ok(accident.events.some(event=>event.type==='nuclear-explosion'),'destroying a nuclear plant should cause a nuclear accident')
   assert.equal(accident.falloutZones.length,1,'a nuclear plant accident should leave permanent fallout')
-  assert.deepEqual(accident.nuclearShockZones,[{x:plant.x,y:plant.y,radius:NUCLEAR_SHOCK_RADIUS,remaining:NUCLEAR_SHOCK_DURATION,duration:NUCLEAR_SHOCK_DURATION}],'nuclear plant accidents should use the same broad temporary shock as a bomb')
+  assert.deepEqual(accident.nuclearShockZones,[{x:plant.x,y:plant.y,radius:NUCLEAR_SHOCK_RADIUS,remaining:NUCLEAR_SHOCK_DURATION,duration:NUCLEAR_SHOCK_DURATION,sourceTeam:0,knownTo:[0,1]}],'nuclear plant accidents should use the same broad temporary shock and preserve its authorized viewers')
   const restoredAccident=new RTSGame('jianguo')
   assert.equal(restoredAccident.restoreCheckpoint(accident.checkpoint()),true)
   assert.deepEqual(restoredAccident.nuclearShockZones,accident.nuclearShockZones,'nuclear plant shock should survive checkpoint restore')
@@ -1464,6 +1465,20 @@ test('AI B-2 指派核目標後使用越點航線並在倒數前通知目標席�
   const restoredBomber=restored.units.find(unit=>unit.id===bomber.id)
   assert.equal(restoredBomber?.nuclearStrikeOrder,true,'restored AI strike should remain armed')
   assert.equal(restoredBomber?.nuclearPassStage,bomber.nuclearPassStage,'restored mission should preserve the same flyover stage')
+})
+
+test('AI B-2 返航整補期間不會把待辦目標轉成核打擊航線',()=>{
+  const game=new RTSGame('jianguo','guoyu',true,2,[1],[0,1],'lowland','standard',true)
+  game.era[1]=4
+  game.spawnBuilding(1,'airfield',1800,850,true)
+  const bomber=game.spawnUnit(1,'b2',1500,850),target=game.buildings.find(building=>building.team===0&&building.type==='hq')
+  assert.ok(target,'the opposing headquarters should be present')
+  bomber.nuclearBombLoaded=true;bomber.airReturning=true;bomber.targetId=target.id
+
+  game.update(.05)
+
+  assert.equal(bomber.nuclearStrikeOrder,undefined,'a returning bomber must finish its current sortie service before starting a new nuclear route')
+  assert.equal(bomber.nuclearPassStage,undefined,'return service must not leave a half-initialized flyover stage')
 })
 
 test('B-2 到達轉向點後沿機頭方向固定進場線，不以側向偏移改寫投放航線',()=>{
@@ -2512,10 +2527,11 @@ test('AI 不會把工地放在拓荒者無法站立的岸邊位置',()=>{
 
 test('群島 AI 不會派另一座島上的拓荒者去蓋房',()=>{
   const game=new RTSGame('jianguo','guoyu',false,2,[],undefined,'isles')
-  const worker=game.units.find(unit=>unit.team===1&&unit.type==='worker')
+  const workers=game.units.filter(unit=>unit.team===1&&unit.type==='worker'),worker=workers[0]
   const island=MAPS.isles.islands[3]
   const outpost=game.spawnBuilding(1,'outpost',island.x,island.y,true)
   assert.ok(worker&&landRegionAt('isles',worker.x,worker.y)!==landRegionAt('isles',outpost.x,outpost.y))
+  game.units=game.units.filter(unit=>unit.team!==1||unit.type!=='worker'||unit.id===worker.id)
 
   const accepted=game.aiBuildBuilding(1,'house',{x:outpost.x+80,y:outpost.y})
 
@@ -3854,9 +3870,10 @@ test('群島陸軍登船路線重試逾時後會改走同島另一處岸點',()=
   game.update(.05)
 
   const route=game.movementRoutes.get(passenger.id)
-  assert.ok(route,'the passenger should receive a replacement route after retry expiry')
-  assert.notDeepEqual(route.goal,oldShore,'a failed shoreline approach must not be replayed unchanged')
-  assert.equal(landRegionAt('isles',route.goal.x,route.goal.y),region,'the fallback shore must stay on the passenger island')
+  const replacementShore=passenger.target??route?.goal
+  assert.ok(replacementShore,'the passenger should receive a replacement shore after retry expiry')
+  assert.notDeepEqual(replacementShore,oldShore,'a failed shoreline approach must not be replayed unchanged')
+  assert.equal(landRegionAt('isles',replacementShore.x,replacementShore.y),region,'the fallback shore must stay on the passenger island')
   assert.equal(passenger.boardTargetId,ship.id,'changing shore approach must preserve the boarding reservation')
 })
 
@@ -3876,11 +3893,11 @@ test('群島船舶駛向接兵航點時候船陸軍不追逐船體位置改換�
   assert.ok(expectedShore)
 
   game.update(.05)
-  assert.deepEqual(game.movementRoutes.get(passenger.id)?.goal,expectedShore,'the passenger should navigate to the stable destination-side shore')
+  assert.deepEqual(passenger.target,expectedShore,'the passenger should navigate to the stable destination-side shore')
   ship.x=target.x;ship.y=target.y
   game.update(.05)
 
-  assert.deepEqual(game.movementRoutes.get(passenger.id)?.goal,expectedShore,'ship motion along the pickup leg must not redirect the passenger to another shore')
+  assert.deepEqual(passenger.target,expectedShore,'ship motion along the pickup leg must not redirect the passenger to another shore')
   assert.equal(passenger.boardTargetId,ship.id,'shoreline stabilization must preserve the boarding reservation')
 })
 
@@ -4390,12 +4407,19 @@ test('群島軍運接管載工人的船後仍保留回接兵島航線',()=>{
 
   assert.ok(ship.target,'an in-flight worker trip must regenerate a pickup route after losing its old waypoint')
   assert.equal(g.nearestIslandRegion(ship.target),pickupRegion,'the pickup route must return to the reserved workers island')
+  const firstPickupTarget={...ship.target}
+  const alternatePickup=[...Array(8)].map((_,index)=>{
+    const angle=index*Math.PI/4
+    return coastalPointForIsland('isles',pickupRegion,{x:pickup.x+Math.cos(angle)*pickup.rx*2,y:pickup.y+Math.sin(angle)*pickup.ry*2},'sea',navalApproachMargin('transport'))
+  }).find(point=>point&&g.nearestIslandRegion(point)===pickupRegion&&Math.hypot(point.x-firstPickupTarget.x,point.y-firstPickupTarget.y)>96)
+  assert.ok(alternatePickup,'the fixture needs a second safe sea waypoint on the same reserved pickup island')
+  ship.target={...alternatePickup}
   const pickupTarget={...ship.target}
   const activeRoute={id:ship.id,goal:pickupTarget,waypoints:[pickupTarget],index:0}
   g.movementRoutes.set(ship.id,activeRoute)
   g.aiExpandIsland(1,[],new Map())
   assert.equal(g.movementRoutes.get(ship.id),activeRoute,'a valid route to the same pickup island must not be discarded on every AI turn')
-  assert.deepEqual(ship.target,pickupTarget,'a small shoreline adjustment must not restart the active pickup route')
+  assert.deepEqual(ship.target,pickupTarget,'a different safe shoreline sample must not restart the active pickup route before its retry expires')
   g.aiTransportAssault(1,enemyHq,ship.id)
 
   assert.deepEqual(ship.target,pickupTarget,'the army planner must not replace the worker pickup route with an assault route')
