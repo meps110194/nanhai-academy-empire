@@ -1687,11 +1687,11 @@ export class RTSGame {
         // nuclear egress takes over and may continue beyond the normal return
         // threshold; requiring a whole round trip here would reject valid
         // strikes that can still return during the ten-second egress window.
-        const requiredSeconds=(D(unit,entry)+passDistance+(UNIT_TURN_RADIUS.b2??200)*1.5)/speed+2
+        const requiredSeconds=(D(unit,entry)+passDistance+(UNIT_TURN_RADIUS.b2??200)*2.3)/speed+2
         return (unit.airFlightRemaining??AIR_SORTIE_SECONDS.b2??0)>=requiredSeconds
       })
       if(!missionReachable){this.alertOnce('nuclear-sortie-unreachable','B-2 正在返航／整補，或剩餘續航不足以抵達進場點並完成飛越；請等整補完成或縮短航程後再指定爆心。',true,team);return false}
-      for(const unit of bombers){this.movementRoutes.delete(unit.id);this.movementProgress.delete(unit.id);this.movementRetryAt.delete(unit.id);this.movementCoastEscape.delete(unit.id);unit.behavior='attack';unit.target={...point};unit.targetId=null;unit.attackMove=false;unit.nuclearStrikeOrder=true;delete unit.nuclearPassStage;delete unit.nuclearTargetTeam;delete unit.nuclearAim;delete unit.patrol;delete unit.guardPoint;delete unit.demolishTarget}
+      for(const unit of bombers){this.movementRoutes.delete(unit.id);this.movementProgress.delete(unit.id);this.movementRetryAt.delete(unit.id);this.movementCoastEscape.delete(unit.id);const{entry}=b2IngressRoute(point,b2ApproachHeading(unit,point));unit.behavior='attack';unit.target={...entry};unit.targetId=null;unit.attackMove=false;unit.nuclearStrikeOrder=true;unit.nuclearPassStage='ingress';unit.nuclearAim={...point};delete unit.nuclearTargetTeam;delete unit.patrol;delete unit.guardPoint;delete unit.demolishTarget}
       this.recordReplay({kind:'command',x:point.x,y:point.y,team,ids:bombers.map(unit=>unit.id),mode:'nuclear-strike'})
       return true
     }
@@ -2894,13 +2894,14 @@ export class RTSGame {
         const cargo=ship?this.units.filter(unit=>unit.embarkedOn===ship.id).length:TRANSPORT_CAPACITY
         const pickupRegion=this.mapId==='isles'?landRegionAt(this.mapId,u.x,u.y):-1
         const targetRegion=ship?.target&&this.mapId==='isles'?this.nearestIslandRegion(ship.target):-1
-        // In island games, target=null can be a short handoff between AI
-        // turns: aiExpandIsland owns the worker ferry and may rebuild its
-        // pickup route later in this same update. Keep the reservation in
-        // that state; release it only after the ship has a clear route away
-        // from the worker's island. Other maps retain the coast-distance timeout.
+        // A null target can be a brief same-island handoff between AI turns,
+        // so keep that reservation while the ship is still on the pickup
+        // island. Release it when the hull is beyond the coast approach range
+        // or has reached a different island, even if its target was cleared.
+        const shipCoastDistance=ship?coastDistance(this.mapId,ship.x,ship.y):Infinity
+        const shipPickupRegion=ship&&this.mapId==='isles'?this.nearestIslandRegion(ship):-1
         const transportRouteLeavesPickup=pickupRegion>=0&&ship!==undefined&&ship.target!==null&&targetRegion!==pickupRegion
-        const staleBoardingReservation=this.mapId==='isles'?transportRouteLeavesPickup:ship!==undefined&&coastDistance(this.mapId,ship.x,ship.y)>160
+        const staleBoardingReservation=this.mapId==='isles'?shipCoastDistance>160||(pickupRegion>=0&&shipPickupRegion!==pickupRegion&&shipCoastDistance<160)||transportRouteLeavesPickup:ship!==undefined&&shipCoastDistance>160
         if(!ship||cargo>=TRANSPORT_CAPACITY||staleBoardingReservation){
           u.boardTargetId=null;u.target=null;u.targetId=null
           this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id)
@@ -3178,14 +3179,19 @@ export class RTSGame {
           // heading is necessarily opposite the pass. Waiting for alignment
           // there creates a fixed-wing turn-in deadlock.
           const alreadyAlignedOnPass=along<-NUCLEAR_RELEASE_CORRIDOR_RADIUS&&headingAlignment>=.985
-          const reachedTurnInEnvelope=along<=-passLength+turnRadius*.32&&D(u,entry)<=turnRadius*1.25
+          const reachedTurnInEnvelope=along<=-passLength-turnRadius*.8&&D(u,entry)<=turnRadius*1.25
           if(!alreadyAlignedOnPass&&!reachedTurnInEnvelope){this.move(u,entry,dt,0,1,true);u.target={...entry};u.targetId=null;continue}
           u.nuclearPassStage='pass'
           const beyondDistance=turnRadius*3
           u.target={x:clamp(aim.x+passDx*beyondDistance,20,WORLD.width-20),y:clamp(aim.y+passDy*beyondDistance,20,WORLD.height-20)}
         }
         const beforeMove={x:u.x,y:u.y},passTarget=u.target
-        this.move(u,passTarget,dt,0,1,true)
+        // A strategic release pass needs enough speed to cross the complete
+        // commanded corridor before the aircraft reaches its sortie return
+        // budget. Keep ingress and loiter at normal cruise speed; the brief
+        // release leg is flown at high speed, which also leaves interceptors
+        // the existing full warning window to respond after weapon release.
+        this.move(u,passTarget,dt,0,1.6,true)
         u.target={...passTarget};u.targetId=null
         if(segmentCrossesPoint(beforeMove,u,aim,NUCLEAR_RELEASE_CORRIDOR_RADIUS)){
           const targetTeam=this.buildings.filter(building=>building.type==='hq'&&building.hp>0&&!this.isAlly(building.team,u.team)).sort((a,b)=>D(a,aim)-D(b,aim)||a.team-b.team)[0]?.team
@@ -3291,14 +3297,11 @@ export class RTSGame {
           // 201–217 處炸死、焦土 2 處）。盤旋半徑拉到致死半徑＋70（330），
           // 追蹤移動盤旋點時切角內縮約 29 仍在致死圈外；仍在射程內
           // （B-2 射程 320＋核電廠半徑一半＝344），照常投彈拆除。
-          const orbitDirection=u.id%2===0?1:-1,preferredRadius=Math.max(78,Math.min(150,range*.68)),targetClearance='queue'in target?this.unitObstacleClearance(u,target,u,u.heading)+24:this.collisionRadius(u)+this.collisionRadius(target)+36,demolishBlastClearance=u.type==='b2'&&u.demolishTarget===true&&u.nuclearBombLoaded===true&&'queue'in target&&target.type==='nuclear-plant'&&target.progress>=1?NUCLEAR_LETHAL_RADIUS+70:0,turnRadius=UNIT_TURN_RADIUS[u.type]??230,desiredAttackRadius=Math.min(Math.max(preferredRadius,targetClearance),gap*.82),orbitRadius=demolishBlastClearance?this.airOrbitRadius(u,Math.max(preferredRadius,targetClearance,demolishBlastClearance)):Math.max(turnRadius,desiredAttackRadius),orbitRate=Math.min(.92,this.movementSpeed(u)*.68/orbitRadius,(UNIT[u.type].speed*MAP_SCALE*this.faction(u.team).mobility)/turnRadius*.78)
-          // A unit-target orbit exactly at the scout's turn radius (180) sits
-          // on the weapon-range boundary. Steering lag then spends too much
-          // of each pass just outside range. Use a stable, per-aircraft offset
-          // centre so the orbit keeps a real firing arc inside weapon range;
-          // deriving the offset from the aircraft's live position makes the
-          // centre chase the aircraft and prevents a stable circuit.
-          const orbitOffsetAngle=(u.id*2.399963229728653+(target.id??0)*.37)%(Math.PI*2),attackOrbitCentre='queue'in target?target:{x:target.x+Math.cos(orbitOffsetAngle)*48,y:target.y+Math.sin(orbitOffsetAngle)*48},orbitAngle=this.airOrbitAngle(u,attackOrbitCentre,orbitDirection,(this.time*orbitRate+u.id*.41)*orbitDirection),orbitPoint={x:reflectWithinBounds(attackOrbitCentre.x+Math.cos(orbitAngle)*orbitRadius,24,WORLD.width-24),y:reflectWithinBounds(attackOrbitCentre.y+Math.sin(orbitAngle)*orbitRadius,24,WORLD.height-24)}
+          const orbitDirection=u.id%2===0?1:-1,preferredRadius=Math.max(78,Math.min(150,range*.68)),targetClearance='queue'in target?this.unitObstacleClearance(u,target,u,u.heading)+24:this.collisionRadius(u)+this.collisionRadius(target)+36,demolishBlastClearance=u.type==='b2'&&u.demolishTarget===true&&u.nuclearBombLoaded===true&&'queue'in target&&target.type==='nuclear-plant'&&target.progress>=1?NUCLEAR_LETHAL_RADIUS+70:0,turnRadius=UNIT_TURN_RADIUS[u.type]??230,desiredAttackRadius=Math.min(Math.max(preferredRadius,targetClearance),gap*.82),unitAttackRadius=!('queue'in target),orbitRadius=demolishBlastClearance?this.airOrbitRadius(u,Math.max(preferredRadius,targetClearance,demolishBlastClearance)):unitAttackRadius?desiredAttackRadius:Math.max(turnRadius,desiredAttackRadius),orbitRate=Math.min(.92,this.movementSpeed(u)*.68/orbitRadius,(UNIT[u.type].speed*MAP_SCALE*this.faction(u.team).mobility)/turnRadius*.78)
+          // Unit attacks keep their circuit inside weapon range so steering
+          // lag does not spend most of each pass beyond the firing envelope.
+          // Building attacks retain the aircraft's turn-radius clearance.
+          const attackOrbitCentre=target,orbitAngle=this.airOrbitAngle(u,attackOrbitCentre,orbitDirection,(this.time*orbitRate+u.id*.41)*orbitDirection),orbitPoint={x:reflectWithinBounds(attackOrbitCentre.x+Math.cos(orbitAngle)*orbitRadius,24,WORLD.width-24),y:reflectWithinBounds(attackOrbitCentre.y+Math.sin(orbitAngle)*orbitRadius,24,WORLD.height-24)}
           // Track the moving orbit point with a one-unit tolerance. A larger
           // arrival deadband let the waypoint advance around the aircraft in
           // sub-gap increments, so a bomber could keep firing while appearing
