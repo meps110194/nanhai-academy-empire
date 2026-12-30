@@ -183,7 +183,7 @@ function sendSnapshot(room, seat, forceFull = false, audioEvents = []) {
   const checkpoint = room.game.checkpointFor(seat.team)
   const visibleAudioEvents = audioEvents.filter(event => {
     if (event.type === 'nuclear-global-alert') return true
-    if (event.type === 'nuclear-warning') return event.team !== undefined && room.game.isAlly(seat.team, event.team)
+    if (event.type === 'nuclear-warning' || event.type === 'nuclear-detected') return event.team !== undefined && room.game.isAlly(seat.team, event.team)
     if (event.team === seat.team) return true
     return Number.isFinite(event.x) && Number.isFinite(event.y) && room.game.isVisible(seat.team, { x: event.x, y: event.y })
   })
@@ -548,7 +548,7 @@ setInterval(() => {
     if (room.ceasefireProposal && ceasefireProposalExpired(room.ceasefireProposal, now, CEASEFIRE_PROPOSAL_TIMEOUT_MS)) cancelCeasefireProposal(room, '停戰提議逾時；戰局繼續。')
     room.game.update(.05)
     const drainedEvents = room.game.drainEvents()
-    room.pendingAudioEvents.push(...drainedEvents.filter(event => ['work', 'shot', 'hit', 'blast', 'hoof', 'recycle', 'air-raid', 'air-raid-clear', 'nuclear-warning', 'nuclear-global-alert', 'nuclear-explosion'].includes(event.type)))
+    room.pendingAudioEvents.push(...drainedEvents.filter(event => ['work', 'shot', 'hit', 'blast', 'hoof', 'recycle', 'air-raid', 'air-raid-clear', 'nuclear-detected', 'nuclear-warning', 'nuclear-global-alert', 'nuclear-explosion'].includes(event.type)))
     const remainingCountdowns = room.game.winner === null && !room.game.draw ? room.game.units.filter(unit => unit.type === 'b2' && unit.nuclearCountdown !== undefined && unit.nuclearCountdown > 0).map(unit => unit.nuclearCountdown) : []
     if (remainingCountdowns.length) {
       if (drainedEvents.some(event => event.type === 'nuclear-global-alert')) { room.globalNuclearAlertActive = true; room.lastGlobalNuclearAlertAt = now }

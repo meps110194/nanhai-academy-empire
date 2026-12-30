@@ -6,7 +6,7 @@ export type V2SignalType = 'created' | 'joined' | 'peer-joining' | 'peer-join-fa
 //（空席已由 AI 接手）、room-ended 為房間已結束（不可重連）、duplicate 為重複加入。
 export type V2ConnectionState = { kind: ReconnectState; peerId?: string; message: string; retryable: boolean }
 export type V2SignalMessage = { type: V2SignalType; code?: string; data?: RTCSessionDescriptionInit | RTCIceCandidateInit; message?: string; retryAfterMs?: number; peerId?: string; successorPeerId?: string; team?: number; capacity?: number; nonce?: number; text?: string; nickname?: string; visitorId?: string; messageId?: string; seatToken?: string; publicMatch?: boolean; hash?: string; leaderEpoch?: number; roundId?: number; tick?: number; guests?: string[]; handoffEvidence?: { positionTick: number; readyTick: number; positionHash: string; readyHash: string; positionAgeMs: number; readyAgeMs: number; readyAfterPositionMs: number } }
-export type V2HandoffAck = { type: 'handoff-position-accepted' | 'handoff-ready-accepted'; roundId: number; tick: number; leaderEpoch: number; hash: string; successorPeerId?: string }
+export type V2HandoffAck = { type: 'handoff-position-accepted' | 'handoff-ready-accepted'; roundId: number; tick: number; leaderEpoch: number; hash: string; successorPeerId?: string; peerId?: string }
 export type V2LobbyPlayer = { team: number; connected: boolean; ready: boolean; faction: string; nickname?: string; latency?: number | null; /** v1.813（A-22）：入房後仍在洽談、尚未接受應戰。 */ inConversation?: boolean }
 export type V2LobbyMode = 'ffa' | '2v2' | '3v3' | '4v4'
 // v1.813（A-22）：加入前洽談的客戶端事件。opened／message（fromHost）是訪客端
@@ -96,6 +96,7 @@ export class V2Multiplayer {
   onPacket: (packet: unknown, peerId: string) => void = () => {}
   onTransportPacketFailure: (peerId: string, failures: TransportPacketFailure[]) => void = () => {}
   onDisconnect: (peerId?: string) => void = () => {}
+  onSignalingDisconnect: () => void = () => {}
   onConnectionState: (state: V2ConnectionState) => void = () => {}
   onLatency: (peerId: string, milliseconds: number) => void = () => {}
   onInviteStatus: (result: { ok: boolean; published?: boolean; expiresAt?: number; message: string }) => void = () => {}
@@ -543,7 +544,10 @@ export class V2Multiplayer {
       const response = await fetch(workerApiUrl('turn-credentials'), { headers: { accept: 'application/json' }, cache: 'no-store', signal: controller.signal })
       if (!response.ok) {
         if (generation !== this.turnConfigurationGeneration) return
-        if (base.iceTransportPolicy === 'relay') throw new Error('目前網路需要 TURN 中繼，但服務尚未設定或暫時無法提供憑證。請稍後再試。')
+        if (base.iceTransportPolicy === 'relay') {
+          if(response.status===503)throw new Error('目前網路需 TURN 中繼，尚未設定 TURN 服務。請先設定 Worker 憑證後再連線。')
+          throw new Error(`目前網路需 TURN 中繼，但憑證服務暫時無法使用（HTTP ${response.status}）。請稍後再試。`)
+        }
         this.turnRelayNotice = `TURN 中繼憑證服務回 HTTP ${response.status}；將嘗試 STUN 直連，需要 TURN 的網路可能無法連線。`
         deferRetry()
         return
@@ -795,6 +799,7 @@ export class V2Multiplayer {
             this.signalHeartbeat = null
           }
           const directPeerActive = [...this.peers.values()].some(peer => peer.connection.connectionState === 'connected' && peer.channel?.readyState === 'open')
+          if (this.socket === socket) this.onSignalingDisconnect()
           if (this.lastSignalError) this.onStatus(this.lastSignalError)
           else if (directPeerActive) this.onStatus('訊號服務中斷；玩家直連仍可繼續')
           else {
@@ -830,9 +835,9 @@ export class V2Multiplayer {
       if (typeof raw !== 'string') return
       const message = JSON.parse(raw) as V2SignalMessage
       if (message.type === 'handoff-position-accepted' || message.type === 'handoff-ready-accepted') {
-        const valid = Number.isSafeInteger(message.roundId) && Number(message.roundId) >= 0 && Number.isSafeInteger(message.tick) && Number(message.tick) >= 0 && Number.isSafeInteger(message.leaderEpoch) && Number(message.leaderEpoch) >= 0 && typeof message.hash === 'string' && /^[a-f0-9]{8,128}$/i.test(message.hash) && (message.type !== 'handoff-position-accepted' || typeof message.successorPeerId === 'string' && /^p[1-7]$/.test(message.successorPeerId))
+        const valid = Number.isSafeInteger(message.roundId) && Number(message.roundId) >= 0 && Number.isSafeInteger(message.tick) && Number(message.tick) >= 0 && Number.isSafeInteger(message.leaderEpoch) && Number(message.leaderEpoch) >= 0 && typeof message.hash === 'string' && /^[a-f0-9]{8,128}$/i.test(message.hash) && (message.type !== 'handoff-position-accepted' || typeof message.successorPeerId === 'string' && /^p[1-7]$/.test(message.successorPeerId)) && (message.type !== 'handoff-ready-accepted' || typeof message.peerId === 'string' && /^p[1-7]$/.test(message.peerId))
         if (!valid) return
-        this.onHandoffAck({ type: message.type, roundId: Number(message.roundId), tick: Number(message.tick), leaderEpoch: Number(message.leaderEpoch), hash: message.hash!, ...(message.type === 'handoff-position-accepted' ? { successorPeerId: message.successorPeerId } : {}) })
+        this.onHandoffAck({ type: message.type, roundId: Number(message.roundId), tick: Number(message.tick), leaderEpoch: Number(message.leaderEpoch), hash: message.hash!, ...(message.type === 'handoff-position-accepted' ? { successorPeerId: message.successorPeerId } : { peerId: message.peerId }) })
         return
       }
       if ((message as V2SignalMessage & { type: string }).type === 'invite-status') { this.onInviteStatus(message as V2SignalMessage & { ok: boolean; published?: boolean; expiresAt?: number; message: string }); return }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { chooseHandoffSuccessor, handoffGuestsMatchRoster, nextLeaderEpoch, validateHandoffMatchRecordConsent, validateHandoffRoster, validateHostHandoffOffer } from '../src/v2/host-handoff.ts'
+import { chooseHandoffSuccessor, handoffCandidateTimedOut, handoffGuestsMatchRoster, nextHandoffSuccessor, nextLeaderEpoch, validateHandoffMatchRecordConsent, validateHandoffRoster, validateHostHandoffOffer } from '../src/v2/host-handoff.ts'
 
 test('P2P 房主接手候選依席位排序，忽略離線、AI 與現任房主', () => {
   const seats = [
@@ -13,6 +13,12 @@ test('P2P 房主接手候選依席位排序，忽略離線、AI 與現任房主'
   assert.equal(chooseHandoffSuccessor(seats, 3)?.peerId, 'p4')
   assert.equal(chooseHandoffSuccessor([{ team: 1, peerId: 'p1', connected: false, human: true }], 0), null)
   assert.equal(chooseHandoffSuccessor([...seats, seats[0]], 0), null)
+  assert.equal(nextHandoffSuccessor(seats,0,'p3')?.peerId,'p4','未確認候選失敗後應輪到下一位連線真人')
+  assert.equal(nextHandoffSuccessor(seats,0,'p4')?.peerId,'p3','候選輪替應循環且不會卡在最後席')
+  assert.equal(nextHandoffSuccessor(seats,0,'p1')?.peerId,'p3','已離線的舊候選不應阻止選出有效候選')
+  assert.equal(handoffCandidateTimedOut(1000,3499),false,'候選確認期限尚未到時不可提早輪替')
+  assert.equal(handoffCandidateTimedOut(1000,3500),true,'未送達或未確認滿 2.5 秒時必須輪替')
+  assert.equal(handoffCandidateTimedOut(1000,999),false,'時鐘回退不能使候選逾時')
 })
 
 test('房主接手名單完整且 peer ID 必須對應唯一席位', () => {

@@ -162,8 +162,10 @@ test('signaling 房主離線時只提升已確認完整快照的接手席位', a
   host.send(JSON.stringify({ type: 'handoff-position', successorPeerId: 'p1', leaderEpoch: 0, roundId: 4, tick: 900, hash }))
   await positionAck
   const readyAck = waitFor(guests[0], msg => msg.type === 'handoff-ready-accepted' && msg.roundId === 4 && msg.tick === 900 && msg.leaderEpoch === 0 && msg.hash === hash)
+  const hostReadyAck = waitFor(host, msg => msg.type === 'handoff-ready-accepted' && msg.peerId === 'p1' && msg.roundId === 4 && msg.tick === 900 && msg.leaderEpoch === 0 && msg.hash === hash)
   guests[0].send(JSON.stringify({ type: 'handoff-ready', leaderEpoch: 0, roundId: 4, tick: 900, hash }))
   await readyAck
+  await hostReadyAck
   host.close()
   const promoted = await promotedWait
   assert.equal(promoted.peerId, 'p1')

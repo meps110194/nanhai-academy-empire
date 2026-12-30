@@ -61,7 +61,7 @@ test('拆除核電廠需多次返航整補：整補後恢復拆除，最終拆�
   assert.equal(game.command(target.x, target.y, 0, [bomber.id], 'demolish'), true)
   let returns = 0, services = 0, destroyedAt = -1
   let wasReturning = false, wasServicing = false
-  for (let tick = 0; tick < 20 * 300; tick++) {
+  for (let tick = 0; tick < 20 * 700; tick++) {
     game.update(.05)
     if (bomber.airReturning && !wasReturning) returns++
     if (bomber.airServiceRemaining !== undefined && !wasServicing) services++

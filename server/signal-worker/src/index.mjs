@@ -488,7 +488,9 @@ export class SignalLobby extends DurableObject {
       ready.push({ peerId: state.peerId, roundId: msg.roundId, tick: msg.tick, leaderEpoch: msg.leaderEpoch, hash: msg.hash, receivedAt: now })
       host.state.handoffReady = ready
       host.socket.serializeAttachment(host.state)
-      send(socket, { type: 'handoff-ready-accepted', roundId: msg.roundId, tick: msg.tick, leaderEpoch: msg.leaderEpoch, hash: msg.hash })
+      const accepted = { type: 'handoff-ready-accepted', peerId: state.peerId, roundId: msg.roundId, tick: msg.tick, leaderEpoch: msg.leaderEpoch, hash: msg.hash }
+      send(socket, accepted)
+      send(host.socket, accepted)
       return
     }
     if (msg.type === 'publish-invite' || msg.type === 'unpublish-invite') {

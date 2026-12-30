@@ -16,8 +16,12 @@ export function nuclearShockOffset(age:number|readonly number[]|undefined,reduce
   let x=0,y=0
   for(const pulseAge of ages){
     if(pulseAge<0||pulseAge>NUCLEAR_QUAKE_DURATION_SECONDS)continue
-    const progress=pulseAge/NUCLEAR_QUAKE_DURATION_SECONDS,primary=Math.exp(-pulseAge*.92),aftershock=.58*Math.exp(-Math.pow((pulseAge-2.7)/.94,2)),rumble=.56*Math.exp(-pulseAge/8)
-    const strength=10*(primary+aftershock+rumble)*Math.pow(1-progress,.42)
+    const progress=pulseAge/NUCLEAR_QUAKE_DURATION_SECONDS,primary=Math.exp(-pulseAge*.92),aftershock=.58*Math.exp(-Math.pow((pulseAge-2.7)/.94,2)),lateAftershock=.3*Math.exp(-Math.pow((pulseAge-5.3)/1.12,2)),rumble=.42*(1-progress*.2)+.22*Math.exp(-pulseAge/8)
+    // Keep a low, readable rumble through the full eight-second window. The
+    // former pair of exponential pulses had fallen below a visible shake by
+    // the middle of the window, even though the synchronized event remained
+    // active; this tail and later aftershock make the duration match the spec.
+    const strength=10*(primary+aftershock+lateAftershock+rumble)*Math.pow(1-progress,.2)
     x+=Math.sin(pulseAge*15+1.1)*strength
     y+=Math.sin(pulseAge*19+2.3)*strength*.66
   }

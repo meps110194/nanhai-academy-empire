@@ -67,12 +67,15 @@ try {
   assert.equal(await recoveryPage.locator('#art-loading progress').getAttribute('value'),'100','retry should only unlock the game after the missing art decodes')
   await recoveryPage.close()
   const stagedPage=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
+  const stagedAssetRequests=[]
+  stagedPage.on('request',request=>stagedAssetRequests.push(request.url()))
   let releaseBattlefield
   const battlefieldGate=new Promise(resolve=>{releaseBattlefield=resolve})
   await stagedPage.route('**/nanhai-building-atlas-v3.webp',async route=>{await battlefieldGate;await route.continue()})
   await stagedPage.goto(`http://127.0.0.1:${port}/?test-christmas=off`,{waitUntil:'domcontentloaded'})
   await stagedPage.waitForFunction(()=>document.querySelector('#art-loading')?.getAttribute('data-menu-ready')==='true')
   assert.equal(await stagedPage.locator('#art-loading').isVisible(),false,'menu must be usable while battlefield downloads are pending')
+  assert.equal(stagedAssetRequests.some(url=>/nanhai-(sea-early-topdown|sea-air-topdown)-v\d+\.webp/.test(url)),false,'sea and air sheets must not download while the player is still on the opening screen')
   const mobileHomeFirstScreen=await stagedPage.evaluate(()=>{const play=document.querySelector('#play').getBoundingClientRect(),tutorial=document.querySelector('#tutorial-start').getBoundingClientRect();return{play:{top:play.top,bottom:play.bottom},tutorial:{top:tutorial.top,bottom:tutorial.bottom},pageScroll:document.querySelector('.intro-panel').scrollTop,advancedOpen:document.querySelector('#intro-advanced-settings').open,mapOpen:document.querySelector('#intro-map-settings').open}})
   assert.equal(mobileHomeFirstScreen.advancedOpen,false,'multiplayer and advanced options should stay folded on the landing screen')
   assert.equal(mobileHomeFirstScreen.mapOpen,false,'map choices should stay folded until requested')
@@ -81,9 +84,11 @@ try {
   await stagedPage.locator('#tutorial-start').click()
   await stagedPage.locator('#art-loading').waitFor({state:'visible'})
   assert.equal(await stagedPage.locator('#top-hud').isVisible(),false,'battlefield must stay gated until required art decodes')
+  const seaAirRequest=stagedPage.waitForRequest(request=>/nanhai-(sea-early-topdown|sea-air-topdown)-v\d+\.webp/.test(request.url()))
   releaseBattlefield()
   await stagedPage.locator('#art-loading').waitFor({state:'hidden'})
   await stagedPage.locator('#top-hud').waitFor({state:'visible'})
+  await seaAirRequest
   await stagedPage.close()
 
   await page.route('http://127.0.0.1:8787/invites', route => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': `http://127.0.0.1:${port}` }, body: JSON.stringify({ invites: [{ code: 'A2BCDE', nickname: '海風玩家', capacity: 4, players: 2, available: 2, createdAt: Date.now(), expiresAt: Date.now() + 600000 }] }) }))
@@ -203,6 +208,10 @@ try {
   assert.ok(quakeHqPoint,'the local HQ should have a projected screen point during the quake')
   await nuclearProgressPage.locator('#world').click({position:quakeHqPoint})
   await nuclearProgressPage.waitForFunction(()=>document.querySelector('#selection-name')?.textContent?.includes('主城'))
+  assert.equal(await nuclearProgressPage.evaluate(()=>window.__gameDebug?.setNuclearQuakeAgeForTest(6.5)),true,'the renderer should support checking the late aftershock window')
+  await nuclearProgressPage.waitForFunction(()=>{const sample=window.__gameDebug?.nuclearScreenCoordinateSample();return sample&&Math.hypot(sample.offset.x,sample.offset.y)>.5})
+  const lateQuakeCoordinates=await nuclearProgressPage.evaluate(()=>window.__gameDebug?.nuclearScreenCoordinateSample())
+  assert.ok(Math.hypot(lateQuakeCoordinates.offset.x,lateQuakeCoordinates.offset.y)>.5,`the late nuclear aftershock should remain visible near the end of the eight-second quake: ${JSON.stringify(lateQuakeCoordinates)}`)
   await nuclearProgressPage.close()
   const b2ControlPage=await browser.newPage({viewport:{width:1280,height:800}})
   await b2ControlPage.goto(`http://127.0.0.1:${port}/?test-christmas=off`)
@@ -627,6 +636,54 @@ try {
   assert.ok(fogMemory.memoryOverlay>50&&fogMemory.visible<50,'離開後要呈現灰色舊景，並停止更新可見內容')
   assert.equal(fogMemory.rememberedAmount,fogMemory.amountSeen,'離開視野後資源量必須保留最後看見的數值')
   assert.equal(fogMemory.rememberedBuildingHp,fogMemory.buildingSeen,'敵方建築離開視野後要維持最後看見的景象')
+  const nuclearBuildingMemory=await page.evaluate(async()=>{
+    const [{RTSGame,WORLD},{Renderer}]=await Promise.all([import('/src/v2/sim.ts'),import('/src/v2/render.ts')])
+    const match=new RTSGame('jianguo','guoyu',false),home=match.buildings.find(building=>building.team===0&&building.type==='hq'),target=match.buildings.find(building=>building.team===1&&building.type==='barracks'),survivor=match.buildings.find(building=>building.team===1&&building.type==='range'),canvas=document.createElement('canvas'),renderer=new Renderer(canvas)
+    if(!home||!target||!survivor)return null
+    const blastPoint={x:home.x+220,y:home.y+20}
+    target.x=blastPoint.x;target.y=blastPoint.y;survivor.x=blastPoint.x+25;survivor.y=blastPoint.y
+    renderer.render(match,1,0)
+    const remembered=renderer.rememberedBuildings.get(0)?.has(target.id)??false,rememberedSurvivor=renderer.rememberedBuildings.get(0)?.has(survivor.id)??false
+    target.x=home.x<WORLD.width/2?WORLD.width-120:120;target.y=home.y<WORLD.height/2?WORLD.height-120:120;survivor.x=target.x+80;survivor.y=target.y
+    renderer.render(match,2,0)
+    const retainedBeforeBlast=renderer.rememberedBuildings.get(0)?.has(target.id)??false,retainedSurvivorBeforeBlast=renderer.rememberedBuildings.get(0)?.has(survivor.id)??false
+    renderer.buildingDeaths.set(target.id,{building:structuredClone(target),era:match.era[target.team],visible:true,vertical:false,started:2})
+    match.nuclearDestroyedBuildingIds.push(target.id)
+    match.nuclearShockZones.push({x:blastPoint.x,y:blastPoint.y,radius:520,remaining:8,duration:8,sourceTeam:0,knownTo:[0]})
+    match.falloutZones.push({x:blastPoint.x,y:blastPoint.y,radius:200,sourceTeam:0,knownTo:[0]})
+    match.buildings=match.buildings.filter(building=>building.id!==target.id)
+    renderer.render(match,3,0)
+    return{remembered,rememberedSurvivor,retainedBeforeBlast,retainedSurvivorBeforeBlast,rememberedAfterBlast:renderer.rememberedBuildings.get(0)?.has(target.id)??false,rememberedSurvivorAfterBlast:renderer.rememberedBuildings.get(0)?.has(survivor.id)??false,deathFxAfterBlast:renderer.buildingDeaths.has(target.id)}
+  })
+  assert.ok(nuclearBuildingMemory,'the nuclear memory case should find a home HQ and enemy building')
+  assert.equal(nuclearBuildingMemory.remembered,true,'the enemy building should first enter the Renderer memory while visible')
+  assert.equal(nuclearBuildingMemory.rememberedSurvivor,true,'the nearby surviving building should also enter the Renderer memory')
+  assert.equal(nuclearBuildingMemory.retainedBeforeBlast,true,'the last seen building should remain remembered after it leaves vision')
+  assert.equal(nuclearBuildingMemory.retainedSurvivorBeforeBlast,true,'the surviving building should remain in memory before the blast tombstone arrives')
+  assert.equal(nuclearBuildingMemory.rememberedAfterBlast,false,'an opaque nuclear destruction tombstone should erase the remembered building')
+  assert.equal(nuclearBuildingMemory.rememberedSurvivorAfterBlast,true,'the same blast zone must not erase a still-living building memory')
+  assert.equal(nuclearBuildingMemory.deathFxAfterBlast,false,'a nuclear casualty should not leave a visible death animation under fog')
+  const nuclearObserver=await page.evaluate(async()=>{
+    const [{RTSGame,WORLD,NUCLEAR_BLAST_DURATION_SECONDS},{Renderer}]=await Promise.all([import('/src/v2/sim.ts'),import('/src/v2/render.ts')])
+    const match=new RTSGame('jianguo','guoyu',false),site={x:WORLD.width/2,y:WORLD.height/2},blast={x:site.x,y:site.y,type:'blast',time:NUCLEAR_BLAST_DURATION_SECONDS,maxTime:NUCLEAR_BLAST_DURATION_SECONDS,color:'#fff4cb',size:480,nuclearTeam:0},attackerCanvas=document.createElement('canvas'),enemyCanvas=document.createElement('canvas'),attackerRenderer=new Renderer(attackerCanvas,true),enemyRenderer=new Renderer(enemyCanvas,true)
+    match.units.forEach(unit=>{unit.x=70+unit.team*28;unit.y=70});match.buildings.forEach(building=>{building.x=70+building.team*28;building.y=130})
+    match.effects.push(blast)
+    attackerRenderer.center(60,60);enemyRenderer.center(60,60)
+    attackerRenderer.render(match,10,0);enemyRenderer.render(match,10,1)
+    const attackerBounds=attackerRenderer.nuclearObserverBounds,enemyBounds=enemyRenderer.nuclearObserverBounds,siteViewport=attackerRenderer.worldViewportBounds(),siteInMainView=site.x>=siteViewport.left&&site.x<=siteViewport.right&&site.y>=siteViewport.top&&site.y<=siteViewport.bottom
+    blast.time=4;attackerRenderer.render(match,18,0)
+    const stillPlayingAfterPlaneLeaves=attackerRenderer.nuclearBlastStatus(site.x,site.y,18),observerStillVisible=attackerRenderer.nuclearObserverBounds!==null
+    blast.time=.25;attackerRenderer.render(match,22.25,0)
+    return{siteVisible:match.isVisible(0,site),siteInMainView,attackerBounds,enemyBounds,attackerContains:attackerBounds?attackerRenderer.nuclearObserverContains(attackerBounds.x+attackerBounds.width/2,attackerBounds.y+attackerBounds.height/2):false,stillPlayingAfterPlaneLeaves,observerStillVisible,expiredStatus:attackerRenderer.nuclearBlastStatus(site.x,site.y,22.25),expiredBounds:attackerRenderer.nuclearObserverBounds}
+  })
+  assert.equal(nuclearObserver.siteVisible,false,'the attacker should have no scouting vision at the remote blast site')
+  assert.equal(nuclearObserver.siteInMainView,false,'the main camera should remain away from the blast site')
+  assert.ok(nuclearObserver.attackerBounds&&nuclearObserver.attackerContains,'the attacker should receive an actual non-interactive nuclear observer window through fog')
+  assert.equal(nuclearObserver.enemyBounds,null,'an unrelated enemy without vision should not receive an observer window')
+  assert.equal(nuclearObserver.stillPlayingAfterPlaneLeaves,'playing','the nuclear presentation should not depend on the bomber remaining near the blast')
+  assert.equal(nuclearObserver.observerStillVisible,true,'the observer window should remain for the effect lifetime')
+  assert.equal(nuclearObserver.expiredStatus,'complete','the observer window should follow the nuclear effect end time')
+  assert.equal(nuclearObserver.expiredBounds,null,'the observer window should close when the blast presentation ends')
   await page.locator('[data-tab="research"]').click()
   const logisticsCard = page.locator('#command-grid button[aria-label^="補給網｜"]')
   await logisticsCard.click()
@@ -768,8 +825,10 @@ try {
   assert.equal(exportedReplay.version,3,'new replay downloads should declare v3 hash semantics')
   await page.locator('#save-checkpoint').click()
   await page.locator('#toast').filter({ hasText: '戰局已儲存在此裝置' }).waitFor()
-  const storedCheckpoint=await page.evaluate(()=>({current:JSON.parse(localStorage.getItem('nanhai-v2-checkpoint-v11')??'null'),legacyV10:localStorage.getItem('nanhai-v2-checkpoint-v10'),legacyV9:localStorage.getItem('nanhai-v2-checkpoint-v9')}))
-  assert.equal(storedCheckpoint.current?.version,11,'local saves should use checkpoint v11 after the B-2 pass-stage schema change')
+  const storedCheckpoint=await page.evaluate(()=>({current:JSON.parse(localStorage.getItem('nanhai-v2-checkpoint-v13')??'null'),legacyV12:localStorage.getItem('nanhai-v2-checkpoint-v12'),legacyV11:localStorage.getItem('nanhai-v2-checkpoint-v11'),legacyV10:localStorage.getItem('nanhai-v2-checkpoint-v10'),legacyV9:localStorage.getItem('nanhai-v2-checkpoint-v9')}))
+  assert.equal(storedCheckpoint.current?.version,13,'local saves should use checkpoint v13 after B-2 turn-in became persistent mission state')
+  assert.equal(storedCheckpoint.legacyV12,null,'new saves should not write back to the legacy v12 storage key')
+  assert.equal(storedCheckpoint.legacyV11,null,'new saves should not write back to the legacy v11 storage key')
   assert.equal(storedCheckpoint.legacyV10,null,'new saves should not write back to the legacy v10 storage key')
   assert.equal(storedCheckpoint.legacyV9,null,'new saves should not write back to the legacy v9 storage key')
   const savedTime = await page.locator('#time-label').textContent()

@@ -115,6 +115,22 @@ export function chooseHandoffSuccessor(seats: HandoffSeat[], currentHostTeam = 0
     .sort((a, b) => a.team - b.team || a.peerId.localeCompare(b.peerId))[0] ?? null
 }
 
+/** Rotate to the next connected human after a successor failed to confirm. */
+export function nextHandoffSuccessor(seats: HandoffSeat[], currentHostTeam = 0, afterPeerId?: string): HandoffSeat | null {
+  const first = chooseHandoffSuccessor(seats, currentHostTeam)
+  if (!first) return null
+  const eligible = seats.filter(seat => seat.human === true && seat.connected === true && seat.team !== currentHostTeam)
+    .sort((a, b) => a.team - b.team || a.peerId.localeCompare(b.peerId))
+  if (eligible.length < 2 || !afterPeerId) return first
+  const current = eligible.findIndex(seat => seat.peerId === afterPeerId)
+  return eligible[(current + 1 + eligible.length) % eligible.length] ?? first
+}
+
+/** A nonresponsive handoff candidate gets one bounded confirmation window. */
+export function handoffCandidateTimedOut(startedAt: number, now: number, timeoutMs = 2500): boolean {
+  return Number.isFinite(startedAt) && startedAt >= 0 && Number.isFinite(now) && now >= startedAt && Number.isFinite(timeoutMs) && timeoutMs > 0 && now - startedAt >= timeoutMs
+}
+
 export function nextLeaderEpoch(currentEpoch: number): number | null {
   return Number.isSafeInteger(currentEpoch) && currentEpoch >= 0 && currentEpoch < Number.MAX_SAFE_INTEGER
     ? currentEpoch + 1

@@ -321,6 +321,7 @@ export class GameAudio {
     const sampleLevel=fieldCannon?.32:sample?.startsWith('nuclearExplosion')?.46:sample?.startsWith('heavyExplosion')?.42:sample?.startsWith('heavyMetalImpact')?.4:sample?.startsWith('horse')?.34:sample?.startsWith('naval')?.42:.52
     if(sample&&this.playSample(sample,playbackRate,sampleLevel))return
     if(eventType==='nuclear-explosion'){this.impactNoise(1.25,.32,48);this.tone([38,42,46,52][variation],1.4,'sawtooth',.19,0,.26);this.tone([68,74,82,91][variation],1.05,'triangle',.12,.12,.42);this.tone([980,1120,1260,1440][variation],.32,'sine',.045,0,.5)}
+    if(eventType==='nuclear-detected'){this.tone(520,.12,'triangle',.045,0,.65);this.tone(740,.16,'triangle',.05,.14,.7)}
     if(eventType==='nuclear-warning'){for(let pulse=0;pulse<3;pulse++)this.tone(pulse%2?880:660,.2,'square',.06,pulse*.27,.7)}
     if(eventType==='work'&&workKind==='build'){this.impactNoise(.065,.11,1650);this.tone([185,210,235,260][variation],.085,'triangle',.12,0,.52);this.tone([740,880,990,1120][variation],.045,'square',.035,.025,.35)}
     else if(eventType==='work'){this.impactNoise(.055,.075,980);this.tone([245,275,305,340][variation],.07,'triangle',.1,0,.48);this.tone([520,590,660,720][variation],.035,'sine',.03,.025,.62)}

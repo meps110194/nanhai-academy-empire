@@ -16,13 +16,13 @@ async function freePort() {
   return port
 }
 
-function packet(socket, type, timeout = 5000) {
+function packet(socket, type, timeout = 5000, predicate = () => true) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => { cleanup(); reject(new Error(`等待訊號封包逾時：${type}`)) }, timeout)
     const onMessage = raw => {
       let message
       try { message = JSON.parse(raw.toString()) } catch { return }
-      if (message.type !== type) return
+      if (message.type !== type || !predicate(message)) return
       cleanup()
       resolve(message)
     }
@@ -362,9 +362,11 @@ try {
   assert.deepEqual(await position6Accepted, { type: 'handoff-position-accepted', roundId: 2, tick: 500, leaderEpoch: 0, successorPeerId: 'p1', hash: 'a'.repeat(64) }, 'Worker should confirm the exact position and checkpoint hash it stored')
   guest6b.send(JSON.stringify({ type: 'handoff-ready', roundId: 2, tick: 500, leaderEpoch: 0, hash: 'b'.repeat(64) }))
   guest6a.send(JSON.stringify({ type: 'handoff-ready', roundId: 2, tick: 500, leaderEpoch: 0, hash: 'c'.repeat(64) }))
-  const ready6Accepted = packet(guest6a, 'handoff-ready-accepted')
+  const ready6Accepted = packet(guest6a, 'handoff-ready-accepted', 5000, msg => msg.hash === 'a'.repeat(64))
+  const hostReady6Accepted = packet(host6, 'handoff-ready-accepted', 5000, msg => msg.peerId === 'p1' && msg.roundId === 2 && msg.tick === 500 && msg.leaderEpoch === 0 && msg.hash === 'a'.repeat(64))
   guest6a.send(JSON.stringify({ type: 'handoff-ready', roundId: 2, tick: 500, leaderEpoch: 0, hash: 'a'.repeat(64) }))
-  assert.deepEqual(await ready6Accepted, { type: 'handoff-ready-accepted', roundId: 2, tick: 500, leaderEpoch: 0, hash: 'a'.repeat(64) }, 'Worker should confirm the exact ready tick and hash it stored')
+  assert.deepEqual(await ready6Accepted, { type: 'handoff-ready-accepted', peerId: 'p1', roundId: 2, tick: 500, leaderEpoch: 0, hash: 'a'.repeat(64) }, 'Worker should confirm the exact ready tick and hash it stored')
+  assert.deepEqual(await hostReady6Accepted, { type: 'handoff-ready-accepted', peerId: 'p1', roundId: 2, tick: 500, leaderEpoch: 0, hash: 'a'.repeat(64) }, 'Worker should tell the host which guest confirmed the exact checkpoint')
   const promoted6 = packet(guest6a, 'host-promoted')
   const changed6 = packet(guest6b, 'host-changed')
   host6.close()
