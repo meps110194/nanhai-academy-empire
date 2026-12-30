@@ -3371,9 +3371,9 @@ export class RTSGame {
           // physical arc can become an unreachable orbit: the bomber keeps
           // circling the short point while its remaining flight drains. Clear
           // forward before rebuilding the turn only in this low-fuel, close-
-          // waypoint, still-misaligned case; ordinary intercept geometry keeps
-          // the stricter heading capture below.
-          const lowFuelShortTurnRecovery=turnTarget&&turnTargetDistance<=turnCaptureRadius&&headingDelta>1.5&&(u.airFlightRemaining??AIR_SORTIE_SECONDS.b2??0)<=60
+          // waypoint case; ordinary intercept geometry keeps the stricter
+          // heading capture below.
+          const lowFuelShortTurnRecovery=turnTarget&&turnTargetDistance<=turnCaptureRadius&&(u.airFlightRemaining??AIR_SORTIE_SECONDS.b2??0)<=60
           if(lowFuelShortTurnRecovery){u.nuclearPassStage='runway';u.target=b2MissionRunwayPoint(u);this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id);continue}
           if(turnTarget&&(turnTargetDistance>turnCaptureRadius||headingDelta>1.5)){this.move(u,turnTarget,dt,0,1,true,turnRadius);continue}
           // Keep the selected release corridor after the turn. Rebuilding the
