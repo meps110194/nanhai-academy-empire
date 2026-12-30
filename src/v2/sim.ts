@@ -3367,6 +3367,14 @@ export class RTSGame {
           const turnTarget=u.target,turnTargetDistance=turnTarget?D(u,turnTarget):Infinity
           const headingDelta=Math.abs(Math.atan2(Math.sin(lockedHeading-(u.heading??lockedHeading)),Math.cos(lockedHeading-(u.heading??lockedHeading))))
           const turnCaptureRadius=Math.max(turnRadius,physicalTurnRadius)*1.5
+          // Near the end of a sortie, a turn-in point inside the aircraft's
+          // physical arc can become an unreachable orbit: the bomber keeps
+          // circling the short point while its remaining flight drains. Clear
+          // forward before rebuilding the turn only in this low-fuel, close-
+          // waypoint, still-misaligned case; ordinary intercept geometry keeps
+          // the stricter heading capture below.
+          const lowFuelShortTurnRecovery=turnTarget&&turnTargetDistance<=turnCaptureRadius&&headingDelta>1.5&&(u.airFlightRemaining??AIR_SORTIE_SECONDS.b2)<=60
+          if(lowFuelShortTurnRecovery){u.nuclearPassStage='runway';u.target=b2MissionRunwayPoint(u);this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id);continue}
           if(turnTarget&&(turnTargetDistance>turnCaptureRadius||headingDelta>1.5)){this.move(u,turnTarget,dt,0,1,true,turnRadius);continue}
           // Keep the selected release corridor after the turn. Rebuilding the
           // pass direction from the aircraft's current position to the aim
