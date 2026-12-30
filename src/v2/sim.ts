@@ -588,6 +588,18 @@ function b2MissionRunwayPoint(unit:UnitState){
   const runway=(UNIT_TURN_RADIUS.b2??200)*4
   return{x:clamp(unit.x+Math.cos(heading)*runway,20,WORLD.width-20),y:clamp(unit.y+Math.sin(heading)*runway,20,WORLD.height-20)}
 }
+function b2MissionRecoveryRunwayPoint(unit:UnitState){
+  const heading=unit.heading??0,runway=(UNIT_TURN_RADIUS.b2??200)*4,centreHeading=Math.atan2(WORLD.height/2-unit.y,WORLD.width/2-unit.x)
+  const angles=[heading,centreHeading,heading+Math.PI/2,heading-Math.PI/2,heading+Math.PI]
+  const forwardClearance=(angle:number)=>{
+    const dx=Math.cos(angle),dy=Math.sin(angle),x=dx>1e-6?(WORLD.width-20-unit.x)/dx:dx< -1e-6?(unit.x-20)/-dx:Infinity,y=dy>1e-6?(WORLD.height-20-unit.y)/dy:dy< -1e-6?(unit.y-20)/-dy:Infinity
+    return Math.max(0,Math.min(x,y))
+  }
+  const angleDelta=(angle:number)=>Math.abs(Math.atan2(Math.sin(angle-heading),Math.cos(angle-heading)))
+  const safe=angles.map(angle=>({angle,clearance:forwardClearance(angle)})).filter(route=>route.clearance>=(UNIT_TURN_RADIUS.b2??200)*2).sort((a,b)=>angleDelta(a.angle)-angleDelta(b.angle))[0]
+  const angle=safe?.angle??centreHeading,distance=Math.min(runway,Math.max(0,forwardClearance(angle)-20))
+  return{x:unit.x+Math.cos(angle)*distance,y:unit.y+Math.sin(angle)*distance}
+}
 function b2MissionTurnPoint(unit:UnitState,aim:Point,pass:Pick<ReturnType<typeof b2BestPass>,'dx'|'dy'>,turnRadius=Math.max(1,UNIT_TURN_RADIUS.b2??200)){
   return b2TurnInPoint(unit,{x:unit.x+pass.dx,y:unit.y+pass.dy},turnRadius)
 }
@@ -3374,7 +3386,7 @@ export class RTSGame {
           // waypoint case; ordinary intercept geometry keeps the stricter
           // heading capture below.
           const lowFuelShortTurnRecovery=turnTarget&&turnTargetDistance<=turnCaptureRadius&&(u.airFlightRemaining??AIR_SORTIE_SECONDS.b2??0)<=60
-          if(lowFuelShortTurnRecovery){u.nuclearPassStage='runway';u.target=b2MissionRunwayPoint(u);this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id);continue}
+          if(lowFuelShortTurnRecovery){u.nuclearPassStage='runway';u.target=b2MissionRecoveryRunwayPoint(u);this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id);continue}
           if(turnTarget&&(turnTargetDistance>turnCaptureRadius||headingDelta>1.5)){this.move(u,turnTarget,dt,0,1,true,turnRadius);continue}
           // Keep the selected release corridor after the turn. Rebuilding the
           // pass direction from the aircraft's current position to the aim
