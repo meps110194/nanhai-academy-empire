@@ -610,7 +610,7 @@ function b2InitialMissionRoute(unit:UnitState,aim:Point){
   // same first waypoint and stage; otherwise the shared pass heading can be
   // paired with different turn geometry before the fixed-wing controller runs.
   const route=b2IngressRoute(aim,b2ApproachHeading(unit,aim)),startsPass=b2CanStartReleasePass(unit,aim,route.pass),headingDelta=Math.atan2(Math.sin(route.pass.angle-(unit.heading??route.pass.angle)),Math.cos(route.pass.angle-(unit.heading??route.pass.angle))),needsForwardRunway=b2NeedsForwardRunway(unit,aim),needsTurn=!startsPass&&(Math.abs(headingDelta)>.9||needsForwardRunway)
-  const stage:B2MissionStage=startsPass?'pass':needsForwardRunway?'runway':'turn'
+  const stage:B2MissionStage=startsPass?'pass':needsForwardRunway?'runway':needsTurn?'turn':'ingress'
   const target=startsPass?b2ReleaseWaypoint(aim,route.pass):needsTurn?b2MissionTurnPoint(unit,aim,route.pass,b2MissionTurnRadius(aim)):route.entry
   return{...route,startsPass,needsForwardRunway,stage,target}
 }
@@ -3171,8 +3171,8 @@ export class RTSGame {
       // 255 而被自己的核爆炸死；有機場、落點在整補點 300 外時飛行
       // 路徑距爆心最近僅 11（B-2 id 奇偶翻轉的掃描），引爆時存活全
       // 靠相位運氣。圓心沿「落點→圓心」方向外移，使圓心距落點 ≥ 軌
-      // 道半徑＋致死半徑＋96（=586），為固定翼轉彎掃掠保留緩衝；
-      // 整圈理想軌道距爆心至少 356；B-2 飛
+      // 道半徑＋致死半徑＋120（=610），為固定翼轉彎掃掠保留緩衝；
+      // 整圈理想軌道距爆心至少 380；B-2 飛
       // 向偏移圓心即是遠離落點，倒數結束時必在安全圈上。只在倒數期
       // 間（nuclearAim 存在）生效；逐 tick 由現有位置確定性算出，不
       // 新增狀態欄位，快照／重播不用改。偏移圓心箝制在地圖內，避免
@@ -3184,7 +3184,7 @@ export class RTSGame {
         const aim=u.nuclearAim
         if(!aim)return centre
         const orbitRadius=this.airOrbitRadius(u,126)
-        const need=orbitRadius+NUCLEAR_LETHAL_RADIUS+96
+        const need=orbitRadius+NUCLEAR_LETHAL_RADIUS+120
         const d=D(centre,aim)
         if(d>=need)return centre
         const dx=d<1?1:(centre.x-aim.x)/d,dy=d<1?0:(centre.y-aim.y)/d,shift=need-d
