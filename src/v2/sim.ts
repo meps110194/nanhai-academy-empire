@@ -3275,12 +3275,12 @@ export class RTSGame {
           const entry=u.target??b2IngressRoute(aim,b2ApproachHeading(u,aim)).entry,passLength=D(aim,entry),passDx=(aim.x-entry.x)/(passLength||1),passDy=(aim.y-entry.y)/(passLength||1),turnRadius=UNIT_TURN_RADIUS.b2??200,along=(u.x-aim.x)*passDx+(u.y-aim.y)*passDy,crossTrack=Math.abs((u.x-aim.x)*passDy-(u.y-aim.y)*passDx)
           // Capture the release leg from the aircraft's turn-radius envelope.
           // Fixed-wing steering may reach the ingress waypoint with a lateral
-          // offset and a nonzero heading error. Waiting for a 24-unit lane and
-          // 0.25-radian alignment makes the aircraft orbit the waypoint forever.
-          // Enter the pass once it is in the broad turn envelope; the pass stage
-          // checks the actual swept segment, then rebuilds ingress if it misses.
-          const passHeading=Math.atan2(passDy,passDx),headingDelta=Math.abs(Math.atan2(Math.sin(passHeading-(u.heading??passHeading)),Math.cos(passHeading-(u.heading??passHeading))))
-          if(D(u,entry)<=turnRadius*1.1&&along<=-passLength+turnRadius*1.1&&crossTrack<=turnRadius*1.05&&headingDelta<=.9){
+          // offset and a large heading error while it is still turning. Do not
+          // orbit the waypoint waiting for a narrow line and heading window:
+          // hand control to the pass stage inside the broad turn envelope. The
+          // swept segment remains the only release trigger, and a missed pass
+          // rebuilds ingress after it clears the far waypoint.
+          if(D(u,entry)<=turnRadius*1.1&&along<=-passLength+turnRadius*1.1&&crossTrack<=turnRadius*1.05){
             u.nuclearPassStage='pass';u.target=b2ReleaseWaypoint(aim,{dx:passDx,dy:passDy})
           }else{this.move(u,entry,dt,turnRadius*.85,1,true);u.target={...entry};u.targetId=null;continue}
         }
