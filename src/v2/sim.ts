@@ -2454,7 +2454,9 @@ export class RTSGame {
           movementTarget=route.waypoints[0];d=D(u,movementTarget);desiredAngle=Math.atan2(movementTarget.y-u.y,movementTarget.x-u.x);if(steered)steerToward(desiredAngle,true);else angle=desiredAngle;step=stepToward(movementTarget,4,angle);next={x:u.x+Math.cos(angle)*step,y:u.y+Math.sin(angle)*step}
         }
       }
-      if(!route)this.movementRetryAt.set(u.id,{goal:{x:p.x,y:p.y},tick:this.tick+20})
+      // Reserved ferry workers must rotate failed shoreline approaches quickly;
+      // the general 20-tick retry leaves too little recovery time in long AI games.
+      if(!route)this.movementRetryAt.set(u.id,{goal:{x:p.x,y:p.y},tick:this.tick+(u.type==='worker'&&u.boardTargetId!==null?5:20)})
     }
     // v1.789（21 項）補完：沿岸脫困期間，船頭改朝脫困方向（與岸線平行、往深水走），
     // 不再每 tick 被拉回目標方位——否則原地迴轉爭取到的船頭會被下一 tick 的前進步伐
