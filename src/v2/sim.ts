@@ -4467,7 +4467,17 @@ export class RTSGame {
       const eraAdvanceGoal=this.nuclearEraEnabled&&this.era[team]===3&&this.time>360?ERA_COST[4]:null
       const developmentGoal=nuclearGoal??eraAdvanceGoal
       const airfieldMetalReserve=this.era[team]>=3&&!this.buildings.some(building=>building.team===team&&building.type==='airfield'&&building.hp>0)?BUILDING.airfield.cost.metal:0
-      const metalReserve=Math.max(developmentGoal?.metal??80,airfieldMetalReserve)
+      // Keep the market's metal target aligned with the production reserve.
+      // Without this, an era-three AI with an airfield could sit at (for
+      // example) 106 metal: above the generic 80-metal trade threshold but
+      // below the 185 needed by its still-missing bomber. Other spending
+      // correctly preserved the airforce budget, while food-metal trading
+      // never replenished it.
+      const airforceMetalReserve=this.era[team]>=3&&this.buildings.some(building=>building.team===team&&building.type==='airfield'&&building.hp>0&&building.progress>=1)?([['aircraft',2],['interceptor',interceptorTarget],['bomber',1]] as Array<[UnitType,number]>).reduce((reserve,[type,target])=>{
+        const current=this.units.filter(unit=>unit.team===team&&unit.type===type&&unit.hp>0).length+this.buildings.filter(building=>building.team===team).reduce((sum,building)=>sum+building.queue.filter(item=>item.type===type).length,0)
+        return reserve+Math.max(0,target-current)*UNIT[type].cost.metal
+      },0):0
+      const metalReserve=Math.max(developmentGoal?.metal??80,airfieldMetalReserve,airforceMetalReserve)
       const fuelReserve=developmentGoal?.fuel??50
       const tradeReserve:Wallet=empty()
       const nextEra=this.era[team]+1
