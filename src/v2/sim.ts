@@ -3601,6 +3601,11 @@ export class RTSGame {
           attackPositionReached=D(u,target)<=gap
         }else attackPositionReached=this.move(u,target,dt,gap,nuclearIntercept?NUCLEAR_INTERCEPT_SPEED_MULTIPLIER:1,fixedWing)
         if(attackPositionReached){
+          // An interceptor explicitly assigned to a guard post may pursue an
+          // early B-2 route alert, but hold its shot until release. This keeps
+          // the staged second line from consuming its full response window on
+          // an approach that may still turn away from its protected sector.
+          if(committedNuclearIntercept&&target.type==='b2'&&target.nuclearCountdown===undefined&&u.guardPoint)continue
           // v1.788（20 項）：航母本身不再發射抽象投射物——火力改由
           // 艦載機打，否則同一輪會重複計算。航母只負責靠近到作戰
           // 範圍、讓編隊出動，冷卻照常走。（此處 u.type 已被上方
