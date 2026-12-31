@@ -3957,28 +3957,29 @@ export class RTSGame {
     // the HQ anchor also constrains every airfield candidate to the home island.
     const hqAnchor=strategicBuilding||type==='tower'||type==='airfield'?this.buildings.find(building=>building.team===team&&building.type==='hq'&&building.hp>0):undefined
     const workerRegions=new Set(constructionWorkers.map(worker=>landRegionAt(this.mapId,worker.x,worker.y)))
-    // On Isles, repeated housing around the HQ can exhaust its nearby valid
-    // sites while population is already at the cap. Continue the search near
-    // every available home-island worker so a legal house can still be placed
-    // where builders are actually available, even beyond the nearest cluster.
+    // Population housing must be reachable from its builders. Prefer a small
+    // set of nearby worker anchors before the fixed HQ ring; otherwise a legal
+    // site can be selected behind a dense base cluster and leave every builder
+    // assigned but unable to make construction progress. On Isles, keep those
+    // anchors on the island where this housing request originated.
     const houseRegion=type==='house'&&this.mapId==='isles'?landRegionAt(this.mapId,origin.x,origin.y):-1
-    const homeHousingHq=type==='house'&&this.mapId==='isles'?this.buildings.find(building=>building.team===team&&building.type==='hq'&&building.hp>0):undefined
+    const homeHousingHq=type==='house'?this.buildings.find(building=>building.team===team&&building.type==='hq'&&building.hp>0):undefined
     // A house request is local to its caller's island. Do not let the home-HQ
     // fallback turn a failed remote-island request into construction elsewhere;
     // ordinary population housing is already requested around the home HQ.
-    const housingHq=homeHousingHq&&landRegionAt(this.mapId,homeHousingHq.x,homeHousingHq.y)===houseRegion?homeHousingHq:undefined
+    const housingHq=homeHousingHq&&(this.mapId!=='isles'||landRegionAt(this.mapId,homeHousingHq.x,homeHousingHq.y)===houseRegion)?homeHousingHq:undefined
     const housingRegion=housingHq?landRegionAt(this.mapId,housingHq.x,housingHq.y):-1
-    const housingWorkerAnchors=housingHq?constructionWorkers.filter(worker=>landRegionAt(this.mapId,worker.x,worker.y)===housingRegion).sort((a,b)=>D(a,housingHq)-D(b,housingHq)||a.id-b.id).map(worker=>({x:worker.x,y:worker.y})):[]
+    const housingWorkerAnchors=housingHq?constructionWorkers.filter(worker=>this.mapId!=='isles'||landRegionAt(this.mapId,worker.x,worker.y)===housingRegion).sort((a,b)=>D(a,origin)-D(b,origin)||a.id-b.id).slice(0,3).map(worker=>({x:worker.x,y:worker.y})):[]
     const outpostRegion=type==='outpost'&&this.mapId==='isles'?landRegionAt(this.mapId,origin.x,origin.y):-1
     const landedWorkerAnchors=outpostRegion>=0?constructionWorkers.filter(worker=>landRegionAt(this.mapId,worker.x,worker.y)===outpostRegion).sort((a,b)=>D(a,origin)-D(b,origin)||a.id-b.id).map(worker=>({x:worker.x,y:worker.y})):[]
     const strategicAnchors=strategicBuilding?this.buildings.filter(building=>building.team===team&&building.hp>0&&building.progress>=1&&building.type!=='hq'&&building.type!=='outpost'&&workerRegions.has(landRegionAt(this.mapId,building.x,building.y))).sort((a,b)=>Math.min(...constructionWorkers.map(worker=>D(worker,a)))-Math.min(...constructionWorkers.map(worker=>D(worker,b)))).slice(0,12).map(building=>({x:building.x,y:building.y})):[]
     const housingOutposts=(type==='house'||strategicBuilding)?this.buildings.filter(building=>building.team===team&&building.type==='outpost'&&building.hp>0&&building.progress>=1&&(type!=='house'||this.mapId!=='isles'||landRegionAt(this.mapId,building.x,building.y)===houseRegion)).map(building=>({x:building.x,y:building.y})):[]
-    const anchors=[origin,...landedWorkerAnchors,...housingWorkerAnchors,...(hqAnchor?[{x:hqAnchor.x,y:hqAnchor.y}]:[]),...housingOutposts,...strategicAnchors]
+    const anchors=type==='house'?[...housingWorkerAnchors,origin,...housingOutposts]:[origin,...landedWorkerAnchors,...(hqAnchor?[{x:hqAnchor.x,y:hqAnchor.y}]:[]),...housingOutposts,...strategicAnchors]
     const airfieldRegion=type==='airfield'&&this.mapId==='isles'&&hqAnchor?landRegionAt(this.mapId,hqAnchor.x,hqAnchor.y):null
     for(const anchor of anchors){
       const sites:Point[]=[]
       if(type==='dock')sites.push(coastalPoint(this.mapId,anchor,'land',0))
-      else sites.push(anchor)
+      else if(type!=='house'||!housingWorkerAnchors.some(worker=>worker.x===anchor.x&&worker.y===anchor.y))sites.push(anchor)
       const hq=this.buildings.find(building=>building.team===team&&building.type==='hq')
       const direction=hq&&hq.x>WORLD.width/2?-1:1
       const maxRing=type==='house'?10:5
