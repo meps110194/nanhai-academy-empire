@@ -3983,9 +3983,12 @@ export class RTSGame {
         // build rule. A decorative extra 42-unit gap can exhaust crowded
         // island sites even when buildFailureReason would accept the location.
         if(type!=='dock'&&this.buildings.some(building=>D(building,site)<minimumBuildingSpacing(type,building.type)))continue
-        if(!this.constructionWorkPoint({type,team,x:site.x,y:site.y},0,1))continue
         const siteWorkers=constructionWorkers.filter(worker=>this.mapId!=='isles'||landRegionAt(this.mapId,worker.x,worker.y)===landRegionAt(this.mapId,site.x,site.y)).sort((a,b)=>Number(a.harvestId!==null)-Number(b.harvestId!==null)||D(a,site)-D(b,site)||a.id-b.id)
-        const builders=priorityFacility?siteWorkers.slice(0,3):siteWorkers.slice(0,1)
+        let builders:typeof siteWorkers=[]
+        for(let count=priorityFacility?Math.min(3,siteWorkers.length):Math.min(1,siteWorkers.length);count>0;count--){
+          const candidate=siteWorkers.slice(0,count),workSite={type,team,x:site.x,y:site.y}
+          if(candidate.every((_,index)=>this.constructionWorkPoint(workSite,index,count)!==null)){builders=candidate;break}
+        }
         if(builders.length&&!this.buildFailureReason(type,site.x,site.y,team,builders.map(worker=>worker.id))){for(const worker of builders)releaseFerryReservation(worker);return this.build(type,site.x,site.y,team,builders.map(worker=>worker.id))}
       }
     }
