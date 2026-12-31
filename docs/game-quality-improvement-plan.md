@@ -1,4 +1,4 @@
-2026-12-31 exact-SHA run `52863408418`（公開 SHA `e75ff082184ba9471e7cd8673606a7ec81e8e8db`）結果：公開頁 SHA、Chromium、Signal Worker join 與雙端 P2P smoke 通過；unit/service 仍只剩 #90/#95。移除 heading 條件後，#90 確實轉入 runway，但沿機頭前進點被地圖邊界裁切，最後卡在 `(317,1913)`，狀態仍為 runway。新候選在低燃料脫困時，依當前機頭、地圖中心與左右／反向候選方向計算地圖內可飛淨空，選最近且有至少兩個轉彎半徑的跑道點，避免被邊界裁切；一般 runway 邏輯不變。尚待 Pages exact-SHA 驗證，未在本機跑測試／build。
+2026-12-31 exact-SHA run `52865496973`（公開 SHA `e69a044a5925a5ad7f7c2ba55a6feb19f2d02130`）結果：公開頁 SHA、Chromium、Signal Worker join 與雙端 P2P smoke 通過；unit/service 仍只剩 #90/#95。地圖內 runway 候選避開了上一版邊界位置，但 #90 仍反覆停在 runway stage。新候選不再安排第二段 runway；低燃料近轉向點時直接建立離當前位置保留 1.75 個實體轉彎半徑的 ingress 點，低燃料時也不重複觸發入口轉向重派，並於偏離入口時沿新 ingress 重規劃。尚待 Pages exact-SHA 驗證，未在本機跑測試／build。
 
 2026-12-31 Pages 候選 `d5b8eb1` 建置阻塞與修正（未部署）：`Publish GitHub Pages` run `52842295313` 在 production build 型別檢查失敗，沒有進入 artifact／deploy。錯誤證據是協定已設為 v15，但 `GameCheckpoint`／`GameCheckpointDelta` 型別仍只到 v14，且 `b2InitialMissionRoute()` 的 `stage` 被推斷為 `string`。現已補 v15 型別和明確 `B2MissionStage` 聯集；未重跑建置或測試，修正版尚未提交／推送，公開部署仍為 `07dfc7e`。
 

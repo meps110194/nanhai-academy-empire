@@ -588,17 +588,13 @@ function b2MissionRunwayPoint(unit:UnitState){
   const runway=(UNIT_TURN_RADIUS.b2??200)*4
   return{x:clamp(unit.x+Math.cos(heading)*runway,20,WORLD.width-20),y:clamp(unit.y+Math.sin(heading)*runway,20,WORLD.height-20)}
 }
-function b2MissionRecoveryRunwayPoint(unit:UnitState){
-  const heading=unit.heading??0,runway=(UNIT_TURN_RADIUS.b2??200)*4,centreHeading=Math.atan2(WORLD.height/2-unit.y,WORLD.width/2-unit.x)
-  const angles=[heading,centreHeading,heading+Math.PI/2,heading-Math.PI/2,heading+Math.PI]
-  const forwardClearance=(angle:number)=>{
-    const dx=Math.cos(angle),dy=Math.sin(angle),x=dx>1e-6?(WORLD.width-20-unit.x)/dx:dx< -1e-6?(unit.x-20)/-dx:Infinity,y=dy>1e-6?(WORLD.height-20-unit.y)/dy:dy< -1e-6?(unit.y-20)/-dy:Infinity
-    return Math.max(0,Math.min(x,y))
-  }
-  const angleDelta=(angle:number)=>Math.abs(Math.atan2(Math.sin(angle-heading),Math.cos(angle-heading)))
-  const safe=angles.map(angle=>({angle,clearance:forwardClearance(angle)})).filter(route=>route.clearance>=(UNIT_TURN_RADIUS.b2??200)*2).sort((a,b)=>angleDelta(a.angle)-angleDelta(b.angle))[0]
-  const angle=safe?.angle??centreHeading,distance=Math.min(runway,Math.max(0,forwardClearance(angle)-20))
-  return{x:unit.x+Math.cos(angle)*distance,y:unit.y+Math.sin(angle)*distance}
+function b2LowFuelRecoveryRoute(unit:UnitState,aim:Point){
+  const route=b2IngressRoute(aim,b2ApproachHeading(unit,aim)),turnRoom=(UNIT_TURN_RADIUS.b2??200)*1.75
+  // Put ingress beyond the aircraft's immediate turn envelope but keep it as
+  // close as possible to the current position. A full forward runway can be
+  // clipped by a map edge or repeatedly transition runway → turn → runway.
+  const passDistance=Math.max(NUCLEAR_RELEASE_CORRIDOR_RADIUS+96,Math.min(route.passDistance,D(unit,aim)-turnRoom))
+  return{...route,passDistance,entry:{x:aim.x-route.pass.dx*passDistance,y:aim.y-route.pass.dy*passDistance}}
 }
 function b2MissionTurnPoint(unit:UnitState,aim:Point,pass:Pick<ReturnType<typeof b2BestPass>,'dx'|'dy'>,turnRadius=Math.max(1,UNIT_TURN_RADIUS.b2??200)){
   return b2TurnInPoint(unit,{x:unit.x+pass.dx,y:unit.y+pass.dy},turnRadius)
@@ -3386,7 +3382,7 @@ export class RTSGame {
           // waypoint case; ordinary intercept geometry keeps the stricter
           // heading capture below.
           const lowFuelShortTurnRecovery=turnTarget&&turnTargetDistance<=turnCaptureRadius&&(u.airFlightRemaining??AIR_SORTIE_SECONDS.b2??0)<=60
-          if(lowFuelShortTurnRecovery){u.nuclearPassStage='runway';u.target=b2MissionRecoveryRunwayPoint(u);this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id);continue}
+          if(lowFuelShortTurnRecovery){const route=b2LowFuelRecoveryRoute(u,aim);u.nuclearPassStage='ingress';u.nuclearPassHeading=route.pass.angle;u.target=route.entry;this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id);continue}
           if(turnTarget&&(turnTargetDistance>turnCaptureRadius||headingDelta>1.5)){this.move(u,turnTarget,dt,0,1,true,turnRadius);continue}
           // Keep the selected release corridor after the turn. Rebuilding the
           // pass direction from the aircraft's current position to the aim
@@ -3418,7 +3414,8 @@ export class RTSGame {
           const passedEntryOffCorridor=along>-passLength+NUCLEAR_RELEASE_CORRIDOR_RADIUS&&crossTrack>NUCLEAR_RELEASE_CORRIDOR_RADIUS
           if(passedEntryOffCorridor){
             const route=b2IngressRoute(aim,b2ApproachHeading(u,aim)),needsForwardRunway=b2NeedsForwardRunway(u,aim)
-            u.nuclearPassStage=needsForwardRunway?'runway':'turn';u.nuclearPassHeading=route.pass.angle;u.target=needsForwardRunway?b2MissionRunwayPoint(u):b2MissionTurnPoint(u,aim,route.pass,b2MissionTurnRadius(aim))
+            const lowFuelRecovery=(u.airFlightRemaining??AIR_SORTIE_SECONDS.b2??0)<=60,recoveryRoute=lowFuelRecovery?b2LowFuelRecoveryRoute(u,aim):route
+            u.nuclearPassStage=lowFuelRecovery?'ingress':needsForwardRunway?'runway':'turn';u.nuclearPassHeading=recoveryRoute.pass.angle;u.target=lowFuelRecovery?recoveryRoute.entry:needsForwardRunway?b2MissionRunwayPoint(u):b2MissionTurnPoint(u,aim,route.pass,b2MissionTurnRadius(aim))
             this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id)
             continue
           }
@@ -3427,7 +3424,8 @@ export class RTSGame {
           // short, radius-matched turn-in puts it on the release heading
           // before it can cross the entry plane with a large lateral error.
           const alignmentCaptureRadius=Math.max(turnRadius,physicalTurnRadius)*1.5
-          if(D(u,entry)<=alignmentCaptureRadius&&headingDelta>1.2){
+          const lowFuelRecovery=(u.airFlightRemaining??AIR_SORTIE_SECONDS.b2??0)<=60
+          if(D(u,entry)<=alignmentCaptureRadius&&headingDelta>1.2&&!lowFuelRecovery){
             const needsForwardRunway=b2NeedsForwardRunway(u,aim)
             u.nuclearPassStage=needsForwardRunway?'runway':'turn';u.target=needsForwardRunway?b2MissionRunwayPoint(u):b2MissionTurnPoint(u,aim,{dx:passDx,dy:passDy},turnRadius)
             this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id)
