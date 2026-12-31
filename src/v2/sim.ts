@@ -2456,7 +2456,17 @@ export class RTSGame {
       }
       // Reserved ferry workers must rotate failed shoreline approaches quickly;
       // the general 20-tick retry leaves too little recovery time in long AI games.
-      if(!route)this.movementRetryAt.set(u.id,{goal:{x:p.x,y:p.y},tick:this.tick+(u.type==='worker'&&u.boardTargetId!==null?5:20)})
+      if(!route){
+        this.movementRetryAt.set(u.id,{goal:{x:p.x,y:p.y},tick:this.tick+(u.type==='worker'&&u.boardTargetId!==null?5:20)})
+        // AI runs before unit movement. A boarding worker can therefore fail
+        // its shore route on the final movement tick after the last AI turn;
+        // waiting for the next decision leaves the ferry reservation stranded
+        // at the long-sim cutoff. Replan that pickup leg at the failure site.
+        if(u.type==='worker'&&u.boardTargetId!==null&&this.aiTeams.includes(u.team)){
+          const ship=this.units.find(unit=>unit.id===u.boardTargetId&&unit.type==='transport'&&unit.team===u.team&&unit.embarkedOn===null)
+          if(ship?.target===null)this.aiExpandIsland(u.team,this.units.filter(unit=>unit.team===u.team&&unit.type==='worker'&&unit.hp>0))
+        }
+      }
     }
     // v1.789（21 項）補完：沿岸脫困期間，船頭改朝脫困方向（與岸線平行、往深水走），
     // 不再每 tick 被拉回目標方位——否則原地迴轉爭取到的船頭會被下一 tick 的前進步伐
