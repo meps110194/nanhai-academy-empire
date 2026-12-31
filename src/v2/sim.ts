@@ -5192,6 +5192,13 @@ export class RTSGame {
     const seaApproachForShip=(region:number,landing:Point=ship,skipDirect=false,exclude?:Point)=>{
       const margin=navalApproachMargin('transport'),direct=skipDirect?null:coastalPointForIsland(this.mapId,region,landing,'sea',margin)
       if(direct&&(!exclude||D(direct,exclude)>48))return direct
+      // Boarding workers does not require a safe four-passenger landing
+      // formation. If the shoreline landing search has no room on a crowded
+      // island, still give the ferry a clear offshore pickup point beside the
+      // reserved workers; otherwise it can remain near the coast with no
+      // target while those workers stay just outside boarding range.
+      const pickupApproach=radialSeaApproach(region,landing,margin)
+      if(pickupApproach&&(!exclude||D(pickupApproach,exclude)>48))return pickupApproach
       // A legal passenger landing can still have no matching outer-water
       // waypoint when its shoreline segment is blocked by terrain or another
       // island. Search the same island around its perimeter before leaving the
