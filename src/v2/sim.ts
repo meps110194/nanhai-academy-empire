@@ -588,13 +588,11 @@ function b2MissionRunwayPoint(unit:UnitState){
   const runway=(UNIT_TURN_RADIUS.b2??200)*4
   return{x:clamp(unit.x+Math.cos(heading)*runway,20,WORLD.width-20),y:clamp(unit.y+Math.sin(heading)*runway,20,WORLD.height-20)}
 }
-function b2LowFuelRecoveryRoute(unit:UnitState,aim:Point,lockedHeading=unit.nuclearPassHeading??b2ApproachHeading(unit,aim)){
-  const route=b2IngressRoute(aim,lockedHeading)
-  // Keep the already selected release corridor and its normal ingress
-  // clearance. Re-picking a heading from the bomber's changing position can
-  // flip the pass near a map edge and make the low-fuel recovery chase a
-  // moving ingress line until the sortie expires.
-  return route
+function b2LowFuelRecoveryRoute(unit:UnitState,aim:Point){
+  // A short-fuel bomber may have drifted laterally while turning. Rebuild the
+  // pass from its current position so the next entry remains reachable and
+  // the aircraft does not chase a stale corridor across the aim.
+  return b2IngressRoute(aim,b2ApproachHeading(unit,aim))
 }
 function b2MissionTurnPoint(unit:UnitState,aim:Point,pass:Pick<ReturnType<typeof b2BestPass>,'dx'|'dy'>,turnRadius=Math.max(1,UNIT_TURN_RADIUS.b2??200)){
   return b2TurnInPoint(unit,{x:unit.x+pass.dx,y:unit.y+pass.dy},turnRadius)
@@ -3382,7 +3380,7 @@ export class RTSGame {
           // waypoint case; ordinary intercept geometry keeps the stricter
           // heading capture below.
           const lowFuelShortTurnRecovery=turnTarget&&turnTargetDistance<=turnCaptureRadius&&(u.airFlightRemaining??AIR_SORTIE_SECONDS.b2??0)<=60
-          if(lowFuelShortTurnRecovery){const route=b2LowFuelRecoveryRoute(u,aim,lockedHeading);u.nuclearPassStage='ingress';u.nuclearPassHeading=route.pass.angle;u.target=route.entry;this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id);continue}
+          if(lowFuelShortTurnRecovery){const route=b2LowFuelRecoveryRoute(u,aim);u.nuclearPassStage='ingress';u.nuclearPassHeading=route.pass.angle;u.target=route.entry;this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id);continue}
           if(turnTarget&&(turnTargetDistance>turnCaptureRadius||headingDelta>1.5)){this.move(u,turnTarget,dt,0,1,true,turnRadius);continue}
           // Keep the selected release corridor after the turn. Rebuilding the
           // pass direction from the aircraft's current position to the aim

@@ -214,7 +214,7 @@ test('第二次核打擊：整補裝回核彈後再次出擊，引爆時存活',
     if (booms >= 2) break
     if (tick % 400 === 0) drain(game)
   }
-  const finalState=bomberState(),diagnostic=`first-rearm=${JSON.stringify(rearmState)},final=${JSON.stringify(finalState)},booms=${booms},secondCd=${secondCd},secondBoomAt=${secondBoomAt},secondMissionTrace=${JSON.stringify(secondMissionTrace)}`
+  const finalState=bomberState(),diagnostic=`first-rearm=${JSON.stringify(rearmState)},final=${JSON.stringify(finalState)},booms=${booms},secondCd=${secondCd},secondBoomAt=${secondBoomAt},traceCount=${secondMissionTrace.length},traceHead=${JSON.stringify(secondMissionTrace.slice(0,5))},traceTail=${JSON.stringify(secondMissionTrace.slice(-8))}`
   assert.equal(reloaded, true, `第一次爆炸後應存活並整補裝回核彈：${diagnostic}`)
   assert.ok(u.hp>0, `B-2 必須存活才能執行第二次核打擊：${diagnostic}`)
   assert.equal(secondOrderAccepted, true, `裝回核彈後第二道指定核打擊必須被接受：${diagnostic}`)
