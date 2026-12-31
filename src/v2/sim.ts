@@ -5182,7 +5182,11 @@ export class RTSGame {
       if(!island)return null
       let dx=(toward.x-island.x)/island.rx,dy=(toward.y-island.y)/island.ry,length=Math.hypot(dx,dy)
       if(!length){dx=1;dy=0;length=1}
-      const minimumClearance=Math.max(80,margin),baseRadius=1+minimumClearance/Math.min(island.rx,island.ry)
+      // Worker pickup needs a navigable ship-center waypoint. An 80-unit
+      // floor strands ferries on narrow/coastal islands where the transport's
+      // legal 60-unit hull clearance is the closest open water; heading-aware
+      // movement still prevents the hull crossing onto land.
+      const minimumClearance=Math.max(45,margin),baseRadius=1+minimumClearance/Math.min(island.rx,island.ry)
       for(let attempt=0;attempt<12;attempt++){
         const radius=baseRadius+attempt*.12,candidate={x:clamp(island.x+dx/length*island.rx*radius,25,WORLD.width-25),y:clamp(island.y+dy/length*island.ry*radius,25,WORLD.height-25)}
         if(!isLandAt(this.mapId,candidate.x,candidate.y)&&coastDistance(this.mapId,candidate.x,candidate.y)>=minimumClearance)return candidate
