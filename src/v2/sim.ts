@@ -3205,6 +3205,14 @@ export class RTSGame {
         return {x:Math.min(WORLD.width-100,Math.max(100,centre.x+dx*shift)),y:Math.min(WORLD.height-100,Math.max(100,centre.y+dy*shift))}
       }
       const flyNuclearEgress=()=>{
+        const releaseHeading=u.nuclearPassHeading,aim=u.nuclearAim
+        if(releaseHeading!==undefined&&aim){
+          const dx=Math.cos(releaseHeading),dy=Math.sin(releaseHeading),available=b2PassClearance(aim,dx,dy),turnRadius=UNIT_TURN_RADIUS[u.type]??230,runout=Math.max(NUCLEAR_LETHAL_RADIUS+40,Math.min(NUCLEAR_LETHAL_RADIUS+turnRadius+60,available-24)),along=(u.x-aim.x)*dx+(u.y-aim.y)*dy
+          // Keep flying beyond the release line before turning toward the
+          // airfield. A close pass can otherwise begin a 180-degree recovery
+          // turn inside the lethal radius and destroy its own loaded bomber.
+          if(along<runout){const goalAlong=Math.min(available-8,runout+80),waypoint={x:aim.x+dx*goalAlong,y:aim.y+dy*goalAlong};u.target=waypoint;this.move(u,waypoint,dt,0,1,true);return}
+        }
         if(!airfieldServicePoint){u.airHoldPoint??={x:u.x,y:u.y};holdWithoutAirfield(egressCentre(u.airHoldPoint));return}
         // v1.795（A-4）：撤離盤旋舊值寫死半徑 126、時鐘相位，B-2
         // 轉彎半徑 200 追不上，10 秒倒數期間距整補點擺動 51–393；
@@ -3461,11 +3469,11 @@ export class RTSGame {
         u.target={...passTarget};u.targetId=null
         if(segmentCrossesPoint(beforeMove,u,aim,NUCLEAR_RELEASE_CORRIDOR_RADIUS)){
           const targetTeam=this.buildings.filter(building=>building.type==='hq'&&building.hp>0&&!this.isAlly(building.team,u.team)).sort((a,b)=>D(a,aim)-D(b,aim)||a.team-b.team)[0]?.team
-          u.nuclearCountdown=NUCLEAR_COUNTDOWN_SECONDS;u.nuclearAim=aim;delete u.nuclearStrikeOrder;delete u.nuclearPassStage;delete u.nuclearPassHeading;u.target=airfieldServicePoint??null;u.attackMove=false;this.events.push({type:'nuclear-global-alert',countdownSeconds:NUCLEAR_COUNTDOWN_SECONDS,message:'全圖核警報：偵測到 B-2 核打擊倒數，落點情報未公開。'});if(targetTeam!==undefined){u.nuclearTargetTeam=targetTeam;this.events.push({type:'nuclear-warning',team:targetTeam,x:aim.x,y:aim.y,message:`核彈來襲：${NUCLEAR_COUNTDOWN_SECONDS} 秒後爆炸，立即派截擊機或防空部隊攔截 B-2！`})}
+          u.nuclearCountdown=NUCLEAR_COUNTDOWN_SECONDS;u.nuclearAim=aim;delete u.nuclearStrikeOrder;delete u.nuclearPassStage;u.target=airfieldServicePoint??null;u.attackMove=false;this.events.push({type:'nuclear-global-alert',countdownSeconds:NUCLEAR_COUNTDOWN_SECONDS,message:'全圖核警報：偵測到 B-2 核打擊倒數，落點情報未公開。'});if(targetTeam!==undefined){u.nuclearTargetTeam=targetTeam;this.events.push({type:'nuclear-warning',team:targetTeam,x:aim.x,y:aim.y,message:`核彈來襲：${NUCLEAR_COUNTDOWN_SECONDS} 秒後爆炸，立即派截擊機或防空部隊攔截 B-2！`})}
         }
         continue
       }
-      if(u.type==='b2'&&u.nuclearBombLoaded&&u.nuclearCountdown!==undefined){if(!this.isCeasefireActive()){u.nuclearCountdown=Math.max(0,u.nuclearCountdown-dt);if(u.nuclearCountdown===0){const aim=u.nuclearAim??u,revealedTeam=u.nuclearTargetTeam;u.nuclearBombLoaded=false;u.airReturning=true;u.airReturnTarget=null;u.airReturnTargetId=null;delete u.airHoldPoint;u.target=airfieldServicePoint??null;u.nuclearCountdown=undefined;delete u.nuclearTargetTeam;delete u.nuclearAim;delete u.nuclearPassStage;delete u.nuclearPassHeading;delete u.nuclearDefenseGroupCommitted;delete u.demolishTarget;this.explodeNuclear(aim.x,aim.y,u.team,revealedTeam===undefined?[]:[revealedTeam])}}
+        if(u.type==='b2'&&u.nuclearBombLoaded&&u.nuclearCountdown!==undefined){if(!this.isCeasefireActive()){u.nuclearCountdown=Math.max(0,u.nuclearCountdown-dt);if(u.nuclearCountdown===0){const aim=u.nuclearAim??u,revealedTeam=u.nuclearTargetTeam;u.nuclearBombLoaded=false;u.airReturning=true;u.airReturnTarget=null;u.airReturnTargetId=null;delete u.airHoldPoint;u.target=airfieldServicePoint??null;u.nuclearCountdown=undefined;delete u.nuclearTargetTeam;delete u.nuclearAim;delete u.nuclearPassStage;delete u.nuclearPassHeading;delete u.nuclearDefenseGroupCommitted;delete u.demolishTarget;this.explodeNuclear(aim.x,aim.y,u.team,revealedTeam===undefined?[]:[revealedTeam])}}
         // v1.795（A-4）：倒數期間只由撤離盤旋移動 B-2，否則下方
         // `if(u.target)` 會在同一 tick 再朝整補點（盤旋中心）直飛
         // 一次——兩次 move() 互相打架，飛機會穿過盤旋中心（距整補
@@ -3517,9 +3525,8 @@ export class RTSGame {
         u.targetId=null;target=undefined;continue}
       if(u.patrol&&target&&(!this.isVisible(u.team,target)||segmentDistance(target,u.patrol.origin,u.patrol.destination)>180)){u.targetId=null;target=undefined}
       const nuclearIntercept=u.type==='interceptor'&&target?.type==='b2'&&target.nuclearBombLoaded&&(target.nuclearStrikeOrder===true||target.nuclearCountdown!==undefined)
-      // A pre-release route alert commits defenses and lets them pursue the
-      // bomber. Weapons open fire once the actual fifteen-second release
-      // countdown starts, so the warning is a usable interception window.
+      // A pre-release route alert commits defenses and lets them pursue and
+      // fire before the bomber reaches the release line.
       const committedNuclearIntercept=(u.type==='interceptor'||u.type==='aa-vehicle')&&target?.type==='b2'&&target.nuclearBombLoaded&&(target.nuclearStrikeOrder===true||target.nuclearCountdown!==undefined)
       if(u.guardPoint&&target&&!committedNuclearIntercept&&(!this.isVisible(u.team,target)||D(target,u.guardPoint)>Math.max(180,range+100))){u.targetId=null;target=undefined}
       if(u.guardPoint&&target&&!committedNuclearIntercept&&D(target,u.guardPoint)>this.defenseEnvelope(u)+('progress'in target?BUILDING[target.type].radius*.5:0)){

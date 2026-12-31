@@ -6,7 +6,7 @@
 // (2) 核倒數中的 B-2 拒收拆除令，避免旗標殘留。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { RTSGame } from '../src/v2/sim.ts'
+import { NUCLEAR_LETHAL_RADIUS, RTSGame } from '../src/v2/sim.ts'
 
 const makeGame = () => new RTSGame('jianguo', 'guoyu', false, 2, [], undefined, 'lowland', 'easy', true)
 const step = (game, seconds) => { for (let i = 0; i < seconds * 20; i++) game.update(.05) }
@@ -152,6 +152,7 @@ test('核倒數中的 B-2 拒收拆除令：命令退回、旗標不殘留，倒
     if (game.events.some(e => e.type === 'nuclear-explosion')) { exploded = true; explosionState = {x:b2.x,y:b2.y,heading:b2.heading,hp:b2.hp,distanceToBlast:Math.hypot(b2.x-foe.x,b2.y-foe.y),airReturning:b2.airReturning??false,target:b2.target}; break }
   }
   assert.equal(exploded, true, '先前的核打擊倒數應照常引爆，不被拆除令取消')
+  assert.ok(explosionState.distanceToBlast > NUCLEAR_LETHAL_RADIUS, `B-2 應沿投放航向飛出核爆致死圈再返航：${JSON.stringify(explosionState)}`)
   assert.equal(own.hp, own.maxHp, '被拒的拆除令不應傷害己方兵營')
   assert.equal(b2.demolishTarget, undefined, '引爆後拆除旗標仍不應殘留')
   let serviced = false
