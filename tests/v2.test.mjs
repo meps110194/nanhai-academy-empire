@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { RTSGame, ERAS, ERA_COST, ERA_TIME, UNIT, UNIT_NAMES, BUILDING, COUNTERS, FACTIONS, coastlineAt, coastDistance, coastalPoint, coastalPointForIsland, isLandAt, landRegionAt, loadReplay, TRANSPORT_CAPACITY, GIANT_MECH_WADING_DEPTH, diffCheckpoint, applyCheckpointDelta, checkpointTransfer, SNAPSHOT_FIELD_REGISTRY, WORLD, MAPS, NUCLEAR_BLAST_DURATION_SECONDS, NUCLEAR_COUNTDOWN_SECONDS, NUCLEAR_SHOCK_RADIUS, NUCLEAR_SHOCK_DURATION, NUCLEAR_SHOCK_EFFICIENCY, NUCLEAR_FALLOUT_RADIUS, minimumBuildingSpacing, unitVisionRadius, buildingVisionRadius, segmentCrossesPoint } from '../src/v2/sim.ts'
+import { RTSGame, ERAS, ERA_COST, ERA_TIME, UNIT, UNIT_NAMES, BUILDING, COUNTERS, FACTIONS, coastlineAt, coastDistance, coastalPoint, coastalPointForIsland, isLandAt, landRegionAt, loadReplay, TRANSPORT_CAPACITY, GIANT_MECH_WADING_DEPTH, diffCheckpoint, applyCheckpointDelta, checkpointTransfer, SNAPSHOT_FIELD_REGISTRY, WORLD, MAPS, NUCLEAR_BLAST_DURATION_SECONDS, NUCLEAR_COUNTDOWN_SECONDS, NUCLEAR_LETHAL_RADIUS, NUCLEAR_SHOCK_RADIUS, NUCLEAR_SHOCK_DURATION, NUCLEAR_SHOCK_EFFICIENCY, NUCLEAR_FALLOUT_RADIUS, minimumBuildingSpacing, unitVisionRadius, buildingVisionRadius, segmentCrossesPoint } from '../src/v2/sim.ts'
 import { minimapRectForViewport } from '../src/v2/layout.ts'
 import { navalApproachMargin } from '../src/v2/movement.ts'
 import { AI_NUCLEAR_B2_FLEET_TARGET } from '../src/v2/ai.ts'
@@ -1609,7 +1609,11 @@ test('B-2 抵達轉向點後仍沿下令時鎖定的方向飛越爆心',()=>{
   assert.equal(bomber.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`B-2 should complete the selected release pass (${nuclearMissionDebug(game,[bomber])})`)
   assert.equal(bomber.nuclearAim.x,target.x)
   assert.equal(bomber.nuclearAim.y,target.y)
-  assert.equal(bomber.nuclearPassHeading,undefined,'the pass direction should clear after release')
+  assert.equal(bomber.nuclearPassHeading,lockedHeading,'the pass direction should remain locked while the bomber clears its own blast radius')
+  for(let tick=0;tick<20*5&&bomber.nuclearPassHeading!==undefined;tick++)game.update(.05)
+  assert.equal(bomber.nuclearCountdown>0,true,'the bomber should still be in its warning window after leaving the release corridor')
+  assert.equal(bomber.nuclearPassHeading,undefined,'the pass direction should clear once the bomber is safely outside the blast radius')
+  assert.ok(Math.hypot(bomber.x-bomber.nuclearAim.x,bomber.y-bomber.nuclearAim.y)>NUCLEAR_LETHAL_RADIUS,'the egress heading must not clear before the bomber exits the lethal radius')
 })
 
 test('AI B-2 返航整補期間不會把待辦目標轉成核打擊航線',()=>{

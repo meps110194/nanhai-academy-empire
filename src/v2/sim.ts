@@ -3213,6 +3213,10 @@ export class RTSGame {
           // turn inside the lethal radius and destroy its own loaded bomber.
           if(along<runout){const goalAlong=Math.min(available-8,runout+80),waypoint={x:aim.x+dx*goalAlong,y:aim.y+dy*goalAlong};u.target=waypoint;this.move(u,waypoint,dt,0,1,true);return}
         }
+        // The locked release direction is only needed until the bomber has
+        // cleared the lethal radius. Drop it before switching to the airfield
+        // route so released missions do not retain stale pass state.
+        delete u.nuclearPassHeading
         if(!airfieldServicePoint){u.airHoldPoint??={x:u.x,y:u.y};holdWithoutAirfield(egressCentre(u.airHoldPoint));return}
         // v1.795（A-4）：撤離盤旋舊值寫死半徑 126、時鐘相位，B-2
         // 轉彎半徑 200 追不上，10 秒倒數期間距整補點擺動 51–393；
