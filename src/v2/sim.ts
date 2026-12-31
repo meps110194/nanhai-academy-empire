@@ -3035,14 +3035,21 @@ export class RTSGame {
         let shore=pickupRegion>=0?coastalPointForIsland(this.mapId,pickupRegion,shoreToward,'land',55):coastalPoint(this.mapId,shoreToward,'land',55)
         const boardingRetry=this.movementRetryAt.get(u.id),retryMatchesShore=Boolean(shore&&boardingRetry&&D(boardingRetry.goal,shore)<=48),retryExpired=retryMatchesShore&&this.tick>=boardingRetry!.tick
         if(pickupRegion>=0&&retryExpired&&shore){
-          // Rebuilding the same shoreline route after a land unit stalls can
-          // repeat the same unreachable approach forever. Rotate to another
-          // safe shore on this island only after the normal retry expires.
-          const island=MAPS[this.mapId].islands[pickupRegion],phase=(Math.floor(this.tick/10)+u.id)%8
-          for(let offset=1;offset<8;offset++){
-            const angle=((phase+offset)%8)*Math.PI/4,toward={x:island.x+Math.cos(angle)*island.rx*2,y:island.y+Math.sin(angle)*island.ry*2},alternative=coastalPointForIsland(this.mapId,pickupRegion,toward,'land',55)
-            if(alternative&&D(alternative,boardingRetry!.goal)>48){shore=alternative;break}
+          // A single clearance-55 point can be trapped behind a crowded base
+          // even while another point on the same coast is reachable. After a
+          // failed route, search the whole island at three legal shore
+          // clearances and keep every candidate inside the ship's boarding
+          // radius. Rotate the starting spoke so retries explore the coast.
+          const island=MAPS[this.mapId].islands[pickupRegion],phase=(Math.floor(this.tick/10)+u.id)%16,alternatives:Point[]=[]
+          for(let offset=1;offset<=16;offset++){
+            const angle=((phase+offset)%16)*Math.PI/8,toward={x:island.x+Math.cos(angle)*island.rx*2,y:island.y+Math.sin(angle)*island.ry*2}
+            for(const clearance of [55,28,10]){
+              const candidate=coastalPointForIsland(this.mapId,pickupRegion,toward,'land',clearance)
+              if(candidate&&D(candidate,shoreToward)<=230&&D(candidate,boardingRetry!.goal)>48&&!alternatives.some(point=>D(point,candidate)<8))alternatives.push(candidate)
+            }
           }
+          alternatives.sort((a,b)=>D(a,u)-D(b,u)||a.x-b.x||a.y-b.y)
+          if(alternatives.length)shore=alternatives[0]
         }
         if(pickupRegion>=0&&(!shore||D(shore,shoreToward)>230)){
           // The nearest safe shore returned by the geometric helper can be
