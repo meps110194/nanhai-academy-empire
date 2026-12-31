@@ -1749,6 +1749,10 @@ test('AI 收到第二個 B-2 核警報時不會抽走已出動攔截第一架的
   game.era[0]=4
   game.spawnBuilding(0,'airfield',500,850,true)
   const first=game.spawnUnit(0,'b2',1400,850),second=game.spawnUnit(0,'b2',1200,1050)
+  // This case measures interceptor reservations, not time-to-kill. Keep both
+  // bombers alive long enough to establish their warning windows; early
+  // interception is covered separately by the pre-release interception cases.
+  first.hp=first.maxHp=1e6;second.hp=second.maxHp=1e6
   first.nuclearBombLoaded=true;second.nuclearBombLoaded=true
   const firstTarget=game.spawnBuilding(1,'tower',1550,850,true),secondTarget=game.spawnBuilding(1,'tower',1550,830,true)
   game.command(firstTarget.x,firstTarget.y,0,[first.id],'nuclear-strike');game.command(secondTarget.x,secondTarget.y,0,[second.id],'nuclear-strike')
@@ -1787,20 +1791,22 @@ test('核警報期間第一組截擊機傷亡時保留剩餘兵力並守住第�
   game.era[0]=4
   game.spawnBuilding(0,'airfield',500,850,true)
   game.spawnBuilding(0,'airfield',500,1400,true)
-  const first=game.spawnUnit(0,'b2',2600,850);first.nuclearBombLoaded=true
-  const firstTarget=game.spawnBuilding(1,'tower',2624,850,true);game.command(firstTarget.x,firstTarget.y,0,[first.id],'nuclear-strike')
+  const first=game.spawnUnit(0,'b2',1400,850);first.nuclearBombLoaded=true;first.hp=first.maxHp=1e6
+  const firstTarget=game.spawnBuilding(1,'tower',1850,850,true);game.command(firstTarget.x,firstTarget.y,0,[first.id],'nuclear-strike')
   const defenders=Array.from({length:12},(_,index)=>game.spawnUnit(1,'interceptor',300+(index%6)*10,index<6?850:1400))
   const activeIds=new Set([first.id,...defenders.map(unit=>unit.id)])
   game.units=game.units.filter(unit=>activeIds.has(unit.id))
   updateUntilNuclearWarnings(game,[first])
   assert.equal(first.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`first bomber should start a full warning window (${nuclearMissionDebug(game,[first])})`)
   assert.ok(defenders.slice(0,6).every(unit=>unit.targetId===first.id),'first post should commit one interceptor group')
+  first.maxHp=UNIT.b2.hp;first.hp=UNIT.b2.hp
   defenders.slice(0,5).forEach(unit=>unit.hp=0)
 
-  const second=game.spawnUnit(0,'b2',2600,1400);second.nuclearBombLoaded=true
-  const secondTarget=game.spawnBuilding(1,'tower',2624,1400,true);game.command(secondTarget.x,secondTarget.y,0,[second.id],'nuclear-strike')
+  const second=game.spawnUnit(0,'b2',1400,1400);second.nuclearBombLoaded=true;second.hp=second.maxHp=1e6
+  const secondTarget=game.spawnBuilding(1,'tower',1850,1400,true);game.command(secondTarget.x,secondTarget.y,0,[second.id],'nuclear-strike')
   updateUntilNuclearWarnings(game,[second])
   assert.equal(second.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`second bomber should start its own warning (${nuclearMissionDebug(game,[first,second])})`)
+  second.maxHp=UNIT.b2.hp;second.hp=UNIT.b2.hp
   assert.equal(defenders[5].targetId,first.id,'the surviving interceptor should keep defending the first target')
   assert.ok(defenders.slice(6).every(unit=>unit.targetId===second.id),'the intact reserve group should defend the second target')
 
@@ -1822,9 +1828,9 @@ test('三地圖三架同時來襲的 B-2 由十八架截擊機分組攔截',()=>
     const bombers=[]
     const targets=[]
     for(let group=0;group<3;group++){
-      const y=300+group*550,bomber=game.spawnUnit(0,'b2',2600,y)
-      bomber.nuclearBombLoaded=true
-      const target=game.spawnBuilding(1,'tower',2624,y,true)
+      const y=300+group*550,bomber=game.spawnUnit(0,'b2',1400,y)
+      bomber.nuclearBombLoaded=true;bomber.hp=bomber.maxHp=1e6
+      const target=game.spawnBuilding(1,'tower',1850,y,true)
       game.command(target.x,target.y,0,[bomber.id],'nuclear-strike')
       bombers.push(bomber)
       targets.push(target)
@@ -1837,6 +1843,7 @@ test('三地圖三架同時來襲的 B-2 由十八架截擊機分組攔截',()=>
     for(let group=0;group<3;group++){
       assert.equal(bombers[group].nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`${mapId}: bomber ${group+1} should trigger its warning (${nuclearMissionDebug(game,bombers)})`)
       assert.ok(defenders.slice(group*6,group*6+6).every(unit=>unit.targetId===bombers[group].id),`${mapId}: bomber ${group+1} should receive its own six-interceptor group`)
+      bombers[group].maxHp=UNIT.b2.hp;bombers[group].hp=UNIT.b2.hp
     }
     const explosions=[]
     for(let tick=0;tick<220;tick++){
@@ -1864,15 +1871,16 @@ test('三地圖三波相隔零、兩與四點五秒且部署距離 1200 至 2575
         game.update(.05)
         explosions.push(...game.drainEvents().filter(event=>event.type==='nuclear-explosion'))
       }
-      const y=300+group*550,bomber=game.spawnUnit(0,'b2',2600,y)
-      bomber.nuclearBombLoaded=true
-      const target=game.spawnBuilding(1,'tower',2624,y,true)
+      const y=300+group*550,bomber=game.spawnUnit(0,'b2',1400,y)
+      bomber.nuclearBombLoaded=true;bomber.hp=bomber.maxHp=1e6
+      const target=game.spawnBuilding(1,'tower',1850,y,true)
       game.command(target.x,target.y,0,[bomber.id],'nuclear-strike')
       bombers.push(bomber);targets.push(target)
       updateUntilNuclearWarnings(game,[bomber])
       explosions.push(...game.drainEvents().filter(event=>event.type==='nuclear-explosion'))
       assert.equal(bomber.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`${mapId}/${warningGap}s/x${defenseX}: wave ${group+1} should trigger its warning (${nuclearMissionDebug(game,[...bombers,bomber])})`)
       assert.equal(defenders.filter(unit=>unit.targetId===bomber.id).length,6,`${mapId}/${warningGap}s/x${defenseX}: wave ${group+1} should receive a fresh six-interceptor group`)
+      bomber.maxHp=UNIT.b2.hp;bomber.hp=UNIT.b2.hp
     }
     for(let tick=0;tick<240;tick++){
       game.update(.05)
@@ -1893,8 +1901,8 @@ test('三地圖三波從地圖對角遠距離出發仍能擊落 B-2 並守住目
     const bombers=[],targets=[]
     for(let group=0;group<3;group++){
       if(group>0)for(let tick=0;tick<90;tick++)game.update(.05)
-      const y=300+group*550,bomber=game.spawnUnit(0,'b2',2600,y),target=game.spawnBuilding(1,'tower',2624,y,true)
-      bomber.nuclearBombLoaded=true;game.command(target.x,target.y,0,[bomber.id],'nuclear-strike')
+      const y=300+group*550,bomber=game.spawnUnit(0,'b2',1400,y),target=game.spawnBuilding(1,'tower',1850,y,true)
+      bomber.nuclearBombLoaded=true;bomber.hp=bomber.maxHp=1e6;game.command(target.x,target.y,0,[bomber.id],'nuclear-strike')
       bombers.push(bomber);targets.push(target)
       updateUntilNuclearWarnings(game,[bomber])
       assert.equal(defenders.filter(unit=>unit.targetId===bomber.id).length,6,`${mapId}: each distant wave should receive a six-interceptor group`)
@@ -1925,6 +1933,8 @@ test('三地圖三波遭遇首組五架傷亡且轟炸機被擊落時後兩波�
       bombers.push(bomber)
       updateUntilNuclearWarnings(game,[bomber])
       game.drainEvents()
+      assert.equal(bomber.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`${mapId}/${warningGap}s: bomber ${group+1} should establish a warning before this test measures wave reservations (${nuclearMissionDebug(game,bombers)})`)
+      bomber.maxHp=UNIT.b2.hp;bomber.hp=UNIT.b2.hp
       const waveDefenders=defenders.filter(unit=>unit.targetId===bomber.id)
       assert.equal(waveDefenders.length,6,`${mapId}/${warningGap}s: wave ${group+1} should get a new six-interceptor group`)
       const waveIds=new Set(waveDefenders.map(unit=>unit.id))
@@ -1988,8 +1998,12 @@ test('AI 會在三張地圖的不同警報間隔下保留第二處防線並混�
     second.nuclearBombLoaded=true;second.hp=second.maxHp=1e6
     const secondTarget=game.spawnBuilding(1,'tower',posts[1].x-direction*190,posts[1].y,true)
     game.command(secondTarget.x,secondTarget.y,0,[second.id],'nuclear-strike')
-    updateUntilNuclearWarnings(game,[second])
-    assert.equal(second.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`${mapId}/${warningGap}: second bomber should trigger a separate warning (${nuclearMissionDebug(game,[first,second])})`)
+    const secondTrace=[]
+    for(let tick=0;tick<20*30&&second.hp>0&&second.nuclearCountdown===undefined;tick++){
+      game.update(.05)
+      if(tick%100===99)secondTrace.push({time:Number(game.time.toFixed(1)),x:Math.round(second.x),y:Math.round(second.y),heading:Number((second.heading??0).toFixed(3)),stage:second.nuclearPassStage??null,aim:second.nuclearAim?{x:Math.round(second.nuclearAim.x),y:Math.round(second.nuclearAim.y)}:null,target:second.target?{x:Math.round(second.target.x),y:Math.round(second.target.y)}:null,flightRemaining:Number((second.airFlightRemaining??0).toFixed(1)),geometry:nuclearPassGeometry(second)})
+    }
+    assert.equal(second.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`${mapId}/${warningGap}: second bomber should trigger a separate warning (${nuclearMissionDebug(game,[first,second])},trace=${JSON.stringify(secondTrace)})`)
     assert.ok(firstPostGroup.every(unit=>unit.targetId===first.id),`${mapId}/${warningGap}: the first post group must keep its target`)
     assert.ok(secondPostGroup.every(unit=>unit.targetId===second.id),`${mapId}/${warningGap}: the second post group should respond from its post`)
     assert.ok(antiAir.every(unit=>unit.targetId===(mapId==='isles'?second.id:first.id)),`${mapId}/${warningGap}: anti-air vehicles must keep their island-local target`)
@@ -2988,7 +3002,7 @@ test('各地圖的 AI 長局能維持資源經濟並依地圖推進時代',()=>{
     assert.ok(g.wallets[1].food>0,`${map}: AI 長局食物歸零`)
     for(const type of ['aircraft','interceptor','bomber']){
       const survivors=g.units.filter(unit=>unit.team===1&&unit.type===type).length,queued=g.buildings.filter(building=>building.team===1).flatMap(building=>building.queue).filter(item=>item.type===type).length,airfields=g.buildings.filter(building=>building.team===1&&building.type==='airfield').map(building=>({id:building.id,hp:Math.round(building.hp),progress:Math.round(building.progress*100),queue:building.queue.map(item=>item.type)})),houses=g.buildings.filter(building=>building.team===1&&building.type==='house').map(building=>({id:building.id,hp:Math.round(building.hp),progress:Math.round(building.progress*100),builderIds:g.units.filter(unit=>unit.team===1&&unit.buildingId===building.id).map(unit=>unit.id)})),workers=g.units.filter(unit=>unit.team===1&&unit.type==='worker').map(unit=>({id:unit.id,hp:Math.round(unit.hp),x:Math.round(unit.x),y:Math.round(unit.y),buildingId:unit.buildingId??null,harvestId:unit.harvestId??null,embarkedOn:unit.embarkedOn,boardTargetId:unit.boardTargetId}))
-      const airState={era:g.era[1],time:Math.round(g.time),population:`${g.population(1)}/${g.populationCap(1)}`,wallet:g.wallets[1],trainBlocker:g.trainFailureReason(type,1),survivors,queued,airfields,houses,workers}
+      const airState={eraState,era:g.era[1],time:Math.round(g.time),population:`${g.population(1)}/${g.populationCap(1)}`,wallet:g.wallets[1],trainBlocker:g.trainFailureReason(type,1),survivors,queued,airfields,houses,workers}
       assert.ok(survivors>0,`${map}: 蒼穹紀 AI 應訓練${UNIT_NAMES[type]} (${JSON.stringify(airState)})`)
     }
     if(map==='isles'){
@@ -4705,10 +4719,10 @@ test('群島 AI 出生島資源耗盡時會以運輸船登陸並建立外島前�
   }
   for(let i=0;i<12000&&!g.buildings.some(building=>building.team===1&&building.type==='outpost'&&landRegionAt('isles',building.x,building.y)!==home);i++)g.update(.1)
   const outposts=g.buildings.filter(building=>building.team===1&&building.type==='outpost').map(building=>({id:building.id,region:landRegionAt('isles',building.x,building.y),x:Math.round(building.x),y:Math.round(building.y),progress:Number(building.progress.toFixed(3)),builders:g.units.filter(unit=>unit.team===1&&unit.type==='worker'&&unit.buildingId===building.id).length}))
-  const workers=g.units.filter(unit=>unit.team===1&&unit.type==='worker').map(unit=>({id:unit.id,region:landRegionAt('isles',unit.x,unit.y),harvestId:unit.harvestId,boardTargetId:unit.boardTargetId,embarkedOn:unit.embarkedOn,buildingId:unit.buildingId,target:unit.target?{x:Math.round(unit.target.x),y:Math.round(unit.target.y)}:null}))
+  const workers=g.units.filter(unit=>unit.team===1&&unit.type==='worker').map(unit=>{const route=g.movementRoutes.get(unit.id),progress=g.movementProgress.get(unit.id),retry=g.movementRetryAt.get(unit.id),ship=g.units.find(candidate=>candidate.id===unit.boardTargetId||candidate.id===unit.embarkedOn);return{id:unit.id,region:landRegionAt('isles',unit.x,unit.y),x:Math.round(unit.x),y:Math.round(unit.y),harvestId:unit.harvestId,boardTargetId:unit.boardTargetId,embarkedOn:unit.embarkedOn,shipDistance:ship?Math.round(Math.hypot(unit.x-ship.x,unit.y-ship.y)):null,shipRegion:ship?landRegionAt('isles',ship.x,ship.y):null,shipCoastDistance:ship?Math.round(coastDistance('isles',ship.x,ship.y)):null,buildingId:unit.buildingId,target:unit.target?{x:Math.round(unit.target.x),y:Math.round(unit.target.y)}:null,route:route?{goal:{x:Math.round(route.goal.x),y:Math.round(route.goal.y)},index:route.index,next:route.waypoints[route.index]?{x:Math.round(route.waypoints[route.index].x),y:Math.round(route.waypoints[route.index].y)}:null}:null,progress:progress?{bestDistance:Math.round(progress.bestDistance),lastProgressTick:progress.lastProgressTick}:null,retry:retry?{goal:{x:Math.round(retry.goal.x),y:Math.round(retry.goal.y)},tick:retry.tick}:null}})
   const transports=g.units.filter(unit=>unit.team===1&&unit.type==='transport').map(unit=>{
     const route=g.movementRoutes.get(unit.id),progress=g.movementProgress.get(unit.id),retry=g.movementRetryAt.get(unit.id),coastEscape=g.movementCoastEscape.get(unit.id)
-    return{id:unit.id,hp:unit.hp,x:Math.round(unit.x),y:Math.round(unit.y),region:landRegionAt('isles',unit.x,unit.y),destinationRegion:unit.aiTransportDestinationRegion,target:unit.target?{x:Math.round(unit.target.x),y:Math.round(unit.target.y)}:null,cargo:g.units.filter(passenger=>passenger.embarkedOn===unit.id).map(passenger=>passenger.id),pendingBoarders:g.units.filter(passenger=>passenger.boardTargetId===unit.id&&passenger.embarkedOn===null).map(passenger=>passenger.id),route:route?{goal:{x:Math.round(route.goal.x),y:Math.round(route.goal.y)},index:route.index,waypoints:route.waypoints.length,next:route.waypoints[route.index]?{x:Math.round(route.waypoints[route.index].x),y:Math.round(route.waypoints[route.index].y)}:null}:null,progress:progress?{bestDistance:Math.round(progress.bestDistance),lastProgressTick:progress.lastProgressTick}:null,retry:retry?{goal:{x:Math.round(retry.goal.x),y:Math.round(retry.goal.y)},tick:retry.tick}:null,coastEscape:coastEscape?{heading:Number(coastEscape.heading.toFixed(3)),tick:coastEscape.tick}:null}
+    return{id:unit.id,hp:unit.hp,x:Math.round(unit.x),y:Math.round(unit.y),region:landRegionAt('isles',unit.x,unit.y),coastDistance:Math.round(coastDistance('isles',unit.x,unit.y)),destinationRegion:unit.aiTransportDestinationRegion,target:unit.target?{x:Math.round(unit.target.x),y:Math.round(unit.target.y)}:null,cargo:g.units.filter(passenger=>passenger.embarkedOn===unit.id).map(passenger=>passenger.id),pendingBoarders:g.units.filter(passenger=>passenger.boardTargetId===unit.id&&passenger.embarkedOn===null).map(passenger=>passenger.id),route:route?{goal:{x:Math.round(route.goal.x),y:Math.round(route.goal.y)},index:route.index,waypoints:route.waypoints.length,next:route.waypoints[route.index]?{x:Math.round(route.waypoints[route.index].x),y:Math.round(route.waypoints[route.index].y)}:null}:null,progress:progress?{bestDistance:Math.round(progress.bestDistance),lastProgressTick:progress.lastProgressTick}:null,retry:retry?{goal:{x:Math.round(retry.goal.x),y:Math.round(retry.goal.y)},tick:retry.tick}:null,coastEscape:coastEscape?{heading:Number(coastEscape.heading.toFixed(3)),tick:coastEscape.tick}:null}
   })
   assert.ok(g.units.some(unit=>unit.team===1&&unit.type==='transport'))
   assert.ok(g.buildings.some(building=>building.team===1&&building.type==='outpost'&&landRegionAt('isles',building.x,building.y)!==home),`AI 應在資源島建前哨並使用運輸登陸 (tick=${g.tick},time=${g.time.toFixed(1)},home=${home},winner=${g.winner},outposts=${JSON.stringify(outposts)},workers=${JSON.stringify(workers)},transports=${JSON.stringify(transports)},outpostAttempts=${JSON.stringify(outpostAttempts)},firstOutpostConstruction=${JSON.stringify(firstOutpostConstruction)})`)

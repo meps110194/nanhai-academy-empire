@@ -195,6 +195,7 @@ test('完整對局：困難 AI 陸軍首攻在 480 秒總攻門檻發生，空�
   }
   assert.ok(firstLandAssault !== null, '困難 AI 陸軍應在 500 秒內發起首攻')
   assert.ok(firstLandAssault >= 480 && firstLandAssault <= 482, `困難 AI 陸軍首攻應在 480 秒門檻，實際 ${firstLandAssault}`)
-  assert.ok(firstAirTarget !== null, '困難 AI 空軍應在 500 秒內接敵')
+  const airState={time:Number(game.time.toFixed(1)),era:game.era[1],airSortie:game.aiShouldAirSortie(1),airUnits:game.units.filter(unit=>unit.team===1&&airTypes.includes(unit.type)).map(unit=>({id:unit.id,type:unit.type,hp:Math.round(unit.hp),targetId:unit.targetId,target:unit.target,patrol:unit.patrol,returning:unit.airReturning??false,flightRemaining:Number((unit.airFlightRemaining??0).toFixed(1))})),airfields:game.buildings.filter(building=>building.team===1&&building.type==='airfield').map(building=>({id:building.id,hp:Math.round(building.hp),progress:Number(building.progress.toFixed(2)),queue:building.queue.map(item=>({type:item.type,remaining:Number(item.remaining.toFixed(1))}))})),visibleEnemies:game.units.filter(unit=>unit.team===0&&unit.hp>0&&unit.embarkedOn===null&&game.isVisible(1,unit)).map(unit=>({id:unit.id,type:unit.type,x:Math.round(unit.x),y:Math.round(unit.y)}))}
+  assert.ok(firstAirTarget !== null, `困難 AI 空軍應在 500 秒內接敵；末態=${JSON.stringify(airState)}`)
   assert.ok(firstAirTarget >= 360 && firstAirTarget < 480, `困難 AI 空軍首個目標應在 360 秒出擊門檻後、480 秒總攻前出現，實際 ${firstAirTarget}`)
 })

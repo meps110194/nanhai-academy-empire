@@ -4681,7 +4681,7 @@ export class RTSGame {
     if(this.aiShouldAirSortie(team)||assaultReady){
       const visibleAirUnits=ai.filter(unit=>unit.hp>0&&UNIT[unit.type].domain==='air'&&unit.type!=='b2'&&unit.type!=='carrier-plane'&&!(unit.type==='interceptor'&&unit.guardPoint)).sort((a,b)=>a.id-b.id)
       const visibleAirTargets:Array<UnitState|BuildingState>=[
-        ...this.units.filter(enemy=>enemy.hp>0&&enemy.embarkedOn===null&&enemy.type!=='worker'&&enemy.type!=='transport'&&!this.isAlly(enemy.team,team)&&this.isVisible(team,enemy)),
+        ...this.units.filter(enemy=>enemy.hp>0&&enemy.embarkedOn===null&&enemy.type!=='transport'&&!this.isAlly(enemy.team,team)&&this.isVisible(team,enemy)),
         ...this.buildings.filter(building=>building.hp>0&&['barracks','range','stable','forge','dock','airfield','nuclear-plant','mech-yard','tower'].includes(building.type)&&!this.isAlly(building.team,team)&&this.isVisible(team,building)),
       ].sort((a,b)=>a.id-b.id)
       for(const aircraft of visibleAirUnits){
@@ -4689,7 +4689,11 @@ export class RTSGame {
           const counter='queue'in candidate?1:(COUNTERS[aircraft.type][candidate.type]??1)
           const required=Math.max(1,Math.ceil(candidate.hp/Math.max(1,UNIT[aircraft.type].damage*counter*4)))
           const assigned=airAssignedCounts.get(candidate.id)??0
-          const buildingPriority='queue'in candidate?(candidate.type==='tower'?0:candidate.type==='nuclear-plant' ? .04:candidate.type==='airfield' ? .08:candidate.type==='mech-yard' ? .12:.16):0
+          // Visible workers are valid harassment targets when no military
+          // force or strategic facility is exposed. Keep them below every
+          // combat unit and military building so air sorties do not abandon
+          // a higher-value engagement to chase an economy unit.
+          const buildingPriority='queue'in candidate?(candidate.type==='tower'?0:candidate.type==='nuclear-plant' ? .04:candidate.type==='airfield' ? .08:candidate.type==='mech-yard' ? .12:.16):candidate.type==='worker' ? .32 : 0
           return{candidate,score:assigned/required+buildingPriority+D(aircraft,candidate)/25000}
         }).sort((a,b)=>a.score-b.score||a.candidate.id-b.candidate.id)[0]?.candidate
         if(objective){airTargetAssignments.set(aircraft.id,objective);airAssignedCounts.set(objective.id,(airAssignedCounts.get(objective.id)??0)+1)}
@@ -4895,6 +4899,19 @@ export class RTSGame {
       return center
     }
     const transportMargin=navalApproachMargin('transport')
+    const fallbackTransportMargin=Math.max(80,Math.floor(transportMargin*.6))
+    const radialSeaApproach=(region:number,toward:Point,margin:number):Point|null=>{
+      const island=MAPS.isles.islands[region]
+      if(!island)return null
+      let dx=(toward.x-island.x)/island.rx,dy=(toward.y-island.y)/island.ry,length=Math.hypot(dx,dy)
+      if(!length){dx=1;dy=0;length=1}
+      const minimumClearance=Math.max(80,margin),baseRadius=1+minimumClearance/Math.min(island.rx,island.ry)
+      for(let attempt=0;attempt<12;attempt++){
+        const radius=baseRadius+attempt*.12,candidate={x:clamp(island.x+dx/length*island.rx*radius,25,WORLD.width-25),y:clamp(island.y+dy/length*island.ry*radius,25,WORLD.height-25)}
+        if(!isLandAt(this.mapId,candidate.x,candidate.y)&&coastDistance(this.mapId,candidate.x,candidate.y)>=minimumClearance)return candidate
+      }
+      return null
+    }
     const plannedPassengers=cargo.length?[...cargo,...pendingBoarders]:pendingBoarders.length?pendingBoarders:[...(sourceGroup?.units??[])].sort((a,b)=>D(ship,a)-D(ship,b)||a.id-b.id).slice(0,TRANSPORT_CAPACITY)
     let passengerTypes=plannedPassengers.slice(0,TRANSPORT_CAPACITY).map(unit=>unit.type)
     const sourceSea=coastalPointForIsland(this.mapId,sourceRegion,MAPS.isles.islands[targetRegion],'sea',transportMargin)??radialSea(sourceRegion,MAPS.isles.islands[targetRegion],transportMargin)
@@ -4928,12 +4945,13 @@ export class RTSGame {
       }
     }
     const primaryCoastalSea=primaryLanding?coastalPointForIsland(this.mapId,targetRegion,primaryLanding,'sea',transportMargin):null
+    const primaryFallbackSea=primaryLanding?(coastalPointForIsland(this.mapId,targetRegion,primaryLanding,'sea',fallbackTransportMargin)??radialSeaApproach(targetRegion,primaryLanding,fallbackTransportMargin)):null
     const primaryRadialSea=primaryLanding?radialSea(targetRegion,primaryLanding,transportMargin):null
-    const primarySea=primaryCoastalSea??(primaryLanding&&primaryRadialSea&&D(primaryLanding,primaryRadialSea)<=220?primaryRadialSea:null)
+    const primarySea=primaryCoastalSea??primaryFallbackSea??(primaryLanding&&primaryRadialSea&&D(primaryLanding,primaryRadialSea)<=220?primaryRadialSea:null)
     const approachFallback=!primarySea?(()=>{
       const island=MAPS.isles.islands[targetRegion]
       for(let spoke=0;spoke<8;spoke++){
-        const angle=spoke*Math.PI/4,toward={x:island.x+Math.cos(angle)*island.rx*2,y:island.y+Math.sin(angle)*island.ry*2},candidate=this.safeTransportLanding(targetRegion,toward,80,team,passengerTypes),approach=candidate?coastalPointForIsland(this.mapId,targetRegion,candidate,'sea',transportMargin):null
+        const angle=spoke*Math.PI/4,toward={x:island.x+Math.cos(angle)*island.rx*2,y:island.y+Math.sin(angle)*island.ry*2},candidate=this.safeTransportLanding(targetRegion,toward,80,team,passengerTypes),approach=candidate?(coastalPointForIsland(this.mapId,targetRegion,candidate,'sea',transportMargin)??radialSeaApproach(targetRegion,candidate,transportMargin)??coastalPointForIsland(this.mapId,targetRegion,candidate,'sea',fallbackTransportMargin)??radialSeaApproach(targetRegion,candidate,fallbackTransportMargin)):null
         if(candidate&&approach)return{landing:candidate,approach}
       }
       return null
@@ -4942,12 +4960,12 @@ export class RTSGame {
       const island=MAPS.isles.islands[targetRegion],lanePhase=Math.floor(Math.max(0,fleetLane)*8/Math.max(1,armyFleet.length)),phase=(Math.floor(stalledRoute.tick/10)+lanePhase)%8
       for(let offset=0;offset<8;offset++){
         const angle=((phase+offset)%8)*Math.PI/4,toward={x:island.x+Math.cos(angle)*island.rx*2,y:island.y+Math.sin(angle)*island.ry*2},candidate=this.safeTransportLanding(targetRegion,toward,80,team,passengerTypes)
-        const approach=candidate?coastalPointForIsland(this.mapId,targetRegion,candidate,'sea',transportMargin):null
+        const approach=candidate?(coastalPointForIsland(this.mapId,targetRegion,candidate,'sea',transportMargin)??radialSeaApproach(targetRegion,candidate,transportMargin)??coastalPointForIsland(this.mapId,targetRegion,candidate,'sea',fallbackTransportMargin)??radialSeaApproach(targetRegion,candidate,fallbackTransportMargin)):null
         if(candidate&&approach&&(!primaryLanding||D(candidate,primaryLanding)>96))return candidate
       }
       return null
     })():null
-    const landing=retryLanding??(primarySea?primaryLanding:approachFallback?.landing)??primaryLanding,targetSea=retryLanding?coastalPointForIsland(this.mapId,targetRegion,retryLanding,'sea',transportMargin):primarySea??approachFallback?.approach??null
+    const landing=retryLanding??(primarySea?primaryLanding:approachFallback?.landing)??primaryLanding,targetSea=retryLanding?(coastalPointForIsland(this.mapId,targetRegion,retryLanding,'sea',transportMargin)??radialSeaApproach(targetRegion,retryLanding,transportMargin)??coastalPointForIsland(this.mapId,targetRegion,retryLanding,'sea',fallbackTransportMargin)??radialSeaApproach(targetRegion,retryLanding,fallbackTransportMargin)):primarySea??approachFallback?.approach??null
     const routePoint=(destination:Point)=>{
       if(retryStalledWaypoint||hasSafeSeaCorridor(this.mapId,ship,destination,transportMargin))return destination
       const safePoint=(point:Point)=>!isLandAt(this.mapId,point.x,point.y)&&coastDistance(this.mapId,point.x,point.y)>=Math.max(170,transportMargin)
