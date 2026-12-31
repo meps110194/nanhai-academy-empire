@@ -3381,7 +3381,12 @@ export class RTSGame {
           // heading capture below.
           const lowFuelShortTurnRecovery=turnTarget&&turnTargetDistance<=turnCaptureRadius&&(u.airFlightRemaining??AIR_SORTIE_SECONDS.b2??0)<=60
           if(lowFuelShortTurnRecovery){const route=b2LowFuelRecoveryRoute(u,aim);u.nuclearPassStage='ingress';u.nuclearPassHeading=route.pass.angle;u.target=route.entry;this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id);continue}
-          if(turnTarget&&(turnTargetDistance>turnCaptureRadius||headingDelta>1.5)){this.move(u,turnTarget,dt,0,1,true,turnRadius);continue}
+          // The waypoint marks the intended turn, but a fixed-wing aircraft
+          // cannot brake onto it. Requiring both waypoint proximity and a
+          // tight heading window can make the bomber orbit the point forever.
+          // Finish the turn by heading alignment; then ingress owns a fresh
+          // point on the locked pass corridor from the aircraft's real pose.
+          if(turnTarget&&headingDelta>.25){this.move(u,turnTarget,dt,0,1,true,turnRadius);continue}
           // Keep the selected release corridor after the turn. Rebuilding the
           // pass direction from the aircraft's current position to the aim
           // makes the route depend on the turn waypoint's lateral offset and
@@ -3901,7 +3906,7 @@ export class RTSGame {
     // Near the population cap, housing must be able to reclaim harvesters;
     // otherwise every worker can keep an active resource target and no one
     // can start the house that would unblock air-force production.
-    const priorityFacility=strategicBuilding||nuclearForgePrerequisite||type==='airfield'||type==='house'||type==='outpost'&&this.mapId==='isles'
+    const priorityFacility=strategicBuilding||nuclearForgePrerequisite||type==='airfield'||type==='house'||type==='tower'||type==='outpost'&&this.mapId==='isles'
     // Housing is the recovery path when population is nearly capped. A worker
     // merely reserved for a ferry has not left the island and must not keep
     // the AI from building the house that unlocks production. Other buildings
