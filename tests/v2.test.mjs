@@ -4821,6 +4821,28 @@ test('群島工人渡船目的島岸點重試逾時後改選同島安全航點',
   assert.equal(workers.every(worker=>worker.embarkedOn===ship.id),true,'keep the cargo aboard until a legal landing is reached')
 })
 
+test('群島工人岸上路徑失敗後渡船同步重選接兵航點',()=>{
+  const g=new RTSGame('jianguo','guoyu',true,2,[1],[0,1],'isles','standard')
+  g.tick=300;g.time=15;g.aiTeams=[1]
+  const home=g.buildings.find(building=>building.team===1&&building.type==='hq')
+  assert.ok(home)
+  const region=landRegionAt('isles',home.x,home.y),island=MAPS.isles.islands[region]
+  const oldApproach=coastalPointForIsland('isles',region,{x:island.x-island.rx*2,y:island.y},'sea',navalApproachMargin('transport'))
+  assert.ok(oldApproach,'the fixture needs an existing pickup waypoint on the opposite shoreline')
+  const ship=g.spawnUnit(1,'transport',oldApproach.x,oldApproach.y),cargo=g.spawnUnit(1,'worker',oldApproach.x,oldApproach.y),boarder=g.spawnUnit(1,'worker',home.x+35,home.y+30)
+  cargo.embarkedOn=ship.id;boarder.boardTargetId=ship.id;ship.target={...oldApproach};ship.aiTransportDestinationRegion=region
+  const failedShore=coastalPointForIsland('isles',region,ship,'land',55)
+  assert.ok(failedShore,'the fixture needs a shore point for the failed worker route')
+  g.movementRetryAt.set(boarder.id,{goal:{...failedShore},tick:g.tick})
+  const previousApproach={...ship.target}
+
+  g.aiExpandIsland(1,[])
+
+  assert.ok(boarder.boardTargetId===ship.id&&!boarder.embarkedOn,'keep the worker reservation while replanning a failed shore route')
+  assert.ok(ship.target,'the ferry should retain a legal approach while the worker retries')
+  assert.notDeepEqual(ship.target,previousApproach,'a failed worker shore route must invalidate the ferry’s stale pickup waypoint')
+})
+
 test('群島軍運接管載工人的船後仍保留回接兵島航線',()=>{
   const g=new RTSGame('jianguo','guoyu',true,2,[1],[0,1],'isles','standard')
   g.era[1]=3

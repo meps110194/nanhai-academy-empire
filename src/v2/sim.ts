@@ -5232,7 +5232,7 @@ export class RTSGame {
     if(cargo.length){
       const reservedWorkers=this.units.filter(unit=>unit.team===team&&unit.type==='worker'&&unit.boardTargetId===ship.id&&unit.embarkedOn===null)
       if(reservedWorkers.length){
-        const pickupRegion=landRegionAt(this.mapId,reservedWorkers[0].x,reservedWorkers[0].y),boardersSharePickup=pickupRegion>=0&&reservedWorkers.every(unit=>landRegionAt(this.mapId,unit.x,unit.y)===pickupRegion),atPickupCoast=boardersSharePickup&&this.nearestIslandRegion(ship)===pickupRegion&&coastDistance(this.mapId,ship.x,ship.y)<160&&reservedWorkers.every(worker=>D(ship,worker)<=230)
+        const pickupRegion=landRegionAt(this.mapId,reservedWorkers[0].x,reservedWorkers[0].y),boardersSharePickup=pickupRegion>=0&&reservedWorkers.every(unit=>landRegionAt(this.mapId,unit.x,unit.y)===pickupRegion),workerRetryExpired=reservedWorkers.some(worker=>{const retry=this.movementRetryAt.get(worker.id);return Boolean(retry&&this.tick>=retry.tick)}),workerRouteFailed=reservedWorkers.some(worker=>this.movementRetryAt.has(worker.id)),atPickupCoast=boardersSharePickup&&!workerRouteFailed&&this.nearestIslandRegion(ship)===pickupRegion&&coastDistance(this.mapId,ship.x,ship.y)<160&&reservedWorkers.every(worker=>D(ship,worker)<=230)
         const releaseReservations=()=>{
           for(const worker of reservedWorkers){worker.boardTargetId=null;worker.target=null;worker.targetId=null;this.movementRoutes.delete(worker.id);this.movementProgress.delete(worker.id);this.movementRetryAt.delete(worker.id);this.movementCoastEscape.delete(worker.id)}
           pendingBoarders=this.units.filter(unit=>unit.boardTargetId===ship.id&&unit.embarkedOn===null).length
@@ -5242,19 +5242,28 @@ export class RTSGame {
         }
         if(!boardersSharePickup)releaseReservations()
         if(boardersSharePickup&&!atPickupCoast){
-          const retry=this.movementRetryAt.get(ship.id),retryMatchesTarget=Boolean(ship.target&&retry&&D(retry.goal,ship.target)<=48),retryExpired=retryMatchesTarget&&this.tick>=retry!.tick,pickup=seaApproachForShip(pickupRegion,reservedWorkers[0],retryExpired)
+          const retry=this.movementRetryAt.get(ship.id),retryMatchesTarget=Boolean(ship.target&&retry&&D(retry.goal,ship.target)<=48),retryExpired=retryMatchesTarget&&this.tick>=retry!.tick,replanPickup=retryExpired||workerRetryExpired,pickup=seaApproachForShip(pickupRegion,reservedWorkers[0],replanPickup,replanPickup?ship.target??undefined:undefined)
           if(pickup){
             // Any live waypoint on the reserved pickup island remains the
             // active route until that exact waypoint's retry expires. The
             // radial fallback can select a different shoreline sample on a
             // later AI tick; comparing it to the previous sample would clear
             // navigation every turn and strand cargo plus boarding workers.
-            const keepsPickupRoute=ship.target!==null&&this.nearestIslandRegion(ship.target)===pickupRegion&&!retryExpired
+            const keepsPickupRoute=ship.target!==null&&this.nearestIslandRegion(ship.target)===pickupRegion&&!replanPickup
             if(!keepsPickupRoute){
               delete ship.aiTransportDestinationRegion
               this.movementRoutes.delete(ship.id);this.movementProgress.delete(ship.id);this.movementRetryAt.delete(ship.id);this.movementCoastEscape.delete(ship.id)
               ship.target=pickup
             }
+            return
+          }
+          if(workerRetryExpired){
+            // Keep the shore reservation when the hull cannot find a fresh
+            // legal approach yet. The failed worker route will rotate again
+            // on its own retry; dropping the reservation here strands cargo.
+            ship.target=null
+            delete ship.aiTransportDestinationRegion
+            this.movementRoutes.delete(ship.id);this.movementProgress.delete(ship.id);this.movementRetryAt.delete(ship.id);this.movementCoastEscape.delete(ship.id)
             return
           }
           releaseReservations()
