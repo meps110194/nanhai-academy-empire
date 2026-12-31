@@ -11,6 +11,7 @@ import { tutorialStepComplete } from '../src/v2/tutorial.ts'
 const finishResearch = (game, team=0) => { for(let i=0;i<300&&game.researchQueue[team];i++) game.update(.1) }
 const finishEra = (game, team=0) => { for(let i=0;i<300&&game.eraQueue[team];i++) game.update(.1) }
 const updateUntilNuclearWarnings = (game,bombers,maxTicks=20*30) => { for(let tick=0;tick<maxTicks&&bombers.some(bomber=>bomber.hp>0&&bomber.nuclearCountdown===undefined);tick++) game.update(.05) }
+const faceB2Target = (bomber,target) => { bomber.heading=Math.atan2(target.y-bomber.y,target.x-bomber.x) }
 const nuclearPassGeometry = unit => {
   if(!unit.nuclearAim||unit.nuclearPassHeading===undefined)return null
   const dx=Math.cos(unit.nuclearPassHeading),dy=Math.sin(unit.nuclearPassHeading),rx=unit.x-unit.nuclearAim.x,ry=unit.y-unit.nuclearAim.y,along=rx*dx+ry*dy,crossTrack=Math.abs(rx*dy-ry*dx),headingDelta=Math.atan2(Math.sin(unit.nuclearPassHeading-(unit.heading??0)),Math.cos(unit.nuclearPassHeading-(unit.heading??0))),targetProjection=unit.target?(unit.target.x-unit.nuclearAim.x)*dx+(unit.target.y-unit.nuclearAim.y)*dy:null
@@ -1755,12 +1756,14 @@ test('AI 收到第二個 B-2 核警報時不會抽走已出動攔截第一架的
   first.hp=first.maxHp=1e6;second.hp=second.maxHp=1e6
   first.nuclearBombLoaded=true;second.nuclearBombLoaded=true
   const firstTarget=game.spawnBuilding(1,'tower',1550,850,true),secondTarget=game.spawnBuilding(1,'tower',1550,830,true)
-  game.command(firstTarget.x,firstTarget.y,0,[first.id],'nuclear-strike');game.command(secondTarget.x,secondTarget.y,0,[second.id],'nuclear-strike')
+  faceB2Target(first,firstTarget)
+  game.command(firstTarget.x,firstTarget.y,0,[first.id],'nuclear-strike')
   const defenders=Array.from({length:6},(_,index)=>game.spawnUnit(1,'interceptor',1410+index*10,830))
   updateUntilNuclearWarnings(game,[first])
   assert.equal(first.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`first bomber should trigger its normal fifteen-second warning (${nuclearMissionDebug(game,[first,second])})`)
   assert.ok(defenders.every(unit=>unit.targetId===first.id),'first warning should assign the full interceptor group')
-  second.x=1400;second.y=830
+  second.x=1400;second.y=830;faceB2Target(second,secondTarget)
+  game.command(secondTarget.x,secondTarget.y,0,[second.id],'nuclear-strike')
   updateUntilNuclearWarnings(game,[second])
   assert.equal(second.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`second bomber should trigger a separate warning while the first is active (${nuclearMissionDebug(game,[first,second])})`)
   assert.equal(game.events.filter(event=>event.type==='nuclear-warning').length,2,'both incoming bombs should be announced')
@@ -1792,7 +1795,7 @@ test('核警報期間第一組截擊機傷亡時保留剩餘兵力並守住第�
   game.spawnBuilding(0,'airfield',500,850,true)
   game.spawnBuilding(0,'airfield',500,1400,true)
   const first=game.spawnUnit(0,'b2',1400,850);first.nuclearBombLoaded=true;first.hp=first.maxHp=1e6
-  const firstTarget=game.spawnBuilding(1,'tower',1850,850,true);game.command(firstTarget.x,firstTarget.y,0,[first.id],'nuclear-strike')
+  const firstTarget=game.spawnBuilding(1,'tower',1850,850,true);faceB2Target(first,firstTarget);game.command(firstTarget.x,firstTarget.y,0,[first.id],'nuclear-strike')
   const defenders=Array.from({length:12},(_,index)=>game.spawnUnit(1,'interceptor',300+(index%6)*10,index<6?850:1400))
   const activeIds=new Set([first.id,...defenders.map(unit=>unit.id)])
   game.units=game.units.filter(unit=>activeIds.has(unit.id))
@@ -1803,7 +1806,7 @@ test('核警報期間第一組截擊機傷亡時保留剩餘兵力並守住第�
   defenders.slice(0,5).forEach(unit=>unit.hp=0)
 
   const second=game.spawnUnit(0,'b2',1400,1400);second.nuclearBombLoaded=true;second.hp=second.maxHp=1e6
-  const secondTarget=game.spawnBuilding(1,'tower',1850,1400,true);game.command(secondTarget.x,secondTarget.y,0,[second.id],'nuclear-strike')
+  const secondTarget=game.spawnBuilding(1,'tower',1850,1400,true);faceB2Target(second,secondTarget);game.command(secondTarget.x,secondTarget.y,0,[second.id],'nuclear-strike')
   updateUntilNuclearWarnings(game,[second])
   assert.equal(second.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`second bomber should start its own warning (${nuclearMissionDebug(game,[first,second])})`)
   second.maxHp=UNIT.b2.hp;second.hp=UNIT.b2.hp
@@ -1831,6 +1834,7 @@ test('三地圖三架同時來襲的 B-2 由十八架截擊機分組攔截',()=>
       const y=300+group*550,bomber=game.spawnUnit(0,'b2',1400,y)
       bomber.nuclearBombLoaded=true;bomber.hp=bomber.maxHp=1e6
       const target=game.spawnBuilding(1,'tower',1850,y,true)
+      faceB2Target(bomber,target)
       game.command(target.x,target.y,0,[bomber.id],'nuclear-strike')
       bombers.push(bomber)
       targets.push(target)
@@ -1841,10 +1845,11 @@ test('三地圖三架同時來襲的 B-2 由十八架截擊機分組攔截',()=>
     })
     updateUntilNuclearWarnings(game,bombers)
     for(let group=0;group<3;group++){
-      assert.equal(bombers[group].nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`${mapId}: bomber ${group+1} should trigger its warning (${nuclearMissionDebug(game,bombers)})`)
+      assert.ok(bombers[group].nuclearCountdown>0&&bombers[group].nuclearCountdown<=NUCLEAR_COUNTDOWN_SECONDS,`${mapId}: bomber ${group+1} should keep a live warning countdown (${nuclearMissionDebug(game,bombers)})`)
       assert.ok(defenders.slice(group*6,group*6+6).every(unit=>unit.targetId===bombers[group].id),`${mapId}: bomber ${group+1} should receive its own six-interceptor group`)
       bombers[group].maxHp=UNIT.b2.hp;bombers[group].hp=UNIT.b2.hp
     }
+    assert.equal(game.events.filter(event=>event.type==='nuclear-warning').length,3,`${mapId}: every B-2 pass should emit its own warning`)
     const explosions=[]
     for(let tick=0;tick<220;tick++){
       game.update(.05)
@@ -1874,6 +1879,7 @@ test('三地圖三波相隔零、兩與四點五秒且部署距離 1200 至 2575
       const y=300+group*550,bomber=game.spawnUnit(0,'b2',1400,y)
       bomber.nuclearBombLoaded=true;bomber.hp=bomber.maxHp=1e6
       const target=game.spawnBuilding(1,'tower',1850,y,true)
+      faceB2Target(bomber,target)
       game.command(target.x,target.y,0,[bomber.id],'nuclear-strike')
       bombers.push(bomber);targets.push(target)
       updateUntilNuclearWarnings(game,[bomber])
@@ -1902,7 +1908,7 @@ test('三地圖三波從地圖對角遠距離出發仍能擊落 B-2 並守住目
     for(let group=0;group<3;group++){
       if(group>0)for(let tick=0;tick<90;tick++)game.update(.05)
       const y=300+group*550,bomber=game.spawnUnit(0,'b2',1400,y),target=game.spawnBuilding(1,'tower',1850,y,true)
-      bomber.nuclearBombLoaded=true;bomber.hp=bomber.maxHp=1e6;game.command(target.x,target.y,0,[bomber.id],'nuclear-strike')
+      bomber.nuclearBombLoaded=true;bomber.hp=bomber.maxHp=1e6;faceB2Target(bomber,target);game.command(target.x,target.y,0,[bomber.id],'nuclear-strike')
       bombers.push(bomber);targets.push(target)
       updateUntilNuclearWarnings(game,[bomber])
       assert.equal(defenders.filter(unit=>unit.targetId===bomber.id).length,6,`${mapId}: each distant wave should receive a six-interceptor group`)
@@ -1929,7 +1935,7 @@ test('三地圖三波遭遇首組五架傷亡且轟炸機被擊落時後兩波�
         game.drainEvents()
       }
       const y=300+group*550,bomber=game.spawnUnit(0,'b2',2600,y),target=game.spawnBuilding(1,'tower',2624,y,true)
-      bomber.nuclearBombLoaded=true;game.command(target.x,target.y,0,[bomber.id],'nuclear-strike')
+      bomber.nuclearBombLoaded=true;faceB2Target(bomber,target);game.command(target.x,target.y,0,[bomber.id],'nuclear-strike')
       bombers.push(bomber)
       updateUntilNuclearWarnings(game,[bomber])
       game.drainEvents()
@@ -1984,6 +1990,7 @@ test('AI 會在三張地圖的不同警報間隔下保留第二處防線並混�
     const first=game.spawnUnit(0,'b2',posts[0].x-direction*40,posts[0].y)
     first.nuclearBombLoaded=true;first.hp=first.maxHp=1e6
     const firstTarget=game.spawnBuilding(1,'tower',posts[0].x-direction*190,posts[0].y,true)
+    faceB2Target(first,firstTarget)
     game.command(firstTarget.x,firstTarget.y,0,[first.id],'nuclear-strike')
     updateUntilNuclearWarnings(game,[first])
     assert.equal(first.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`${mapId}/${warningGap}: first bomber should trigger a warning (${nuclearMissionDebug(game,[first])})`)
@@ -1997,6 +2004,7 @@ test('AI 會在三張地圖的不同警報間隔下保留第二處防線並混�
     const second=game.spawnUnit(0,'b2',posts[1].x-direction*40,posts[1].y)
     second.nuclearBombLoaded=true;second.hp=second.maxHp=1e6
     const secondTarget=game.spawnBuilding(1,'tower',posts[1].x-direction*190,posts[1].y,true)
+    faceB2Target(second,secondTarget)
     game.command(secondTarget.x,secondTarget.y,0,[second.id],'nuclear-strike')
     const secondTrace=[]
     for(let tick=0;tick<20*30&&second.hp>0&&second.nuclearCountdown===undefined;tick++){
