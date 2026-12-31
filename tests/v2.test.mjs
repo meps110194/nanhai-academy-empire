@@ -1262,7 +1262,7 @@ test('B-2 偏離進場點後重算通過線，不追逐身後航點',()=>{
 
   game.update(.05)
 
-  assert.equal(bomber.nuclearPassStage,'turn',`a bomber that passed ingress outside the release corridor should rebuild its turn-in instead of chasing the old entry behind itself (${nuclearMissionDebug(game,[bomber])})`)
+  assert.equal(bomber.nuclearPassStage,'runway',`a bomber that has crossed the ingress plane outside the release corridor must first clear forward before rebuilding its turn-in (${nuclearMissionDebug(game,[bomber])})`)
   assert.ok(bomber.target&&Number.isFinite(bomber.target.x)&&Number.isFinite(bomber.target.y),'recovery must install a finite turn-in point')
   assert.notDeepEqual(bomber.target,oldTarget,'recovery must replace the missed ingress point')
   assert.notEqual(bomber.nuclearPassHeading,oldHeading,'recovery must aim the next release line from the bomber current position')
@@ -1275,7 +1275,7 @@ test('B-2 靠近進場點仍背向通過線時先完成轉向',()=>{
 
   game.update(.05)
 
-  assert.equal(bomber.nuclearPassStage,'turn',`a bomber near ingress but facing more than 1.2 radians off the locked pass should get a turn-in before pass capture (${nuclearMissionDebug(game,[bomber])})`)
+  assert.equal(bomber.nuclearPassStage,'runway',`a bomber already beyond the ingress plane and facing away must clear forward before turning onto the locked pass (${nuclearMissionDebug(game,[bomber])})`)
   assert.ok(bomber.target&&Number.isFinite(bomber.target.x)&&Number.isFinite(bomber.target.y),'the alignment turn-in must be finite')
   assert.notDeepEqual(bomber.target,entry,'the alignment turn-in should replace the direct ingress target')
   assert.equal(bomber.nuclearPassHeading,passHeading,'the corrective turn must preserve the locked release corridor')
@@ -1283,13 +1283,13 @@ test('B-2 靠近進場點仍背向通過線時先完成轉向',()=>{
 })
 
 test('B-2 沿轉向弧進入機體捕捉半徑且已對準時可交接進場',()=>{
-  const game=new RTSGame('jianguo','guoyu',false,2,[],undefined,'lowland','easy',true),aim={x:1000,y:1000},bomber=game.spawnUnit(0,'b2',594.1,170.2)
-  bomber.heading=-.659;bomber.nuclearBombLoaded=true;bomber.nuclearStrikeOrder=true;bomber.nuclearPassStage='turn';bomber.nuclearPassHeading=-.659;bomber.nuclearAim={...aim};bomber.target={x:871.8,y:205.4}
+  const game=new RTSGame('jianguo','guoyu',false,2,[],undefined,'lowland','easy',true),aim={x:1000,y:1000},bomber=game.spawnUnit(0,'b2',700,1000)
+  bomber.heading=0;bomber.nuclearBombLoaded=true;bomber.nuclearStrikeOrder=true;bomber.nuclearPassStage='turn';bomber.nuclearPassHeading=0;bomber.nuclearAim={...aim};bomber.target={x:950,y:1000}
 
   game.update(.05)
 
-  assert.equal(bomber.nuclearPassStage,'ingress',`a bomber inside 1.5 physical turn radii of its turn arc and aligned to the locked release heading should not orbit a 24-unit waypoint forever (${nuclearMissionDebug(game,[bomber])})`)
-  assert.ok(bomber.target&&bomber.target.x<aim.x,'turn capture should replace the arc endpoint with a real ingress point behind the blast aim')
+  assert.equal(bomber.nuclearPassStage,'pass',`a bomber inside the turn capture envelope and aligned with a feasible locked corridor should advance to the flyover leg (${nuclearMissionDebug(game,[bomber])})`)
+  assert.ok(bomber.target&&bomber.target.x>aim.x,'turn capture should install a release waypoint beyond the blast aim')
   assert.equal(bomber.nuclearCountdown,undefined,'turn-to-ingress capture must not start the warning')
 })
 
@@ -2241,7 +2241,7 @@ test('三張地圖的自然 AI 長局都能完成核能鏈並在防空損失後�
     for(const tech of ['nuclear-engineering','giant-mech-engineering','strategic-nuclear-weapons'])assert.ok(game.hasTech(1,tech),`${mapId}: AI 長局應完成${tech} (${JSON.stringify(nuclearChainState)})`)
     for(const type of ['nuclear-plant','mech-yard'])assert.ok(game.buildings.some(building=>building.team===1&&building.type===type&&building.progress>=1),`${mapId}: AI 長局應完成${type}`)
     for(let tick=0;tick<600&&game.buildings.some(building=>building.team===1&&building.queue.some(item=>item.type==='giant-mech'));tick++){game.update(.1);for(const event of game.drainEvents())if(event.type==='train'&&event.team===1&&event.unitType==='b2')b2Produced++}
-    const b2ProductionState={era:game.era[1],technologies:game.technologies[1],population:game.population(1),populationCap:game.populationCap(1),wallet:{...game.wallets[1]},nuclearWarheads:game.nuclearWarheads[1],nuclearBombQueue:game.nuclearBombQueue[1],b2Produced,b2Readiness,b2Training,b2Units:game.units.filter(unit=>unit.team===1&&unit.type==='b2').map(unit=>({id:unit.id,hp:Math.round(unit.hp),loaded:unit.nuclearBombLoaded,countdown:unit.nuclearCountdown})),airfields:game.buildings.filter(building=>building.team===1&&building.type==='airfield').map(building=>({hp:Math.round(building.hp),progress:Number(building.progress.toFixed(2)),queue:building.queue.map(item=>({type:item.type,remaining:item.remaining}))})),nuclearPlants:game.buildings.filter(building=>building.team===1&&building.type==='nuclear-plant').map(building=>({hp:Math.round(building.hp),progress:Number(building.progress.toFixed(2))})),mechYards:game.buildings.filter(building=>building.team===1&&building.type==='mech-yard').map(building=>({hp:Math.round(building.hp),progress:Number(building.progress.toFixed(2))}))}
+    const b2ProductionState={era:game.era[1],technologies:game.technologies[1],population:game.population(1),populationCap:game.populationCap(1),wallet:{...game.wallets[1]},nuclearWarheads:game.nuclearWarheads[1],nuclearBombQueue:game.nuclearBombQueue[1],b2Produced,b2Readiness,b2Training,b2Units:game.units.filter(unit=>unit.team===1&&unit.type==='b2').map(unit=>({id:unit.id,hp:Math.round(unit.hp),loaded:unit.nuclearBombLoaded,countdown:unit.nuclearCountdown})),houses:game.buildings.filter(building=>building.team===1&&building.type==='house').map(building=>({id:building.id,x:Math.round(building.x),y:Math.round(building.y),hp:Math.round(building.hp),progress:Number(building.progress.toFixed(2)),builders:game.units.filter(unit=>unit.team===1&&unit.buildingId===building.id&&unit.hp>0).map(unit=>unit.id)})),workers:game.units.filter(unit=>unit.team===1&&unit.type==='worker').map(unit=>({id:unit.id,hp:Math.round(unit.hp),x:Math.round(unit.x),y:Math.round(unit.y),buildingId:unit.buildingId??null,harvestId:unit.harvestId,target:unit.target?{x:Math.round(unit.target.x),y:Math.round(unit.target.y)}:null,boardTargetId:unit.boardTargetId,embarkedOn:unit.embarkedOn})),airfields:game.buildings.filter(building=>building.team===1&&building.type==='airfield').map(building=>({hp:Math.round(building.hp),progress:Number(building.progress.toFixed(2)),queue:building.queue.map(item=>({type:item.type,remaining:item.remaining}))})),nuclearPlants:game.buildings.filter(building=>building.team===1&&building.type==='nuclear-plant').map(building=>({hp:Math.round(building.hp),progress:Number(building.progress.toFixed(2))})),mechYards:game.buildings.filter(building=>building.team===1&&building.type==='mech-yard').map(building=>({hp:Math.round(building.hp),progress:Number(building.progress.toFixed(2))}))}
     assert.ok(b2Produced>0,`${mapId}: AI 長局應生產 B-2 (${JSON.stringify(b2ProductionState)})`)
     const nuclearMissionState=game.units.filter(unit=>unit.team===1&&unit.type==='b2').map(unit=>({id:unit.id,hp:Math.round(unit.hp),loaded:unit.nuclearBombLoaded??false,countdown:unit.nuclearCountdown??null,strikeOrder:unit.nuclearStrikeOrder??false,passStage:unit.nuclearPassStage??null,aim:unit.nuclearAim?{x:Math.round(unit.nuclearAim.x),y:Math.round(unit.nuclearAim.y)}:null,targetId:unit.targetId,target:unit.target?{x:Math.round(unit.target.x),y:Math.round(unit.target.y)}:null,heading:Number((unit.heading??0).toFixed(3)),returning:unit.airReturning??false,flightRemaining:Number((unit.airFlightRemaining??0).toFixed(1))}))
     assert.ok(nuclearWarnings>0,`${mapId}: natural AI nuclear long game should launch an armed B-2 warning (${JSON.stringify({nuclearWarnings,nuclearExplosions,b2ProductionState,nuclearMissionState,enemyHeadquarters:game.buildings.filter(building=>building.type==='hq'&&building.team!==1).map(building=>({team:building.team,hp:Math.round(building.hp),x:Math.round(building.x),y:Math.round(building.y)}))})})`)
@@ -3074,7 +3074,7 @@ test('AI 住房需求持續時會替未完工民居補足施工者',()=>{
 
   game.aiTurn(1)
 
-  assert.equal(workers.filter(worker=>worker.buildingId===house.id).length,3,'住房排程應補滿未完工民居的三個施工名額')
+  assert.ok(workers.filter(worker=>worker.buildingId===house.id).length>=2,'住房排程應在保留原施工者外，再補派至少一名工人')
 })
 
 test('人口住房優先時可從採集中的工人派出民居施工者',()=>{

@@ -120,7 +120,7 @@ test('受威脅據點防禦塔：困難蓋 3 座、標準蓋 1 座，建造者�
     step(game, 60)
     const towers = game.buildings.filter(b => b.team === 1 && b.type === 'tower')
     assert.equal(towers.length, expected, `${difficulty} 60 秒內受威脅據點應有 ${expected} 座防禦塔，實際 ${towers.length}`)
-    assert.ok(towers.every(b => b.progress >= 1), `${difficulty} 防禦塔應在 60 秒內完工`)
+    assert.ok(towers.every(b => b.progress >= 1), `${difficulty} 防禦塔應在 60 秒內完工 (${JSON.stringify({towers:towers.map(building=>({id:building.id,x:Math.round(building.x),y:Math.round(building.y),progress:Number(building.progress.toFixed(3)),builderIds:game.units.filter(unit=>unit.buildingId===building.id&&unit.hp>0).map(unit=>unit.id)})),workers:game.units.filter(unit=>unit.team===1&&unit.type==='worker'&&unit.hp>0).map(unit=>({id:unit.id,x:Math.round(unit.x),y:Math.round(unit.y),buildingId:unit.buildingId??null,target:unit.target,behavior:unit.behavior}))})})`)
   }
 })
 

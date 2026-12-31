@@ -146,10 +146,10 @@ test('核倒數中的 B-2 拒收拆除令：命令退回、旗標不殘留，倒
   assert.equal(game.command(own.x, own.y, 0, [b2.id], 'demolish'), false, '倒數中的 B-2 不應接受拆除令')
   assert.equal(b2.demolishTarget, undefined, '被拒的拆除令不應留下拆除旗標')
   assert.ok(drainWarnings(game).includes('B-2 核打擊倒數中，無法改派拆除任務。'), '拒收應有明確原因提示')
-  let exploded = false
+  let exploded = false, explosionState = null
   for (let tick = 0; tick < 20 * 30; tick++) {
     game.update(.05)
-    if (game.events.some(e => e.type === 'nuclear-explosion')) { exploded = true; break }
+    if (game.events.some(e => e.type === 'nuclear-explosion')) { exploded = true; explosionState = {x:b2.x,y:b2.y,heading:b2.heading,hp:b2.hp,distanceToBlast:Math.hypot(b2.x-foe.x,b2.y-foe.y),airReturning:b2.airReturning??false,target:b2.target}; break }
   }
   assert.equal(exploded, true, '先前的核打擊倒數應照常引爆，不被拆除令取消')
   assert.equal(own.hp, own.maxHp, '被拒的拆除令不應傷害己方兵營')
@@ -160,7 +160,7 @@ test('核倒數中的 B-2 拒收拆除令：命令退回、旗標不殘留，倒
     if (b2.airServiceRemaining !== undefined || b2.nuclearReloadRemaining !== undefined) serviced = true
     if (b2.nuclearBombLoaded) break
   }
-  assert.equal(serviced, true, `引爆後 B-2 應返場整補：${JSON.stringify({x:Number(b2.x.toFixed(1)),y:Number(b2.y.toFixed(1)),heading:Number((b2.heading??0).toFixed(3)),hp:b2.hp,loaded:b2.nuclearBombLoaded===true,airReturning:b2.airReturning===true,service:b2.airServiceRemaining??null,reload:b2.nuclearReloadRemaining??null,flight:Number((b2.airFlightRemaining??0).toFixed(1)),target:b2.target,airfield:game.buildings.filter(building=>building.team===0&&building.type==='airfield'&&building.hp>0).map(building=>({x:building.x,y:building.y,hp:building.hp}))})}`)
+  assert.equal(serviced, true, `引爆後 B-2 應返場整補：${JSON.stringify({explosionState,x:Number(b2.x.toFixed(1)),y:Number(b2.y.toFixed(1)),heading:Number((b2.heading??0).toFixed(3)),hp:b2.hp,loaded:b2.nuclearBombLoaded===true,airReturning:b2.airReturning===true,service:b2.airServiceRemaining??null,reload:b2.nuclearReloadRemaining??null,flight:Number((b2.airFlightRemaining??0).toFixed(1)),target:b2.target,airfield:game.buildings.filter(building=>building.team===0&&building.type==='airfield'&&building.hp>0).map(building=>({x:building.x,y:building.y,hp:building.hp}))})}`)
   assert.equal(b2.nuclearBombLoaded, true, '引爆後 B-2 應在機場重新裝彈')
 })
 
