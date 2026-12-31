@@ -589,12 +589,11 @@ function b2MissionRunwayPoint(unit:UnitState){
   return{x:clamp(unit.x+Math.cos(heading)*runway,20,WORLD.width-20),y:clamp(unit.y+Math.sin(heading)*runway,20,WORLD.height-20)}
 }
 function b2LowFuelRecoveryRoute(unit:UnitState,aim:Point){
-  const route=b2IngressRoute(aim,b2ApproachHeading(unit,aim)),turnRoom=(UNIT_TURN_RADIUS.b2??200)*1.75
-  // Put ingress beyond the aircraft's immediate turn envelope but keep it as
-  // close as possible to the current position. A full forward runway can be
-  // clipped by a map edge or repeatedly transition runway → turn → runway.
-  const passDistance=Math.max(NUCLEAR_RELEASE_CORRIDOR_RADIUS+96,Math.min(route.passDistance,D(unit,aim)-turnRoom))
-  return{...route,passDistance,entry:{x:aim.x-route.pass.dx*passDistance,y:aim.y-route.pass.dy*passDistance}}
+  const route=b2IngressRoute(aim,b2ApproachHeading(unit,aim))
+  // Keep the normal ingress clearance from the blast point. Compressing this
+  // waypoint toward the aim puts it inside the B-2 turn envelope, where the
+  // fixed-wing controller can circle until the remaining sortie expires.
+  return route
 }
 function b2MissionTurnPoint(unit:UnitState,aim:Point,pass:Pick<ReturnType<typeof b2BestPass>,'dx'|'dy'>,turnRadius=Math.max(1,UNIT_TURN_RADIUS.b2??200)){
   return b2TurnInPoint(unit,{x:unit.x+pass.dx,y:unit.y+pass.dy},turnRadius)
