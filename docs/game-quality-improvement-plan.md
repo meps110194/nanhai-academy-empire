@@ -1,3 +1,5 @@
+2026-12-31 exact-SHA run `52870938839`（公開 SHA `63d44da20fb1f5343947a40342bfa1c403e49a0e`）結果：公開頁 SHA、Chromium、Signal Worker join、雙端 P2P smoke 通過；unit/service 682 項中 662 通過、20 失敗。#95 通過；#90 已在 54.15 秒開始倒數，但原測例只觀察 60 秒，結束時仍剩 9.2 秒倒數，故未觀察到爆炸。此末態確認低續航 recovery 已抵達飛越點；新候選將該案例觀察時間延為 75 秒，以完整驗收 15 秒倒數及安全撤離。另有 #108、#428–#430、#438、核警報攔截／B-2 航線 #444–#463/#480，以及群島 #562/#581 失敗；未在本機跑測試或 build。
+
 2026-12-31 exact-SHA run `52867976294`（公開 SHA `4d312994162d1bbc1c72e351a73f42aa64730020`）結果：公開頁 SHA、Chromium、Signal Worker join、雙端 P2P smoke 通過；unit/service 682 項中 662 通過、20 失敗。#95 已通過；#90 末態仍在 ingress stage，入口距爆心約 164 單位且 B-2 剩餘續航 48 秒，顯示低續航恢復把正常入口縮進轉彎包絡。另有 #108、#428–#430、#438、核警報攔截／B-2 航線 #444–#463/#480，以及群島 #562/#581 失敗。最新候選保留低續航時直接重規劃 ingress，但改回沿用正常 `b2IngressRoute()` 的入口淨空距離；未執行本機測試或 build，等待新 exact-SHA Pages 驗收。
 
 2026-12-31 exact-SHA run `52865496973`（公開 SHA `e69a044a5925a5ad7f7c2ba55a6feb19f2d02130`）結果：公開頁 SHA、Chromium、Signal Worker join 與雙端 P2P smoke 通過；unit/service 仍只剩 #90/#95。地圖內 runway 候選避開了上一版邊界位置，但 #90 仍反覆停在 runway stage。新候選不再安排第二段 runway；低燃料近轉向點時直接建立離當前位置保留 1.75 個實體轉彎半徑的 ingress 點，低燃料時也不重複觸發入口轉向重派，並於偏離入口時沿新 ingress 重規劃。尚待 Pages exact-SHA 驗證，未在本機跑測試／build。

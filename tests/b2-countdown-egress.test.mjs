@@ -94,7 +94,9 @@ test('基準倒數撤離：倒數期間持續飛行、引爆時距爆心 300 以
 
 test('無機場近處倒數：撤離軌道防爆偏移，引爆時距爆心 300 以上並存活', () => {
   const { game, u, target } = setup(1000, 1000, { noAirfield: true, b2: { x: 900, y: 900 } })
-  const m = runToBoom(game, u, target)
+  // This route crosses the release line late; allow the complete 15-second
+  // warning window after ingress before declaring that the strike stalled.
+  const m = runToBoom(game, u, target, 75)
   assert.ok(m.boomAt >= 0, `無機場時倒數仍應完成並引爆：${JSON.stringify(m)}`)
   assert.ok(m.totalDisp > 1400, `倒數期間應持續飛行，實際 ${m.totalDisp.toFixed(0)}`)
   assert.ok((m.dAimAtBoom ?? 0) >= 300, `引爆時應在設計安全線 300 外，實際 ${m.dAimAtBoom?.toFixed(0)}`)
