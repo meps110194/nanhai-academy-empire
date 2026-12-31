@@ -3999,7 +3999,11 @@ export class RTSGame {
     for(const anchor of anchors){
       const sites:Point[]=[]
       if(type==='dock')sites.push(coastalPoint(this.mapId,anchor,'land',0))
-      else if(type!=='house'||!housingWorkerAnchors.some(worker=>worker.x===anchor.x&&worker.y===anchor.y))sites.push(anchor)
+      // A distant worker anchor can itself be the only legal building site
+      // on a crowded island. Let the normal build validator decide whether a
+      // house may be centered there; skipping every worker anchor hid that
+      // fifth-worker fallback even when the worker was the assigned builder.
+      else sites.push(anchor)
       const hq=this.buildings.find(building=>building.team===team&&building.type==='hq')
       const direction=hq&&hq.x>WORLD.width/2?-1:1
       const maxRing=type==='house'?10:5
