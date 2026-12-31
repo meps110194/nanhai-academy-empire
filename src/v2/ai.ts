@@ -16,7 +16,7 @@ export function aiShouldNavalSortie(era:number,time:number,difficulty:AiDifficul
 }
 
 export function aiShouldAirSortie(era:number,time:number,difficulty:AiDifficulty){
-  return era>=3&&time>(difficulty==='easy'?900:difficulty==='hard'?360:540)
+  return era>=3&&time>(difficulty==='easy'?900:360)
 }
 
 export function aiShouldLandOnIsles(mapId:AiMapId,era:number,time:number,difficulty:AiDifficulty,nuclearEraEnabled:boolean){

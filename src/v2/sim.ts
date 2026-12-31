@@ -3978,7 +3978,18 @@ export class RTSGame {
     // ordinary population housing is already requested around the home HQ.
     const housingHq=homeHousingHq&&(this.mapId!=='isles'||landRegionAt(this.mapId,homeHousingHq.x,homeHousingHq.y)===houseRegion)?homeHousingHq:undefined
     const housingRegion=housingHq?landRegionAt(this.mapId,housingHq.x,housingHq.y):-1
-    const housingWorkerAnchors=housingHq?constructionWorkers.filter(worker=>this.mapId!=='isles'||landRegionAt(this.mapId,worker.x,worker.y)===housingRegion).sort((a,b)=>D(a,origin)-D(b,origin)||a.id-b.id).slice(0,3).map(worker=>({x:worker.x,y:worker.y})):[]
+    const housingWorkerAnchors:Point[]=[]
+    if(housingHq){
+      const candidates=constructionWorkers.filter(worker=>this.mapId!=='isles'||landRegionAt(this.mapId,worker.x,worker.y)===housingRegion).sort((a,b)=>D(a,origin)-D(b,origin)||a.id-b.id)
+      // Several workers can share one resource tile or HQ coordinate. Keep
+      // distinct anchors so a crowded unusable cluster does not hide a legal
+      // site beside a farther worker, while bounding the site-search cost.
+      for(const worker of candidates){
+        const anchor={x:worker.x,y:worker.y}
+        if(housingWorkerAnchors.every(existing=>D(existing,anchor)>=BUILDING.house.radius+34))housingWorkerAnchors.push(anchor)
+        if(housingWorkerAnchors.length>=8)break
+      }
+    }
     const outpostRegion=type==='outpost'&&this.mapId==='isles'?landRegionAt(this.mapId,origin.x,origin.y):-1
     const landedWorkerAnchors=outpostRegion>=0?constructionWorkers.filter(worker=>landRegionAt(this.mapId,worker.x,worker.y)===outpostRegion).sort((a,b)=>D(a,origin)-D(b,origin)||a.id-b.id).map(worker=>({x:worker.x,y:worker.y})):[]
     const strategicAnchors=strategicBuilding?this.buildings.filter(building=>building.team===team&&building.hp>0&&building.progress>=1&&building.type!=='hq'&&building.type!=='outpost'&&workerRegions.has(landRegionAt(this.mapId,building.x,building.y))).sort((a,b)=>Math.min(...constructionWorkers.map(worker=>D(worker,a)))-Math.min(...constructionWorkers.map(worker=>D(worker,b)))).slice(0,12).map(building=>({x:building.x,y:building.y})):[]
