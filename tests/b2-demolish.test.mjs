@@ -160,7 +160,7 @@ test('核倒數中的 B-2 拒收拆除令：命令退回、旗標不殘留，倒
     if (b2.airServiceRemaining !== undefined || b2.nuclearReloadRemaining !== undefined) serviced = true
     if (b2.nuclearBombLoaded) break
   }
-  assert.equal(serviced, true, '引爆後 B-2 應返場整補')
+  assert.equal(serviced, true, `引爆後 B-2 應返場整補：${JSON.stringify({x:Number(b2.x.toFixed(1)),y:Number(b2.y.toFixed(1)),heading:Number((b2.heading??0).toFixed(3)),hp:b2.hp,loaded:b2.nuclearBombLoaded===true,airReturning:b2.airReturning===true,service:b2.airServiceRemaining??null,reload:b2.nuclearReloadRemaining??null,flight:Number((b2.airFlightRemaining??0).toFixed(1)),target:b2.target,airfield:game.buildings.filter(building=>building.team===0&&building.type==='airfield'&&building.hp>0).map(building=>({x:building.x,y:building.y,hp:building.hp}))})}`)
   assert.equal(b2.nuclearBombLoaded, true, '引爆後 B-2 應在機場重新裝彈')
 })
 

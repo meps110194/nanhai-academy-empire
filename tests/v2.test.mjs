@@ -1262,7 +1262,7 @@ test('B-2 偏離進場點後重算通過線，不追逐身後航點',()=>{
 
   game.update(.05)
 
-  assert.equal(bomber.nuclearPassStage,'turn','a bomber that passed ingress outside the release corridor should rebuild its turn-in instead of chasing the old entry behind itself')
+  assert.equal(bomber.nuclearPassStage,'turn',`a bomber that passed ingress outside the release corridor should rebuild its turn-in instead of chasing the old entry behind itself (${nuclearMissionDebug(game,[bomber])})`)
   assert.ok(bomber.target&&Number.isFinite(bomber.target.x)&&Number.isFinite(bomber.target.y),'recovery must install a finite turn-in point')
   assert.notDeepEqual(bomber.target,oldTarget,'recovery must replace the missed ingress point')
   assert.notEqual(bomber.nuclearPassHeading,oldHeading,'recovery must aim the next release line from the bomber current position')
@@ -1275,7 +1275,7 @@ test('B-2 靠近進場點仍背向通過線時先完成轉向',()=>{
 
   game.update(.05)
 
-  assert.equal(bomber.nuclearPassStage,'turn','a bomber near ingress but facing more than 1.2 radians off the locked pass should get a turn-in before pass capture')
+  assert.equal(bomber.nuclearPassStage,'turn',`a bomber near ingress but facing more than 1.2 radians off the locked pass should get a turn-in before pass capture (${nuclearMissionDebug(game,[bomber])})`)
   assert.ok(bomber.target&&Number.isFinite(bomber.target.x)&&Number.isFinite(bomber.target.y),'the alignment turn-in must be finite')
   assert.notDeepEqual(bomber.target,entry,'the alignment turn-in should replace the direct ingress target')
   assert.equal(bomber.nuclearPassHeading,passHeading,'the corrective turn must preserve the locked release corridor')
@@ -1288,7 +1288,7 @@ test('B-2 沿轉向弧進入機體捕捉半徑且已對準時可交接進場',()
 
   game.update(.05)
 
-  assert.equal(bomber.nuclearPassStage,'ingress','a bomber inside 1.5 physical turn radii of its turn arc and aligned to the locked release heading should not orbit a 24-unit waypoint forever')
+  assert.equal(bomber.nuclearPassStage,'ingress',`a bomber inside 1.5 physical turn radii of its turn arc and aligned to the locked release heading should not orbit a 24-unit waypoint forever (${nuclearMissionDebug(game,[bomber])})`)
   assert.ok(bomber.target&&bomber.target.x<aim.x,'turn capture should replace the arc endpoint with a real ingress point behind the blast aim')
   assert.equal(bomber.nuclearCountdown,undefined,'turn-to-ingress capture must not start the warning')
 })
@@ -1408,7 +1408,7 @@ test('B-2 近地圖邊界爆心仍選得到雙側可飛航線，角落無法越�
   edgeBomber.nuclearBombLoaded=true
   assert.equal(edgeGame.command(edgeAim.x,edgeAim.y,0,[edgeBomber.id],'nuclear-strike'),true,'a blast at the flight boundary should use a vertical or otherwise feasible pass with room on both sides')
   for(let tick=0;tick<1600&&edgeBomber.nuclearCountdown===undefined;tick++)edgeGame.update(.1)
-  assert.equal(edgeBomber.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`a near-edge B-2 must reach a feasible ingress side and cross the release corridor; terminal=${JSON.stringify({x:edgeBomber.x,y:edgeBomber.y,heading:edgeBomber.heading,target:edgeBomber.target,nuclearAim:edgeBomber.nuclearAim,nuclearPassStage:edgeBomber.nuclearPassStage,nuclearStrikeOrder:edgeBomber.nuclearStrikeOrder,nuclearCountdown:edgeBomber.nuclearCountdown,airReturning:edgeBomber.airReturning,airFlightRemaining:edgeBomber.airFlightRemaining})}`)
+  assert.equal(edgeBomber.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`a near-edge B-2 must reach a feasible ingress side and cross the release corridor; terminal=${JSON.stringify({x:edgeBomber.x,y:edgeBomber.y,heading:edgeBomber.heading,target:edgeBomber.target,nuclearAim:edgeBomber.nuclearAim,nuclearPassStage:edgeBomber.nuclearPassStage,nuclearPassHeading:edgeBomber.nuclearPassHeading,nuclearStrikeOrder:edgeBomber.nuclearStrikeOrder,nuclearCountdown:edgeBomber.nuclearCountdown,airReturning:edgeBomber.airReturning,airFlightRemaining:edgeBomber.airFlightRemaining})}`)
   assert.deepEqual(edgeBomber.nuclearAim,edgeAim,'the edge pass must preserve the exact requested blast point')
 
   const cornerGame=new RTSGame('jianguo','guoyu',false,2,[],undefined,'strait','easy',true),cornerBomber=cornerGame.spawnUnit(0,'b2',300,300)
@@ -1592,7 +1592,7 @@ test('B-2 核打擊可飛越爆心正下方的目標建築再開始倒數',()=>{
   const target=game.spawnBuilding(1,'tower',1550,850,true)
   assert.equal(game.command(target.x,target.y,0,[bomber.id],'nuclear-strike'),true)
   for(let tick=0;tick<20*30&&bomber.nuclearCountdown===undefined;tick++)game.update(.05)
-  assert.equal(bomber.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,'the countdown should begin only after the B-2 crosses the commanded blast point')
+  assert.equal(bomber.nuclearCountdown,NUCLEAR_COUNTDOWN_SECONDS,`the countdown should begin only after the B-2 crosses the commanded blast point (${nuclearMissionDebug(game,[bomber])})`)
   assert.deepEqual(bomber.nuclearAim,{x:target.x,y:target.y},'the building center should remain the commanded blast point')
 })
 
@@ -3059,6 +3059,24 @@ test('蒼穹紀 AI 會預先擴充人口上限以容納轟炸機',()=>{
   assert.ok(game.buildings.filter(building=>building.team===1&&building.type==='house').length>housesBefore,'AI 不應在還差 3 人口上限時卡住高人口空軍訓練')
 })
 
+test('AI 住房需求持續時會替未完工民居補足施工者',()=>{
+  const game=new RTSGame('jianguo','guoyu',true,2,[1])
+  game.era[1]=3
+  for(let i=0;i<6;i++)game.spawnBuilding(1,'house',300+i*90,400,true)
+  while(game.population(1)<game.populationCap(1)-3)game.spawnUnit(1,'infantry',700,700)
+  const house=game.spawnBuilding(1,'house',1200,700,false)
+  const workers=game.units.filter(unit=>unit.team===1&&unit.type==='worker'&&unit.hp>0).slice(0,3)
+  assert.equal(workers.length,3)
+  workers[0].buildingId=house.id
+  workers[0].target=null
+  workers[0].harvestId=null
+  for(const worker of workers.slice(1)){worker.buildingId=undefined;worker.target=null;worker.harvestId=null}
+
+  game.aiTurn(1)
+
+  assert.equal(workers.filter(worker=>worker.buildingId===house.id).length,3,'住房排程應補滿未完工民居的三個施工名額')
+})
+
 test('人口住房優先時可從採集中的工人派出民居施工者',()=>{
   const game=new RTSGame('jianguo','guoyu',true,2,[1],undefined,'isles','standard')
   const hq=game.buildings.find(building=>building.team===1&&building.type==='hq')
@@ -4165,10 +4183,11 @@ test('群島陸軍登船岸點必須落在運輸船登船半徑內',()=>{
   passenger.boardTargetId=ship.id
   const initialShore=coastalPointForIsland('isles',region,ship,'land',55)
   assert.ok(initialShore&&Math.hypot(initialShore.x-ship.x,initialShore.y-ship.y)>230,'the fixture must expose a geometric shore beyond the boarding radius')
+  assert.ok(Math.hypot(passenger.x-ship.x)>230,`the passenger must start outside boarding range so this case exercises shoreline replanning (${JSON.stringify({passenger:{x:passenger.x,y:passenger.y},ship:{x:ship.x,y:ship.y},boardingDistance:Math.hypot(passenger.x-ship.x),initialShoreDistance:Math.hypot(initialShore.x-ship.x)})})`)
 
   game.update(.05)
 
-  assert.ok(passenger.target,'the passenger should receive a reachable shoreline target')
+  assert.ok(passenger.target,`the passenger should receive a reachable shoreline target, not lose its reservation (${JSON.stringify({passenger:{x:passenger.x,y:passenger.y,target:passenger.target,embarkedOn:passenger.embarkedOn,boardTargetId:passenger.boardTargetId},ship:{x:ship.x,y:ship.y,target:ship.target},retry:game.movementRetryAt.get(passenger.id),pickupRegion:region,shipRegion:game.nearestIslandRegion?.(ship)})}`)
   assert.equal(landRegionAt('isles',passenger.target.x,passenger.target.y),region,'the alternate boarding shore must remain on the pickup island')
   assert.ok(Math.hypot(passenger.target.x-ship.x,passenger.target.y-ship.y)<=230,'the passenger must not stop at a shore outside boarding range')
   assert.equal(passenger.boardTargetId,ship.id,'the reachable shore must preserve the boarding reservation')

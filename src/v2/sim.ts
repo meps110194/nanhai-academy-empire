@@ -588,11 +588,12 @@ function b2MissionRunwayPoint(unit:UnitState){
   const runway=(UNIT_TURN_RADIUS.b2??200)*4
   return{x:clamp(unit.x+Math.cos(heading)*runway,20,WORLD.width-20),y:clamp(unit.y+Math.sin(heading)*runway,20,WORLD.height-20)}
 }
-function b2LowFuelRecoveryRoute(unit:UnitState,aim:Point){
-  const route=b2IngressRoute(aim,b2ApproachHeading(unit,aim))
-  // Keep the normal ingress clearance from the blast point. Compressing this
-  // waypoint toward the aim puts it inside the B-2 turn envelope, where the
-  // fixed-wing controller can circle until the remaining sortie expires.
+function b2LowFuelRecoveryRoute(unit:UnitState,aim:Point,lockedHeading=unit.nuclearPassHeading??b2ApproachHeading(unit,aim)){
+  const route=b2IngressRoute(aim,lockedHeading)
+  // Keep the already selected release corridor and its normal ingress
+  // clearance. Re-picking a heading from the bomber's changing position can
+  // flip the pass near a map edge and make the low-fuel recovery chase a
+  // moving ingress line until the sortie expires.
   return route
 }
 function b2MissionTurnPoint(unit:UnitState,aim:Point,pass:Pick<ReturnType<typeof b2BestPass>,'dx'|'dy'>,turnRadius=Math.max(1,UNIT_TURN_RADIUS.b2??200)){
@@ -3381,7 +3382,7 @@ export class RTSGame {
           // waypoint case; ordinary intercept geometry keeps the stricter
           // heading capture below.
           const lowFuelShortTurnRecovery=turnTarget&&turnTargetDistance<=turnCaptureRadius&&(u.airFlightRemaining??AIR_SORTIE_SECONDS.b2??0)<=60
-          if(lowFuelShortTurnRecovery){const route=b2LowFuelRecoveryRoute(u,aim);u.nuclearPassStage='ingress';u.nuclearPassHeading=route.pass.angle;u.target=route.entry;this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id);continue}
+          if(lowFuelShortTurnRecovery){const route=b2LowFuelRecoveryRoute(u,aim,lockedHeading);u.nuclearPassStage='ingress';u.nuclearPassHeading=route.pass.angle;u.target=route.entry;this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id);continue}
           if(turnTarget&&(turnTargetDistance>turnCaptureRadius||headingDelta>1.5)){this.move(u,turnTarget,dt,0,1,true,turnRadius);continue}
           // Keep the selected release corridor after the turn. Rebuilding the
           // pass direction from the aircraft's current position to the aim
@@ -4319,9 +4320,7 @@ export class RTSGame {
     const housing=this.buildings.filter(b=>b.team===team&&b.type==='house')
     const queuedPopulation=this.buildings.filter(building=>building.team===team).reduce((sum,building)=>sum+building.queue.reduce((queued,item)=>queued+UNIT[item.type].pop,0),0)
     const housingReserve=Math.max(12,this.nuclearEraEnabled&&this.era[team]>=4?UNIT.b2.pop+UNIT['giant-mech'].pop:this.era[team]>=3?5:4)
-    const unfinishedHouse=housing.find(building=>building.progress<1&&building.hp>0)
-    const activeHouseBuilder=unfinishedHouse&&this.units.some(unit=>unit.team===team&&unit.type==='worker'&&unit.hp>0&&unit.buildingId===unfinishedHouse.id&&unit.embarkedOn===null)
-    if(this.population(team)+queuedPopulation+housingReserve>=this.populationCap(team)&&!activeHouseBuilder){
+    if(this.population(team)+queuedPopulation+housingReserve>=this.populationCap(team)){
       const offset=140+(housing.length%3)*82
       const houseX=clamp(hq.x-direction*offset,45,WORLD.width-45),house=this.landSite({x:houseX,y:hq.y+120+(housing.length>=3?100:0)},BUILDING.house.radius+35)
       this.aiMaintainBuilding(team,'house',house)
