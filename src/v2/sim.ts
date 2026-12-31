@@ -5242,7 +5242,7 @@ export class RTSGame {
         }
         if(!boardersSharePickup)releaseReservations()
         if(boardersSharePickup&&!atPickupCoast){
-          const retry=this.movementRetryAt.get(ship.id),retryMatchesTarget=Boolean(ship.target&&retry&&D(retry.goal,ship.target)<=48),retryExpired=retryMatchesTarget&&this.tick>=retry!.tick,replanPickup=retryExpired||workerRetryExpired,pickup=seaApproachForShip(pickupRegion,reservedWorkers[0],replanPickup,replanPickup?ship.target??undefined:undefined)
+          const retry=this.movementRetryAt.get(ship.id),retryMatchesTarget=Boolean(ship.target&&retry&&D(retry.goal,ship.target)<=48),retryExpired=retryMatchesTarget&&this.tick>=retry!.tick,replanPickup=retryExpired||workerRetryExpired||(workerRouteFailed&&ship.target===null),pickup=seaApproachForShip(pickupRegion,reservedWorkers[0],replanPickup,replanPickup?ship.target??undefined:undefined)
           if(pickup){
             // Any live waypoint on the reserved pickup island remains the
             // active route until that exact waypoint's retry expires. The
@@ -5257,7 +5257,7 @@ export class RTSGame {
             }
             return
           }
-          if(workerRetryExpired){
+          if(workerRetryExpired||(workerRouteFailed&&ship.target===null)){
             // Keep the shore reservation when the hull cannot find a fresh
             // legal approach yet. The failed worker route will rotate again
             // on its own retry; dropping the reservation here strands cargo.
