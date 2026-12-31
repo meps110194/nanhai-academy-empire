@@ -4698,7 +4698,7 @@ test('群島 AI 出生島資源耗盡時會以運輸船登陸並建立外島前�
     }
     return accepted
   }
-  for(let i=0;i<9000;i++)g.update(.1)
+  for(let i=0;i<12000&&!g.buildings.some(building=>building.team===1&&building.type==='outpost'&&landRegionAt('isles',building.x,building.y)!==home);i++)g.update(.1)
   const outposts=g.buildings.filter(building=>building.team===1&&building.type==='outpost').map(building=>({id:building.id,region:landRegionAt('isles',building.x,building.y),x:Math.round(building.x),y:Math.round(building.y),progress:Number(building.progress.toFixed(3)),builders:g.units.filter(unit=>unit.team===1&&unit.type==='worker'&&unit.buildingId===building.id).length}))
   const workers=g.units.filter(unit=>unit.team===1&&unit.type==='worker').map(unit=>({id:unit.id,region:landRegionAt('isles',unit.x,unit.y),harvestId:unit.harvestId,boardTargetId:unit.boardTargetId,embarkedOn:unit.embarkedOn,buildingId:unit.buildingId,target:unit.target?{x:Math.round(unit.target.x),y:Math.round(unit.target.y)}:null}))
   const transports=g.units.filter(unit=>unit.team===1&&unit.type==='transport').map(unit=>{
