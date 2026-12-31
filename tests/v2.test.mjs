@@ -1818,7 +1818,7 @@ test('核警報期間第一組截擊機傷亡時保留剩餘兵力並守住第�
     game.update(.05)
     explosions.push(...game.drainEvents().filter(event=>event.type==='nuclear-explosion'))
   }
-  assert.equal(explosions.length,2,'both warheads should produce one blast')
+  assert.equal(explosions.length,2,`both warheads should produce one blast (explosions=${JSON.stringify(explosions.map(event=>({x:Math.round(event.x),y:Math.round(event.y),team:event.team})))}, firstTargetHp=${Math.round(firstTarget.hp)}, secondTargetHp=${Math.round(secondTarget.hp)}, ${nuclearMissionDebug(game,[first,second])})`)
   assert.ok(firstTarget.hp<=0,'the depleted first group should fail to stop the first warhead')
   assert.ok(second.hp<=0&&secondTarget.hp>0,'the intact reserve group should stop the second bomber far enough from its target')
   assert.ok(explosions.some(event=>Math.hypot(event.x-secondTarget.x,event.y-secondTarget.y)>260),'the second interception blast should land outside the protected target radius')
@@ -1893,7 +1893,7 @@ test('三地圖三波相隔零、兩與四點五秒且部署距離 1200 至 2575
       explosions.push(...game.drainEvents().filter(event=>event.type==='nuclear-explosion'))
     }
     assert.ok(bombers.every(unit=>unit.hp<=0),`${mapId}/${warningGap}s/x${defenseX}: all three bombers should be intercepted`)
-    assert.ok(targets.every(building=>building.hp>0),`${mapId}/${warningGap}s/x${defenseX}: all three targets should survive the spaced waves`)
+    assert.ok(targets.every(building=>building.hp>0),`${mapId}/${warningGap}s/x${defenseX}: all three targets should survive the spaced waves (targetHp=${targets.map(building=>Math.round(building.hp))}, explosions=${JSON.stringify(explosions.map(event=>({x:Math.round(event.x),y:Math.round(event.y)})))}, ${nuclearMissionDebug(game,bombers)})`)
     assert.equal(explosions.length,3,`${mapId}/${warningGap}s/x${defenseX}: each intercepted bomber should detonate once`)
   }
 })
@@ -1914,7 +1914,7 @@ test('三地圖三波從地圖對角遠距離出發仍能擊落 B-2 並守住目
       assert.equal(defenders.filter(unit=>unit.targetId===bomber.id).length,6,`${mapId}: each distant wave should receive a six-interceptor group`)
     }
     for(let tick=0;tick<240;tick++)game.update(.05)
-    assert.ok(bombers.every(unit=>unit.hp<=0),`${mapId}: all three cross-map bombers should be intercepted`)
+    assert.ok(bombers.every(unit=>unit.hp<=0),`${mapId}: all three cross-map bombers should be intercepted (${nuclearMissionDebug(game,bombers)})`)
     assert.ok(targets.every(building=>building.hp>0),`${mapId}: all three targets should survive cross-map interception`)
   }
 })
