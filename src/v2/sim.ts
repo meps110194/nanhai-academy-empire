@@ -3008,6 +3008,7 @@ export class RTSGame {
         const shipCoastDistance=ship?coastDistance(this.mapId,ship.x,ship.y):Infinity
         const shipPickupRegion=ship&&this.mapId==='isles'?this.nearestIslandRegion(ship):-1
         const shipNearPickupIsland=pickupRegion>=0&&shipPickupRegion===pickupRegion&&shipCoastDistance<=230
+        const stationarySameIslandReservation=pickupRegion>=0&&shipPickupRegion===pickupRegion&&ship?.target===null
         const transportRouteLeavesPickup=pickupRegion>=0&&ship!==undefined&&ship.target!==null&&targetRegion!==pickupRegion
         const transportRouteToPickup=pickupRegion>=0&&ship!==undefined&&ship.target!==null&&targetRegion===pickupRegion
         // A route-less AI worker ferry with a shore reservation is waiting
@@ -3015,7 +3016,7 @@ export class RTSGame {
         // Cargo coordinates follow the ship offshore, so they cannot identify
         // which island owns the reservation.
         const aiWorkerFerryHandoff=Boolean(this.mapId==='isles'&&ship&&this.aiTeams.includes(u.team)&&u.type==='worker'&&pickupRegion>=0&&ship.target===null)
-        const staleBoardingReservation=this.mapId==='isles'?(!aiWorkerFerryHandoff&&!transportRouteToPickup&&!shipNearPickupIsland&&shipCoastDistance>160)||(!aiWorkerFerryHandoff&&!transportRouteToPickup&&pickupRegion>=0&&shipPickupRegion!==pickupRegion&&shipCoastDistance<160)||(!aiWorkerFerryHandoff&&transportRouteLeavesPickup):ship!==undefined&&shipCoastDistance>160
+        const staleBoardingReservation=this.mapId==='isles'?(!aiWorkerFerryHandoff&&!stationarySameIslandReservation&&!transportRouteToPickup&&!shipNearPickupIsland&&shipCoastDistance>160)||(!aiWorkerFerryHandoff&&!transportRouteToPickup&&pickupRegion>=0&&shipPickupRegion!==pickupRegion&&shipCoastDistance<160)||(!aiWorkerFerryHandoff&&transportRouteLeavesPickup):ship!==undefined&&shipCoastDistance>160
         if(!ship||cargo>=TRANSPORT_CAPACITY||staleBoardingReservation){
           u.boardTargetId=null;u.target=null;u.targetId=null
           this.movementRoutes.delete(u.id);this.movementProgress.delete(u.id);this.movementRetryAt.delete(u.id);this.movementCoastEscape.delete(u.id)
