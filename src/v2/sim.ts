@@ -599,9 +599,14 @@ function b2MissionTurnPoint(unit:UnitState,aim:Point,pass:Pick<ReturnType<typeof
 }
 function b2ApproachHeading(unit:UnitState,point:Point){
   if(D(unit,point)>NUCLEAR_RELEASE_CORRIDOR_RADIUS)return Math.atan2(point.y-unit.y,point.x-unit.x)
-  // A bomber ordered directly over the aim needs its first repositioning leg
-  // ahead of the current nose, then it can turn onto a real release pass.
-  return (unit.heading??0)+Math.PI
+  const heading=unit.heading??0,distance=D(unit,point),toAim=Math.atan2(point.y-unit.y,point.x-unit.x)
+  // If the aim is already in front of a nearby bomber, keep that live heading
+  // and let the swept pass release over the target. Reversing here sends a
+  // close bomber through a long runway-and-return loop, giving defenders time
+  // to force a loaded crash beside the target before the warning countdown.
+  // When the aim is behind the aircraft (or exactly under it), first set up a
+  // forward approach on the opposite side as before.
+  return distance>1&&Math.cos(toAim-heading)>.05?heading:heading+Math.PI
 }
 function b2CanStartReleasePass(unit:UnitState,aim:Point,pass:Pick<ReturnType<typeof b2BestPass>,'dx'|'dy'>){
   const along=(unit.x-aim.x)*pass.dx+(unit.y-aim.y)*pass.dy,crossTrack=Math.abs((unit.x-aim.x)*pass.dy-(unit.y-aim.y)*pass.dx),headingDelta=Math.abs(Math.atan2(Math.sin(Math.atan2(pass.dy,pass.dx)-(unit.heading??0)),Math.cos(Math.atan2(pass.dy,pass.dx)-(unit.heading??0))))
@@ -3512,9 +3517,9 @@ export class RTSGame {
         u.targetId=null;target=undefined;continue}
       if(u.patrol&&target&&(!this.isVisible(u.team,target)||segmentDistance(target,u.patrol.origin,u.patrol.destination)>180)){u.targetId=null;target=undefined}
       const nuclearIntercept=u.type==='interceptor'&&target?.type==='b2'&&target.nuclearBombLoaded&&(target.nuclearStrikeOrder===true||target.nuclearCountdown!==undefined)
-      // `nuclear-detected` is already a confirmed hostile release route. Let
-      // committed defenses open fire during that pre-countdown approach; the
-      // later global warning is extra response time, not a shooting unlock.
+      // A pre-release route alert commits defenses and lets them pursue the
+      // bomber. Weapons open fire once the actual fifteen-second release
+      // countdown starts, so the warning is a usable interception window.
       const committedNuclearIntercept=(u.type==='interceptor'||u.type==='aa-vehicle')&&target?.type==='b2'&&target.nuclearBombLoaded&&(target.nuclearStrikeOrder===true||target.nuclearCountdown!==undefined)
       if(u.guardPoint&&target&&!committedNuclearIntercept&&(!this.isVisible(u.team,target)||D(target,u.guardPoint)>Math.max(180,range+100))){u.targetId=null;target=undefined}
       if(u.guardPoint&&target&&!committedNuclearIntercept&&D(target,u.guardPoint)>this.defenseEnvelope(u)+('progress'in target?BUILDING[target.type].radius*.5:0)){
@@ -3589,6 +3594,7 @@ export class RTSGame {
           attackPositionReached=D(u,target)<=gap
         }else attackPositionReached=this.move(u,target,dt,gap,nuclearIntercept?NUCLEAR_INTERCEPT_SPEED_MULTIPLIER:1,fixedWing)
         if(attackPositionReached){
+          if(committedNuclearIntercept&&target.type==='b2'&&target.nuclearCountdown===undefined)continue
           // v1.788（20 項）：航母本身不再發射抽象投射物——火力改由
           // 艦載機打，否則同一輪會重複計算。航母只負責靠近到作戰
           // 範圍、讓編隊出動，冷卻照常走。（此處 u.type 已被上方
