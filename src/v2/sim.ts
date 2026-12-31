@@ -5164,10 +5164,10 @@ export class RTSGame {
       if(!island)return null
       let dx=(toward.x-island.x)/island.rx,dy=(toward.y-island.y)/island.ry,length=Math.hypot(dx,dy)
       if(!length){dx=1;dy=0;length=1}
-      const baseRadius=1+Math.max(170,margin)/Math.min(island.rx,island.ry)
+      const minimumClearance=Math.max(80,margin),baseRadius=1+minimumClearance/Math.min(island.rx,island.ry)
       for(let attempt=0;attempt<12;attempt++){
         const radius=baseRadius+attempt*.12,candidate={x:clamp(island.x+dx/length*island.rx*radius,25,WORLD.width-25),y:clamp(island.y+dy/length*island.ry*radius,25,WORLD.height-25)}
-        if(!isLandAt(this.mapId,candidate.x,candidate.y)&&coastDistance(this.mapId,candidate.x,candidate.y)>=Math.max(170,margin))return candidate
+        if(!isLandAt(this.mapId,candidate.x,candidate.y)&&coastDistance(this.mapId,candidate.x,candidate.y)>=minimumClearance)return candidate
       }
       return null
     }
@@ -5183,7 +5183,7 @@ export class RTSGame {
       const passengers=cargo.length?cargo.map(unit=>unit.type):Array(TRANSPORT_CAPACITY).fill('worker')
       const phase=Math.floor(this.tick/20+ship.id)%8
       for(let offset=0;offset<8;offset++){
-        const angle=((phase+offset)%8)*Math.PI/4,toward={x:island.x+Math.cos(angle)*island.rx*2,y:island.y+Math.sin(angle)*island.ry*2},candidate=this.safeTransportLanding(region,toward,50,team,passengers),approach=candidate?(coastalPointForIsland(this.mapId,region,candidate,'sea',margin)??radialSeaApproach(region,candidate,margin)):null
+        const angle=((phase+offset)%8)*Math.PI/4,toward={x:island.x+Math.cos(angle)*island.rx*2,y:island.y+Math.sin(angle)*island.ry*2},candidate=this.safeTransportLanding(region,toward,50,team,passengers),fallbackMargin=Math.max(80,Math.floor(margin*.6)),approach=candidate?(coastalPointForIsland(this.mapId,region,candidate,'sea',margin)??radialSeaApproach(region,candidate,margin)??coastalPointForIsland(this.mapId,region,candidate,'sea',fallbackMargin)??radialSeaApproach(region,candidate,fallbackMargin)):null
         if(candidate&&approach&&(!exclude||D(approach,exclude)>48))return approach
       }
       return null
