@@ -2473,14 +2473,15 @@ test('B-2 近距離投彈核爆與防重複引爆可由 replay 重現並驗證 h
     const context=`${mapId}/${attackerFaction}/${defenderFaction}/seat${attackerTeam}`
     assert.equal(game.command(target.x,target.y,attackerTeam,[bomber.id],'nuclear-strike'),true,`${context}: explicit B-2 nuclear order should be accepted`)
     const sourceEvents=[]
-    for(let tick=0;tick<240;tick++){game.update(.05);sourceEvents.push(...game.drainEvents())}
+    const observationTicks=Math.ceil((NUCLEAR_COUNTDOWN_SECONDS+10)/.05)
+    for(let tick=0;tick<observationTicks;tick++){game.update(.05);sourceEvents.push(...game.drainEvents())}
     assert.equal(sourceEvents.filter(event=>event.type==='nuclear-explosion').length,1,`${context}: close-range target detonation should produce one nuclear event`)
     const data=game.replayData()
     assert.ok(data?.actions.some(action=>action.kind==='command'),`${context}: B-2 target order must be recorded in replay`)
     const playback=loadReplay(JSON.parse(JSON.stringify(data)))
     assert.ok(playback,`${context}: replay checkpoint should load`)
     const replayEvents=[]
-    for(let tick=0;tick<260&&!playback.replayComplete;tick++){playback.update(.05);replayEvents.push(...playback.drainEvents())}
+    for(let tick=0;tick<observationTicks+20&&!playback.replayComplete;tick++){playback.update(.05);replayEvents.push(...playback.drainEvents())}
     playback.drainEvents()
     assert.equal(playback.replayComplete,true,`${context}: replay should reach its end`)
     assert.equal(playback.replayVerified,true,`${context}: nuclear blast and spent-warhead state should reproduce the final hash`)
