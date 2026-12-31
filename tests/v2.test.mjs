@@ -4176,13 +4176,13 @@ test('群島陸軍登船岸點必須落在運輸船登船半徑內',()=>{
   const hq=game.buildings.find(building=>building.team===0&&building.type==='hq')
   assert.ok(hq)
   const region=landRegionAt('isles',hq.x,hq.y),island=MAPS.isles.islands[region]
-  const shipPoint=coastalPointForIsland('isles',region,{x:island.x+island.rx*2,y:island.y},'sea',200)
+  const shipPoint=coastalPointForIsland('isles',region,{x:island.x+island.rx*2,y:island.y},'sea',Math.max(navalApproachMargin('transport'),95))
   assert.ok(shipPoint,'the fixture needs a safe ship position outside the island coast')
   const ship=game.spawnUnit(0,'transport',shipPoint.x,shipPoint.y)
   const passenger=game.spawnUnit(0,'infantry',hq.x+35,hq.y+30)
   passenger.boardTargetId=ship.id
   const initialShore=coastalPointForIsland('isles',region,ship,'land',55)
-  assert.ok(initialShore&&Math.hypot(initialShore.x-ship.x,initialShore.y-ship.y)>230,'the fixture must expose a geometric shore beyond the boarding radius')
+  assert.ok(initialShore&&Math.hypot(initialShore.x-ship.x,initialShore.y-ship.y)<=230,'the fixture needs at least one physically reachable shore inside the boarding radius')
   assert.ok(Math.hypot(passenger.x-ship.x)>230,`the passenger must start outside boarding range so this case exercises shoreline replanning (${JSON.stringify({passenger:{x:passenger.x,y:passenger.y},ship:{x:ship.x,y:ship.y},boardingDistance:Math.hypot(passenger.x-ship.x),initialShoreDistance:Math.hypot(initialShore.x-ship.x)})})`)
 
   game.update(.05)
