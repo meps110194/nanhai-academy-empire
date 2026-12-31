@@ -4466,7 +4466,8 @@ export class RTSGame {
       const nuclearGoal=nuclearEconomy?this.aiNuclearGoalReserve(team,true):null
       const eraAdvanceGoal=this.nuclearEraEnabled&&this.era[team]===3&&this.time>360?ERA_COST[4]:null
       const developmentGoal=nuclearGoal??eraAdvanceGoal
-      const metalReserve=developmentGoal?.metal??80
+      const airfieldMetalReserve=this.era[team]>=3&&!this.buildings.some(building=>building.team===team&&building.type==='airfield'&&building.hp>0)?BUILDING.airfield.cost.metal:0
+      const metalReserve=Math.max(developmentGoal?.metal??80,airfieldMetalReserve)
       const fuelReserve=developmentGoal?.fuel??50
       const tradeReserve:Wallet=empty()
       const nextEra=this.era[team]+1
