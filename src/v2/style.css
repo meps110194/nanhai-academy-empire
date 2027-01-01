@@ -299,3 +299,45 @@ summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #ffde93;outline
   #tutorial-overlay.tutorial-practice .tutorial-card p{font-size:11px;line-height:1.45}
   #tutorial-overlay.tutorial-practice .tutorial-actions .gold-button{font-size:11px}
 }
+
+/* 第 4 輪介面改進（2027-01-01）：指令格與選單操作回饋看得懂、按得到。
+   證據：鎖定指令卡 .command-button.locked{opacity:.42}，成本與未解鎖
+   原因幾乎看不清；桌面指令分頁列後段覆寫成 height:30px（手機 42px），
+   五個分頁擠在 30px 高；重播控制按鈕/選單約 34–38px、進度滑桿無高度
+   難拖；存檔/停戰/音量控制約 38–40px；短視窗（橫向手機/工作列佔高）
+   結果與暫停卡片無最大高度，上下可能被裁掉按不到按鈕。
+   只調整透明度、間距、觸控目標與卡片捲動，不新增按鈕、
+   不改主畫面排版架構與平衡。 */
+.command-button.locked{opacity:.72;border-style:dashed;filter:saturate(.5)}
+.command-button.locked strong{color:#e8dcc0}
+.command-button.locked small{color:#cfc7ae}
+.command-panel{display:flex;flex-direction:column}
+.command-tabs{height:auto;min-height:40px;flex:none;overflow-x:auto;scrollbar-width:thin}
+.command-tabs .tab{flex:1 0 auto;min-height:40px;padding:6px 10px;font-size:12px;white-space:nowrap}
+#command-grid{flex:1;min-height:0;height:auto;gap:8px;padding:9px}
+.era-help{flex:1 1 240px;min-width:min(240px,100%)}
+.replay-controls{gap:10px}
+.replay-controls .gold-button{min-height:44px}
+.replay-controls select{height:auto;min-height:44px}
+.replay-controls input[type=range]{height:32px;cursor:pointer}
+.replay-controls output{font-variant-numeric:tabular-nums}
+.checkpoint-actions .gold-button,.ceasefire-controls .gold-button{min-height:44px}
+.ceasefire-controls select{min-height:44px}
+.audio-settings input[type=range]{height:32px;cursor:pointer}
+.result-actions{gap:12px}
+.result-actions .gold-button{min-height:48px}
+.pause-card,.result-card{max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a68857 #14252b}
+#art-loading{padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+#art-loading button{min-height:48px}
+#art-loading.art-priority-loading progress{height:10px}
+#art-loading.art-priority-loading small{font-size:11px;line-height:1.5}
+@media(max-width:600px){
+  .replay-controls .gold-button{min-height:40px}
+  .replay-controls select{min-height:40px}
+  .checkpoint-actions .gold-button,.ceasefire-controls .gold-button{min-height:44px}
+}
+@media(max-height:600px) and (orientation:landscape){
+  .pause-card,.result-card{padding:18px 22px}
+  .pause-card h2,.result-card h2{font-size:26px;margin:4px}
+  .pause-card p,.result-card p{line-height:1.55}
+}
