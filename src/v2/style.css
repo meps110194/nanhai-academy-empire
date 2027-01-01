@@ -255,3 +255,19 @@ button:disabled{cursor:not-allowed;opacity:.45;filter:saturate(.55)}
   .top-actions{gap:8px}
   .top-actions button{min-height:40px}
 }
+
+/* 第 2 輪介面改進（2027-01-01）：訊息讀得完、說明不被裁掉。
+   證據：toast 固定 2.8 秒消失且會擋住下方點擊、桌面版無最大寬度；
+   #selection-detail max-height+overflow:hidden 長說明直接被裁掉；
+   .command-context nowrap+ellipsis 單行截斷；聊天/邀請/房間清單
+   捲到底會連動捲動外層畫面且捲軸不明顯；summary 與 [tabindex]
+   元素沒有鍵盤焦點框。
+   只調整顯示與捲動，不新增按鈕、不改排版架構與平衡。 */
+#toast,#hint{pointer-events:none;max-width:min(640px,calc(100vw - 24px));overflow-wrap:anywhere;line-height:1.5}
+#selection-detail{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a68857 #14252b;padding-right:4px}
+.command-context{height:auto;min-height:25px;max-height:44px;white-space:normal;overflow-y:auto;overscroll-behavior:contain;line-height:1.35;scrollbar-width:thin;scrollbar-color:#a68857 #14252b}
+.chat-log,.public-invite-list,.room-roster,.public-match-list,#command-grid{overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a68857 #14252b;-webkit-overflow-scrolling:touch}
+summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #ffde93;outline-offset:2px;box-shadow:0 0 0 5px rgba(11,23,32,.85)}
+@media(max-width:600px){
+  .command-context{min-height:22px;max-height:40px}
+}
