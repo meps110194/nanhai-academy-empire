@@ -341,3 +341,37 @@ summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #ffde93;outline
   .pause-card h2,.result-card h2{font-size:26px;margin:4px}
   .pause-card p,.result-card p{line-height:1.55}
 }
+
+/* 第 5 輪介面改進（2027-01-01）：警告不互相遮住、通知讀得完。
+   證據：空襲橫幅 top:76px、提示 toast top:87-96px、核彈橫幅
+   top:120px、停戰橫幅 top:170px 全是固定位置，空襲事件同時
+   顯示橫幅又發 toast，兩者直接重疊；核彈橫幅文字長會換行
+   變高，壓到停戰橫幅。聊天通知單行 ellipsis 截斷、按鈕 38px；
+   指令卡 small 單行 ellipsis，成本/原因被截掉；停用按鈕
+   opacity:.45 文字幾乎看不清；資源數字非等寬，增減時跳動。
+   只調整位置、換行、透明度與數字字體，不新增按鈕、
+   不改主畫面排版架構與平衡。:has() 不支援的舊瀏覽器
+   維持原本位置，不會壞掉。 */
+@media(min-width:601px){
+  #game-root:has(>.air-raid-banner:not(.hidden))>.nuclear-warning-banner{top:136px}
+  #game-root:has(>.nuclear-warning-banner:not(.hidden))>.ceasefire-banner{top:222px}
+  #game-root:has(>.air-raid-banner:not(.hidden)):has(>.nuclear-warning-banner:not(.hidden))>.ceasefire-banner{top:238px}
+  #game-root:has(>.air-raid-banner:not(.hidden))>#toast{top:138px}
+  #game-root:has(>.ceasefire-banner:not(.hidden))>#toast{top:232px}
+  #game-root:has(>.nuclear-warning-banner:not(.hidden))>#toast{top:222px}
+  #game-root:has(>.air-raid-banner:not(.hidden)):has(>.nuclear-warning-banner:not(.hidden))>#toast{top:238px}
+  #game-root:has(>.nuclear-warning-banner:not(.hidden)):has(>.ceasefire-banner:not(.hidden))>#toast{top:284px}
+  #game-root:has(>.air-raid-banner:not(.hidden)):has(>.nuclear-warning-banner:not(.hidden)):has(>.ceasefire-banner:not(.hidden))>#toast{top:300px}
+}
+@media(max-width:600px){
+  .air-raid-banner,.nuclear-warning-banner,.ceasefire-banner{flex-wrap:wrap;justify-content:center;text-align:center}
+  #game-root:has(>.air-raid-banner:not(.hidden))>.nuclear-warning-banner{top:168px}
+  #game-root:has(>.nuclear-warning-banner:not(.hidden))>.ceasefire-banner{top:286px}
+  #game-root:has(>.air-raid-banner:not(.hidden)):has(>.nuclear-warning-banner:not(.hidden))>.ceasefire-banner{top:296px}
+}
+.chat-notice span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.45}
+.chat-notice button{min-height:44px}
+.chat-notice button:last-child{min-width:44px}
+.command-button>small{white-space:normal;overflow:hidden;text-overflow:clip;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+button:disabled,.secondary-button:disabled{opacity:.68}
+.resource-chip strong,.top-actions>span{font-variant-numeric:tabular-nums}
