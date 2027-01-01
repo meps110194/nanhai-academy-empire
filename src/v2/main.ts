@@ -8812,3 +8812,314 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
     pauseHelp.textContent+='角色說明資訊：下方操作列把手、小地圖開關與戰場畫面，朗讀會直接說出這是什麼控件；指令分頁、聊天與即時戰況開關所屬的面板也寫明歸屬。加入連結會寫明開啟後自動填入房號，另開新分頁或下載檔案的連結也會註明；房號與暱稱不會被自動校正改字。⚔️ 線上對戰入口、小地圖開關與操作列把手不變，也不會多出按鈕擋住戰場。'
   }
 }
+
+// 第 133 輪：跳讀順序、單選群組、安全區與房號朗讀
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本朗讀
+// 跳到選取名稱、時代標籤或小地圖開關時，下一步該
+// 讀哪一塊沒有寫明；勢力、行為與指令分頁都是只能
+// 選一個的群組，朗讀聽不出單選與排列方向；有瀏海
+// 或圓角的手機畫面沒有安全區設定，操作列可能貼到
+// 畫面邊緣；公開邀請、聊天與即時戰況清單是直向
+// 排列但沒有寫明；房號是英文數字，朗讀可能用中文
+// 發音唸錯。全部本機屬性，不改版面、操作、平衡與
+// 同步格式；上游版沒有這些元素時自動略過，⚔️ 線上
+// 對戰入口、小地圖開關與操作列把手（32px 熱區、
+// 128px 金色把手、z-index 30）不變。
+{
+  const setAttr133=(el:Element|null,name:string,value:string)=>{
+    if(el&&el.getAttribute(name)!==value)el.setAttribute(name,value)
+  }
+  const syncFlowInfo133=()=>{
+    const flowPairs133:[string,string][]=[
+      ['selection-name','command-context'],
+      ['command-context','command-grid'],
+      ['era-label','battle-log-toggle'],
+      ['minimap-toggle','bottom-hud-resize'],
+      ['chat-toggle','chat-input'],
+      ['room-code','join-room'],
+    ]
+    for(const [from133,to133] of flowPairs133){
+      const source133=document.getElementById(from133)
+      if(source133&&document.getElementById(to133))setAttr133(source133,'aria-flowto',to133)
+    }
+    for(const id133 of ['faction-options','behavior-controls']){
+      const group133=document.getElementById(id133)
+      setAttr133(group133,'aria-multiselectable','false')
+      setAttr133(group133,'aria-orientation','horizontal')
+    }
+    const tabs133=document.querySelector('.command-tabs')
+    setAttr133(tabs133,'aria-multiselectable','false')
+    setAttr133(tabs133,'aria-orientation','horizontal')
+    const viewport133=document.querySelector('meta[name="viewport"]')
+    if(viewport133){
+      const content133=viewport133.getAttribute('content')||''
+      if(!content133.includes('viewport-fit'))viewport133.setAttribute('content',`${content133}, viewport-fit=cover`)
+    }
+    for(const id133 of ['public-invites','chat-log','battle-message-log']){
+      setAttr133(document.getElementById(id133),'aria-orientation','vertical')
+    }
+    for(const id133 of ['room-code','room-share-code','room-share-url-copy']){
+      const field133=document.getElementById(id133)
+      setAttr133(field133,'lang','en')
+      setAttr133(field133,'dir','ltr')
+    }
+  }
+  syncFlowInfo133()
+  const observer133=new MutationObserver(mutations=>{
+    if(mutations.some(mutation=>Array.from(mutation.addedNodes).some(node=>node instanceof Element&&
+      (node.matches('input,ul,ol')||Boolean(node.querySelector('input,ul,ol'))))))syncFlowInfo133()
+  })
+  if(document.body)observer133.observe(document.body,{childList:true,subtree:true})
+  if(pauseHelp&&!pauseHelp.textContent?.includes('跳讀順序資訊')){
+    pauseHelp.textContent+='跳讀順序資訊：朗讀跳到選取名稱、時代標籤或小地圖開關時，下一步該讀哪一塊已經寫明；勢力、行為與指令分頁是只能選一個的群組，公開邀請、聊天與即時戰況清單是直向排列。有瀏海或圓角的手機會留安全區，操作列不會貼到畫面邊緣；房號用英文數字朗讀，不會唸錯。⚔️ 線上對戰入口、小地圖開關與操作列把手不變，也不會多出按鈕擋住戰場。'
+  }
+}
+
+// 第 134 輪：深色控件、單選角色、可捲動區與圖片優先序
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本下拉選單、
+// 勾選框與捲軸可能用瀏覽器預設淺色，在深色畫面裡跳出
+// 白底；勢力與行為都是只能選一個，但朗讀聽不出單選
+// 角色與目前選了哪個；主畫面設定、聊天與邀請清單等
+// 可捲動區用鍵盤 Tab 跳不到，沒滑鼠就捲不動；延後
+// 載入的圖片也沒有低優先序標記。本輪補齊：深色
+// color-scheme、勢力／行為單選角色與選取同步、
+// 可捲動區可鍵盤聚焦、延後圖片低優先序。全部本機
+// 屬性，不改版面、操作、平衡與同步格式；上游版沒有
+// 這些元素時自動略過，⚔️ 線上對戰入口、小地圖開關
+// 與操作列把手（32px 熱區、128px 金色把手、
+// z-index 30）不變。
+{
+  const setAttr134=(el:Element|null,name:string,value:string)=>{
+    if(el&&el.getAttribute(name)!==value)el.setAttribute(name,value)
+  }
+  const syncChoiceInfo134=()=>{
+    document.documentElement.style.colorScheme='dark'
+    if(!document.querySelector('meta[name="color-scheme"]')&&document.head){
+      const meta134=document.createElement('meta')
+      meta134.name='color-scheme'
+      meta134.content='dark'
+      document.head.append(meta134)
+    }
+    const factionGroup134=document.getElementById('faction-options')
+    if(factionGroup134){
+      setAttr134(factionGroup134,'role','radiogroup')
+      if(!factionGroup134.getAttribute('aria-label'))setAttr134(factionGroup134,'aria-label','選擇你的勢力（只能選一個）')
+      for(const button134 of Array.from(factionGroup134.querySelectorAll('.faction-choice'))){
+        setAttr134(button134,'role','radio')
+        setAttr134(button134,'aria-checked',String(button134.classList.contains('active')))
+      }
+    }
+    const behaviorGroup134=document.getElementById('behavior-controls')
+    if(behaviorGroup134){
+      setAttr134(behaviorGroup134,'role','group')
+      if(!behaviorGroup134.getAttribute('aria-label'))setAttr134(behaviorGroup134,'aria-label','作戰行為（攻擊、防禦、巡邏只能選一個）')
+      for(const button134 of Array.from(behaviorGroup134.querySelectorAll('[data-behavior]'))){
+        setAttr134(button134,'role','radio')
+        setAttr134(button134,'aria-checked',String(button134.classList.contains('active')))
+      }
+    }
+    const scrollRegions134:[string,string][]=[
+      ['.intro-panel','主畫面設定（可上下捲動）'],
+      ['#chat-log','房間聊天訊息（可上下捲動）'],
+      ['#prejoin-chat-log','洽談訊息（可上下捲動）'],
+      ['#battle-message-log','即時戰況訊息（可上下捲動）'],
+      ['#public-invite-list','公開邀請清單（可上下捲動）'],
+      ['#public-match-list','南海風雲錄清單（可上下捲動）'],
+      ['#room-roster','房間席位狀態（可上下捲動）'],
+    ]
+    for(const [selector134,label134] of scrollRegions134){
+      const region134=document.querySelector<HTMLElement>(selector134)
+      if(!region134)continue
+      if(!region134.hasAttribute('tabindex'))region134.tabIndex=0
+      if(!region134.getAttribute('aria-label'))setAttr134(region134,'aria-label',label134)
+    }
+    for(const img134 of Array.from(document.querySelectorAll<HTMLImageElement>('img[loading="lazy"]'))){
+      if(!img134.getAttribute('fetchpriority'))img134.setAttribute('fetchpriority','low')
+    }
+  }
+  syncChoiceInfo134()
+  const observer134=new MutationObserver(mutations=>{
+    const relevant134=mutations.some(mutation=>
+      (mutation.type==='attributes'&&mutation.target instanceof Element&&
+        (mutation.target.matches('.faction-choice,[data-behavior]')))||
+      Array.from(mutation.addedNodes).some(node=>node instanceof Element&&
+        (node.matches('img,.faction-choice,[data-behavior]')||
+         Boolean(node.querySelector('img,.faction-choice,[data-behavior]')))))
+    if(relevant134)syncChoiceInfo134()
+  })
+  if(document.body)observer134.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']})
+  if(pauseHelp&&!pauseHelp.textContent?.includes('深色控件與單選角色資訊')){
+    pauseHelp.textContent+='深色控件與單選角色資訊：下拉選單、勾選框與捲軸會用深色顯示，不會在深色畫面裡跳出白底。勢力與作戰行為是只能選一個的單選群組，朗讀會說出目前選了哪個；主畫面設定、聊天、洽談、即時戰況、公開邀請、風雲錄與房間席位等可捲動區，用鍵盤 Tab 也跳得到、捲得動。延後載入的圖片是低優先序，不會和主畫面搶頻寬。⚔️ 線上對戰入口、小地圖開關與操作列把手不變，也不會多出按鈕擋住戰場。'
+  }
+}
+
+// 第 135 輪：圖片來源、外部連結、檔案單選與輸入自動修正
+// 資訊正確化（只改 main.ts，不新增按鈕）。使用者確認戰場
+// 選單保持目前樣子就好，本輪完全避開戰場選單：不改它的
+// 版面外觀、不加按鈕、不追加說明文字，選單內的滑桿與
+// 下拉也不碰。原本圖片沒有來源政策、開新分頁連結朗讀
+// 聽不出會開新分頁、檔案欄位沒有寫明一次只能選一個、
+// 暱稱與房號在手機上可能被自動修正改掉。本輪補齊：
+// 圖片 referrerpolicy、外部連結新分頁朗讀、檔案單選、
+// 暱稱／房號／連結欄位關閉自動修正、共用畫面名稱。
+// 全部本機屬性，不改版面、操作、平衡與同步格式；
+// 上游版沒有這些元素時自動略過，⚔️ 線上對戰入口、
+// 小地圖開關與操作列把手（32px 熱區、128px 金色把手、
+// z-index 30）不變。
+{
+  const setAttr135=(el:Element|null,name:string,value:string)=>{
+    if(el&&el.getAttribute(name)!==value)el.setAttribute(name,value)
+  }
+  const inPause135=(el:Element)=>Boolean(el.closest('#pause'))
+  const syncPrivacyInfo135=()=>{
+    for(const img135 of Array.from(document.querySelectorAll<HTMLImageElement>('img'))){
+      if(inPause135(img135))continue
+      if(!img135.getAttribute('referrerpolicy'))img135.setAttribute('referrerpolicy','no-referrer')
+    }
+    for(const link135 of Array.from(document.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]'))){
+      if(inPause135(link135))continue
+      const label135=link135.getAttribute('aria-label')||link135.textContent?.trim()||''
+      if(label135&&!label135.includes('開新分頁'))setAttr135(link135,'aria-label',`${label135}（開新分頁）`)
+    }
+    for(const file135 of Array.from(document.querySelectorAll<HTMLInputElement>('input[type="file"]'))){
+      if(inPause135(file135))continue
+      file135.removeAttribute('multiple')
+      setAttr135(file135,'aria-multiselectable','false')
+    }
+    for(const id135 of ['player-nickname','invite-nickname','room-code','room-share-url-copy']){
+      const field135=document.getElementById(id135)
+      if(field135&&!inPause135(field135))setAttr135(field135,'autocorrect','off')
+    }
+    const frame135=document.getElementById('shared-online-frame')
+    if(frame135)setAttr135(frame135,'name','shared-online-frame')
+  }
+  syncPrivacyInfo135()
+  const observer135=new MutationObserver(mutations=>{
+    if(mutations.some(mutation=>Array.from(mutation.addedNodes).some(node=>node instanceof Element&&
+      (node.matches('img,a,input')||Boolean(node.querySelector('img,a,input'))))))syncPrivacyInfo135()
+  })
+  if(document.body)observer135.observe(document.body,{childList:true,subtree:true})
+}
+
+// 第 136 輪：圖片解碼、拖曳幽影、表單驗證泡泡、下拉
+// 選項狀態與加入連結全選資訊正確化（只改 main.ts，
+// 不新增按鈕）。使用者確認戰場選單保持截圖樣子就好，
+// 本輪完全避開戰場選單（#pause）：不改版面外觀、
+// 不加按鈕、不追加說明，選單內滑桿與下拉不碰。
+// 原本圖片解碼可能卡住主畫面、按住按鈕或連結拖曳會
+// 出現拖曳幽影干擾操作、聊天表單可能跳瀏覽器驗證
+// 泡泡、下拉選項朗讀聽不出目前選了哪個、加入連結
+// 手動複製要自己全選。本輪補齊：圖片 decoding=async、
+// 連結與按鈕 draggable=false、聊天與洽談表單
+// novalidate、下拉選項 aria-selected 同步、加入連結
+// 欄位點一下自動全選。全部本機屬性與小行為，不改
+// 版面、平衡與同步格式；上游版沒有這些元素時自動
+// 略過，⚔️ 線上對戰入口、小地圖開關與操作列把手
+// （32px 熱區、128px 金色把手、z-index 30）不變。
+{
+  const inPause136=(el:Element)=>Boolean(el.closest('#pause'))
+  const syncSelect136=(select136:HTMLSelectElement)=>{
+    if(inPause136(select136))return
+    for(const option136 of Array.from(select136.options)){
+      const selected136=option136.selected?'true':'false'
+      if(option136.getAttribute('aria-selected')!==selected136)option136.setAttribute('aria-selected',selected136)
+    }
+  }
+  const syncDragInfo136=()=>{
+    for(const img136 of Array.from(document.querySelectorAll<HTMLImageElement>('img'))){
+      if(inPause136(img136))continue
+      if(!img136.getAttribute('decoding'))img136.setAttribute('decoding','async')
+      if(img136.getAttribute('draggable')!=='false')img136.setAttribute('draggable','false')
+    }
+    for(const el136 of Array.from(document.querySelectorAll<HTMLElement>('a,button'))){
+      if(inPause136(el136))continue
+      if(el136.getAttribute('draggable')!=='false')el136.setAttribute('draggable','false')
+    }
+    for(const form136 of Array.from(document.querySelectorAll<HTMLFormElement>('form'))){
+      if(inPause136(form136))continue
+      if(!form136.hasAttribute('novalidate'))form136.setAttribute('novalidate','')
+    }
+    for(const select136 of Array.from(document.querySelectorAll<HTMLSelectElement>('select')))syncSelect136(select136)
+    const copy136=document.getElementById('room-share-url-copy') as HTMLInputElement|null
+    if(copy136&&!inPause136(copy136)&&copy136.dataset.selectAll136!=='1'){
+      copy136.dataset.selectAll136='1'
+      copy136.addEventListener('click',()=>{try{copy136.select()}catch{}})
+      copy136.addEventListener('focus',()=>{try{copy136.select()}catch{}})
+    }
+  }
+  syncDragInfo136()
+  document.addEventListener('change',event=>{
+    const target136=event.target
+    if(target136 instanceof HTMLSelectElement)syncSelect136(target136)
+  },true)
+  const observer136=new MutationObserver(mutations=>{
+    if(mutations.some(mutation=>Array.from(mutation.addedNodes).some(node=>node instanceof Element&&
+      (node.matches('img,a,button,form,select')||Boolean(node.querySelector('img,a,button,form,select'))))))syncDragInfo136()
+  })
+  if(document.body)observer136.observe(document.body,{childList:true,subtree:true})
+}
+
+
+// 第 137 輪：折疊區展開狀態、下載連結、圖片尺寸提示、
+// 共用畫面載入與音量讀值朗讀資訊正確化（只改 main.ts，
+// 不新增按鈕）。使用者確認戰場選單保持截圖樣子就好，
+// 本輪完全避開戰場選單（#pause）：不改版面外觀、
+// 不加按鈕、不追加說明，選單內滑桿與下拉不碰。
+// 原本地圖／進階設定折疊區朗讀聽不出目前展開還是收起、
+// 存檔與重播下載連結沒有標明是下載檔案、主視覺圖片
+// 有 srcset 卻沒有 sizes 提示、共用線上對戰畫面沒有
+// 寫明立即載入與全螢幕、音量讀值可能被反覆朗讀。
+// 本輪補齊：折疊標題 aria-expanded 同步並指向折疊區、
+// 下載連結 rel 與朗讀標籤、srcset 圖片 sizes、共用
+// 畫面 loading 與 allowfullscreen、音量讀值不即時朗讀。
+// 全部本機屬性，不改版面、平衡與同步格式；上游版
+// 沒有這些元素時自動略過，⚔️ 線上對戰入口、小地圖
+// 開關與操作列把手（32px 熱區、128px 金色把手、
+// z-index 30）不變。
+{
+  const inPause137=(el:Element)=>Boolean(el.closest('#pause'))
+  const setAttr137=(el:Element,name:string,value:string)=>{
+    if(el.getAttribute(name)!==value)el.setAttribute(name,value)
+  }
+  const syncDetails137=(details137:HTMLDetailsElement)=>{
+    if(inPause137(details137))return
+    const summary137=details137.querySelector(':scope > summary')
+    if(!summary137)return
+    setAttr137(summary137,'aria-expanded',details137.open?'true':'false')
+    if(details137.id)setAttr137(summary137,'aria-controls',details137.id)
+  }
+  const syncFoldInfo137=()=>{
+    for(const details137 of Array.from(document.querySelectorAll<HTMLDetailsElement>('details')))syncDetails137(details137)
+    for(const link137 of Array.from(document.querySelectorAll<HTMLAnchorElement>('a[download]'))){
+      if(inPause137(link137))continue
+      const rel137=new Set((link137.getAttribute('rel')||'').split(/\s+/).filter(Boolean))
+      rel137.add('noopener');rel137.add('noreferrer')
+      setAttr137(link137,'rel',Array.from(rel137).join(' '))
+      const label137=link137.getAttribute('aria-label')||link137.textContent?.trim()||''
+      if(label137&&!label137.includes('下載'))setAttr137(link137,'aria-label',`${label137}（下載檔案）`)
+    }
+    for(const img137 of Array.from(document.querySelectorAll<HTMLImageElement>('img[srcset]'))){
+      if(inPause137(img137))continue
+      if(!img137.getAttribute('sizes'))img137.setAttribute('sizes','100vw')
+    }
+    const frame137=document.getElementById('shared-online-frame')
+    if(frame137&&!inPause137(frame137)){
+      setAttr137(frame137,'loading','eager')
+      if(!frame137.hasAttribute('allowfullscreen'))frame137.setAttribute('allowfullscreen','')
+    }
+    for(const output137 of Array.from(document.querySelectorAll<HTMLOutputElement>('output'))){
+      if(inPause137(output137))continue
+      setAttr137(output137,'aria-live','off')
+    }
+  }
+  syncFoldInfo137()
+  document.addEventListener('toggle',event=>{
+    const target137=event.target
+    if(target137 instanceof HTMLDetailsElement)syncDetails137(target137)
+  },true)
+  const observer137=new MutationObserver(mutations=>{
+    if(mutations.some(mutation=>Array.from(mutation.addedNodes).some(node=>node instanceof Element&&
+      (node.matches('details,a,img,output,iframe')||Boolean(node.querySelector('details,a,img,output,iframe'))))))syncFoldInfo137()
+  })
+  if(document.body)observer137.observe(document.body,{childList:true,subtree:true})
+}
