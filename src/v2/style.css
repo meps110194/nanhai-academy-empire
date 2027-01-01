@@ -419,3 +419,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:#d8b66e;flex:none}
   .command-context{font-size:11px}
   .clear-selection:not(.hidden){font-size:11px;min-width:60px}
 }
+
+/* 第 10 輪：手機長按戰場不跳系統選單；輸入框仍可選取文字 */
+#game-root{-webkit-touch-callout:none;-webkit-user-select:none}
+#game-root input,#game-root textarea,#game-root select{-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}
