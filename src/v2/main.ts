@@ -9123,3 +9123,371 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   })
   if(document.body)observer137.observe(document.body,{childList:true,subtree:true})
 }
+
+
+// 第 138 輪：共用畫面複製權限、中文站連結語言、
+// 圖片載入失敗與外部連結來源資訊正確化（只改 main.ts，
+// 不新增按鈕）。使用者確認戰場選單保持截圖樣子就好，
+// 本輪完全避開戰場選單（#pause）：不改版面外觀、
+// 不加按鈕、不追加說明，選單內滑桿與下拉不碰。
+// 原本共用線上對戰畫面只允許全螢幕，裡面按複製房號
+// 可能被瀏覽器擋下；連到中文站的連結沒有標明語言；
+// 圖片載入失敗時裝飾圖會留下破圖圖示、有意義的圖
+// 也不知道是什麼；外部連結會送出完整來源網址。
+// 本輪補齊：共用畫面允許寫入剪貼簿、已知中文站
+// 連結標明 zh-Hant、裝飾圖失敗自動隱藏、有意義的
+// 圖失敗保留替代文字說明、外部連結不送來源網址。
+// 全部本機屬性，不改版面、平衡與同步格式；上游版
+// 沒有這些元素時自動略過，⚔️ 線上對戰入口、小地圖
+// 開關與操作列把手（32px 熱區、128px 金色把手、
+// z-index 30）不變。
+{
+  const inPause138=(el:Element)=>Boolean(el.closest('#pause'))
+  const setAttr138=(el:Element,name:string,value:string)=>{
+    if(el.getAttribute(name)!==value)el.setAttribute(name,value)
+  }
+  const syncShareInfo138=()=>{
+    const frame138=document.getElementById('shared-online-frame')
+    if(frame138&&!inPause138(frame138)){
+      const allow138=new Set((frame138.getAttribute('allow')||'').split(';').map(part=>part.trim()).filter(Boolean))
+      allow138.add('fullscreen');allow138.add('clipboard-write')
+      setAttr138(frame138,'allow',Array.from(allow138).join('; '))
+    }
+    for(const link138 of Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href]'))){
+      if(inPause138(link138))continue
+      let url138:URL
+      try{url138=new URL(link138.href,location.href)}catch{continue}
+      if(url138.protocol!=='https:'&&url138.protocol!=='http:')continue
+      if(url138.hostname==='polik18.github.io'||url138.hostname==='meps110194.github.io'){
+        if(!link138.getAttribute('hreflang'))link138.setAttribute('hreflang','zh-Hant')
+      }
+      if(url138.origin!==location.origin&&!link138.hasAttribute('download')){
+        if(!link138.getAttribute('referrerpolicy'))link138.setAttribute('referrerpolicy','no-referrer')
+      }
+    }
+  }
+  syncShareInfo138()
+  document.addEventListener('error',event=>{
+    const target138=event.target
+    if(!(target138 instanceof HTMLImageElement)||inPause138(target138))return
+    const alt138=(target138.getAttribute('alt')||'').trim()
+    if(!alt138){
+      target138.dataset.loadFailed138='decorative'
+      target138.style.display='none'
+    }else{
+      target138.dataset.loadFailed138='described'
+      if(!target138.title)target138.title=alt138
+      if(!target138.getAttribute('aria-label'))target138.setAttribute('aria-label',alt138)
+    }
+  },true)
+  const observer138=new MutationObserver(mutations=>{
+    if(mutations.some(mutation=>Array.from(mutation.addedNodes).some(node=>node instanceof Element&&
+      (node.matches('a,iframe')||Boolean(node.querySelector('a,iframe'))))))syncShareInfo138()
+  })
+  if(document.body)observer138.observe(document.body,{childList:true,subtree:true})
+}
+
+
+
+// 第 139 輪優先修復：下方操作列拖曳把手明顯可見、
+// 整條上緣可拖（只改 main.ts＋style.css，不新增按鈕）。
+// 使用者再次截圖回報下方操作列拉不了、上緣中央完全
+// 看不到金色把手。查證原因：第 130 輪把手只有 8px
+// 高、貼在操作列最上緣下 3px 的透明漸層帶上，太薄
+// 太靠邊，截圖縮小或介面縮放（zoom）時幾乎看不見；
+// 熱區大半在操作列外（top:-20px），使用者自然往
+// 操作列裡面抓就抓不到；先前拖到最高高度又被記住，
+// 一開始就在最高、往上拉不會再變高，看起來像拉不了。
+// 本輪修復：把手改到操作列「裡面」上緣（top:0），
+// 整條上緣 30px 都能拖，金色橫條加寬到 220px、
+// 加高到 20px 並寫明「↕ 拖曳拉高／拉低」，置於三個
+// 面板上方中央，z-index 999 且移到操作列最後一個
+// 子元素，不被 overflow／zoom／面板裁掉或遮住；
+// 熱區只佔上緣 30px（分頁在 35px 以下），不擋按鈕
+// 與分頁點擊。拖曳上下真的改變高度（window 上聽
+// pointermove/up，指標移出也有效）；若記住的高度
+// 已在最高，第一次載入自動降回約七成，往上拉能
+// 明顯變高。戰場選單（#pause）完全不動；⚔️ 線上
+// 對戰入口與小地圖開關不變，不改平衡與同步格式。
+{
+  const hud139=document.getElementById('bottom-hud')
+  if(hud139){
+    let handle139=document.getElementById('bottom-hud-resize')
+    const created139=!handle139
+    if(!handle139){
+      handle139=document.createElement('div')
+      handle139.id='bottom-hud-resize'
+    }
+    handle139.classList.remove('hidden')
+    handle139.setAttribute('role','separator')
+    handle139.setAttribute('aria-orientation','horizontal')
+    handle139.setAttribute('aria-label','下方操作列高度：上下拖曳金色橫條調整，雙擊還原預設')
+    handle139.setAttribute('title','上下拖曳調整下方操作列高度，雙擊還原')
+    if(!handle139.hasAttribute('tabindex'))handle139.tabIndex=0
+    hud139.appendChild(handle139)
+    const limits139=()=>({min:innerWidth<=600?150:118,max:Math.max(180,Math.round(innerHeight*.55))})
+    const setHeight139=(px:number|null)=>{
+      if(px===null){
+        hud139.style.height='';hud139.style.maxHeight='';hud139.style.minHeight=''
+        try{localStorage.removeItem('nanhai-bottom-hud-height-v1')}catch{}
+        return
+      }
+      const{min,max}=limits139(),height=Math.round(Math.min(max,Math.max(min,px)))
+      hud139.style.height=`${height}px`;hud139.style.maxHeight=`${height}px`;hud139.style.minHeight='0'
+      handle139!.setAttribute('aria-valuenow',String(height))
+      handle139!.setAttribute('aria-valuemin',String(min))
+      handle139!.setAttribute('aria-valuemax',String(max))
+      try{localStorage.setItem('nanhai-bottom-hud-height-v1',String(height))}catch{}
+    }
+    try{
+      if(!localStorage.getItem('nanhai-hud-handle139')){
+        const saved139=Number(localStorage.getItem('nanhai-bottom-hud-height-v1'))
+        const{max}=limits139()
+        if(Number.isFinite(saved139)&&saved139>=max-2)setHeight139(Math.round(max*.7))
+        localStorage.setItem('nanhai-hud-handle139','1')
+      }
+    }catch{}
+    let drag139:{startY:number;startHeight:number;scale:number;pointerId:number}|null=null
+    handle139.addEventListener('pointerdown',event=>{
+      const rect139=hud139.getBoundingClientRect()
+      if(rect139.height<=0)return
+      drag139={startY:event.clientY,startHeight:hud139.offsetHeight,scale:rect139.height/Math.max(1,hud139.offsetHeight),pointerId:event.pointerId}
+      handle139!.classList.add('dragging139')
+      try{handle139!.setPointerCapture(event.pointerId)}catch{}
+      event.preventDefault()
+    })
+    const move139=(event:PointerEvent)=>{
+      if(!drag139||event.pointerId!==drag139.pointerId)return
+      setHeight139(drag139.startHeight+(drag139.startY-event.clientY)/drag139.scale)
+    }
+    const end139=(event:PointerEvent)=>{
+      if(drag139&&event.pointerId===drag139.pointerId){drag139=null;handle139!.classList.remove('dragging139')}
+    }
+    window.addEventListener('pointermove',move139)
+    window.addEventListener('pointerup',end139)
+    window.addEventListener('pointercancel',end139)
+    if(created139){
+      handle139.addEventListener('dblclick',()=>setHeight139(null))
+      handle139.addEventListener('keydown',event=>{
+        if(event.key!=='ArrowUp'&&event.key!=='ArrowDown')return
+        event.preventDefault()
+        setHeight139(hud139.offsetHeight+(event.key==='ArrowUp'?14:-14))
+      })
+    }
+  }
+}
+
+// 第 140 輪：跨分頁與返回頁面設定同步、視窗縮小操作列
+// 不超高、電話號碼誤判與連結追蹤資訊正確化（只改
+// main.ts，不新增按鈕）。原本在另一個分頁改了操作列
+// 高度、小地圖顯示或暱稱，這個分頁不會跟著變，用上一頁
+// 返回（bfcache）也可能看到舊設定；視窗變矮或手機轉向
+// 後，記住的操作列高度可能超過畫面 55% 擋住戰場；
+// iPhone 可能把房號或數字誤判成電話號碼變成連結；
+// 連結若帶 ping 追蹤屬性會另外送出點擊紀錄。本輪補齊：
+// storage／pageshow／回到前景時同步操作列高度（夾在
+// 可拉範圍、清除時還原預設）、小地圖顯示與暱稱
+// （正在輸入暱稱時不打斷）；視窗縮小時把操作列高度
+// 夾回最高 55%；補 format-detection 與手機全螢幕
+// meta；移除連結 ping 追蹤屬性。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣可拖）完全
+// 保留；戰場選單（#pause）完全不動，⚔️ 線上對戰
+// 入口與小地圖開關不變，不改平衡與同步格式；上游版
+// 沒有這些元素時自動略過。
+{
+  const inPause140=(el:Element)=>Boolean(el.closest('#pause'))
+  const hud140=document.getElementById('bottom-hud')
+  const limits140=()=>({min:innerWidth<=600?150:118,max:Math.max(180,Math.round(innerHeight*.55))})
+  const applyHudHeight140=(raw:string|null)=>{
+    if(!hud140)return
+    const handle140=document.getElementById('bottom-hud-resize')
+    if(raw===null||raw===''){
+      hud140.style.height='';hud140.style.maxHeight='';hud140.style.minHeight=''
+      return
+    }
+    const value140=Number.parseFloat(raw)
+    if(!Number.isFinite(value140)||value140<=0)return
+    const{min,max}=limits140()
+    const height140=Math.round(Math.min(max,Math.max(min,value140)))
+    hud140.style.height=`${height140}px`;hud140.style.maxHeight=`${height140}px`;hud140.style.minHeight='0'
+    if(handle140){
+      handle140.setAttribute('aria-valuemin',String(min))
+      handle140.setAttribute('aria-valuemax',String(max))
+      handle140.setAttribute('aria-valuenow',String(height140))
+    }
+  }
+  const syncMinimap140=(raw:string|null)=>{
+    if(raw===null)return
+    const want140=raw==='1'
+    const toggle140=document.getElementById('minimap-toggle') as HTMLButtonElement|null
+    if(toggle140){
+      if((toggle140.getAttribute('aria-pressed')==='true')!==want140)toggle140.click()
+      return
+    }
+    const collapse140=document.getElementById('minimap-collapse') as HTMLButtonElement|null
+    if(collapse140&&(collapse140.classList.contains('minimap-shown'))!==want140)collapse140.click()
+  }
+  const syncNickname140=(raw:string|null)=>{
+    const input140=document.getElementById('player-nickname') as HTMLInputElement|null
+    if(!input140||document.activeElement===input140)return
+    const value140=(raw??'').slice(0,16)
+    if(input140.value!==value140)input140.value=value140
+  }
+  const syncFromStorage140=()=>{
+    try{
+      applyHudHeight140(localStorage.getItem('nanhai-bottom-hud-height-v1'))
+      syncMinimap140(localStorage.getItem('nanhai-minimap-visible-v2'))
+      syncNickname140(localStorage.getItem('nanhai-player-nickname'))
+    }catch{}
+  }
+  window.addEventListener('storage',event140=>{
+    if(event140.key==='nanhai-bottom-hud-height-v1')applyHudHeight140(event140.newValue)
+    else if(event140.key==='nanhai-minimap-visible-v2')syncMinimap140(event140.newValue)
+    else if(event140.key==='nanhai-player-nickname')syncNickname140(event140.newValue)
+    else if(event140.key===null)syncFromStorage140()
+  })
+  window.addEventListener('pageshow',syncFromStorage140)
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncFromStorage140()})
+  window.addEventListener('resize',()=>{
+    if(hud140&&hud140.style.height)applyHudHeight140(hud140.style.height)
+  })
+  for(const[name140,content140]of[
+    ['format-detection','telephone=no'],
+    ['mobile-web-app-capable','yes'],
+    ['apple-mobile-web-app-capable','yes'],
+  ]as const){
+    if(!document.querySelector(`meta[name="${name140}"]`)){
+      const meta140=document.createElement('meta')
+      meta140.name=name140;meta140.content=content140
+      document.head.appendChild(meta140)
+    }
+  }
+  const syncLinks140=()=>{
+    document.querySelectorAll<HTMLAnchorElement>('a[ping]').forEach(link140=>{
+      if(!inPause140(link140))link140.removeAttribute('ping')
+    })
+  }
+  syncLinks140()
+  const observer140=new MutationObserver(mutations140=>{
+    if(mutations140.some(mutation140=>Array.from(mutation140.addedNodes).some(node140=>node140 instanceof Element&&
+      (node140.matches('a[ping]')||Boolean(node140.querySelector('a[ping]'))))))syncLinks140()
+  })
+  if(document.body)observer140.observe(document.body,{childList:true,subtree:true})
+}
+
+// 第 141 輪：預連線共用服務、圖片尺寸防跳動、隱藏面板
+// 不可操作、Tab 順序與影音預載資訊正確化（只改
+// main.ts，不新增按鈕）。原本按線上對戰才開始連訊號
+// 伺服器與共用房間網站，第一次開啟要等連線；圖片載入
+// 前沒有尺寸，載入後版面會跳一下；用 hidden 藏起來的
+// 面板裡按鈕仍可能被 Tab 或點擊碰到；tabindex 大於 0
+// 會打亂 Tab 順序；影音元素可能一進頁面就整段下載。
+// 本輪補齊：preconnect／dns-prefetch 訊號伺服器與
+// polik18 共用網站；圖片載入後補 width／height；
+// [hidden] 元素同步 inert；tabindex>0 改回 0；影音
+// preload=metadata。第 139 輪把手修復（操作列裡面
+// 220px 金色橫條、整條上緣可拖）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖開關
+// 不變，不改平衡與同步格式；上游版沒有這些元素時
+// 自動略過。
+{
+  const inPause141=(el:Element)=>Boolean(el.closest('#pause'))
+  for(const href141 of[
+    'https://nanhai-conquest-signal.vote-platform-api.workers.dev',
+    'https://polik18.github.io',
+  ]){
+    for(const rel141 of['preconnect','dns-prefetch']){
+      if(document.querySelector(`link[rel="${rel141}"][href="${href141}"]`))continue
+      const link141=document.createElement('link')
+      link141.rel=rel141;link141.href=href141
+      if(rel141==='preconnect')link141.crossOrigin='anonymous'
+      document.head.appendChild(link141)
+    }
+  }
+  const sync141=()=>{
+    document.querySelectorAll<HTMLImageElement>('img').forEach(img141=>{
+      if(inPause141(img141))return
+      const setSize141=()=>{
+        if(img141.naturalWidth>0&&!img141.hasAttribute('width'))
+          img141.setAttribute('width',String(img141.naturalWidth))
+        if(img141.naturalHeight>0&&!img141.hasAttribute('height'))
+          img141.setAttribute('height',String(img141.naturalHeight))
+      }
+      if(img141.complete)setSize141()
+      else img141.addEventListener('load',setSize141,{once:true})
+    })
+    document.querySelectorAll<HTMLElement>('[hidden]').forEach(el141=>{
+      if(!inPause141(el141))el141.inert=true
+    })
+    document.querySelectorAll<HTMLElement>('[tabindex]').forEach(el141=>{
+      if(!inPause141(el141)&&el141.tabIndex>0)el141.tabIndex=0
+    })
+    document.querySelectorAll<HTMLMediaElement>('audio,video').forEach(media141=>{
+      if(!inPause141(media141)&&!media141.hasAttribute('preload'))
+        media141.preload='metadata'
+    })
+    document.querySelectorAll<HTMLInputElement>('input').forEach(input141=>{
+      if(!inPause141(input141)&&!input141.hasAttribute('aria-autocomplete'))
+        input141.setAttribute('aria-autocomplete','none')
+    })
+  }
+  sync141()
+  const observer141=new MutationObserver(mutations141=>{
+    if(mutations141.some(mutation141=>
+      mutation141.type==='attributes'||
+      Array.from(mutation141.addedNodes).some(node141=>node141 instanceof Element&&
+        (node141.matches('img,[hidden],[tabindex],audio,video,input')||
+         Boolean(node141.querySelector('img,[hidden],[tabindex],audio,video,input'))))))sync141()
+  })
+  if(document.body)observer141.observe(document.body,
+    {childList:true,subtree:true,attributes:true,attributeFilter:['hidden']})
+}
+
+// 第 142 輪：加入主畫面名稱、磚色、影片內嵌播放、
+// 快捷鍵衝突與自動聚焦防跳動資訊正確化（只改
+// main.ts，不新增按鈕）。原本手機把遊戲加入主畫面
+// 時沒有專屬名稱，可能顯示一長串網頁標題；Windows
+// 磚色沒有設定；影片元素在手機可能被強制全螢幕或
+// 跳出子母畫面；accesskey 會和遊戲自己的快捷鍵打架；
+// autofocus 會讓頁面載入時跳動、手機還會彈出鍵盤。
+// 本輪補齊：application-name／
+// apple-mobile-web-app-title「南海爭霸」；
+// msapplication-TileColor 與 theme-color 一致；
+// video playsinline＋disablepictureinpicture；移除
+// accesskey 與 autofocus。第 139 輪把手修復（操作列
+// 裡面 220px 金色橫條、整條上緣可拖）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改平衡與同步格式；上游版沒有
+// 這些元素時自動略過。
+{
+  const inPause142=(el:Element)=>Boolean(el.closest('#pause'))
+  for(const [name142,content142] of[
+    ['application-name','南海爭霸'],
+    ['apple-mobile-web-app-title','南海爭霸'],
+    ['msapplication-TileColor','#0a1224'],
+  ]){
+    if(document.querySelector(`meta[name="${name142}"]`))continue
+    const meta142=document.createElement('meta')
+    meta142.name=name142;meta142.content=content142
+    document.head.appendChild(meta142)
+  }
+  const sync142=()=>{
+    document.querySelectorAll<HTMLVideoElement>('video').forEach(video142=>{
+      if(inPause142(video142))return
+      video142.playsInline=true
+      video142.disablePictureInPicture=true
+    })
+    document.querySelectorAll<HTMLElement>('[accesskey],[autofocus]').forEach(el142=>{
+      if(inPause142(el142))return
+      el142.removeAttribute('accesskey')
+      el142.removeAttribute('autofocus')
+    })
+  }
+  sync142()
+  const observer142=new MutationObserver(mutations142=>{
+    if(mutations142.some(mutation142=>Array.from(mutation142.addedNodes).some(node142=>node142 instanceof Element&&
+      (node142.matches('video,[accesskey],[autofocus]')||
+       Boolean(node142.querySelector('video,[accesskey],[autofocus]'))))))sync142()
+  })
+  if(document.body)observer142.observe(document.body,{childList:true,subtree:true})
+}
