@@ -423,3 +423,26 @@ input[type=checkbox]{width:20px;height:20px;accent-color:#d8b66e;flex:none}
 /* 第 10 輪：手機長按戰場不跳系統選單；輸入框仍可選取文字 */
 #game-root{-webkit-touch-callout:none;-webkit-user-select:none}
 #game-root input,#game-root textarea,#game-root select{-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}
+
+/* 第 16 輪：聊天、戰況紀錄、結算與房間名單文字可選取複製。
+   原本 #game-root 全域 user-select:none，朋友在聊天傳的房號、
+   結算數據都選不起來複製；只開放這些純文字區，戰場與按鈕
+   維持不可選取，不影響操作。 */
+#game-root .chat-log,#game-root #battle-message-log,#game-root #result-stats,#game-root .room-roster{-webkit-touch-callout:default;-webkit-user-select:text;user-select:text;cursor:text}
+#game-root .chat-log button{cursor:pointer}
+#game-root ::selection{background:#f3c86c;color:#24333a}
+
+/* 第 17 輪：對話框開啟時焦點移入卡片（tabindex=-1）不畫整塊外框；
+   卡片內的按鈕與欄位焦點外框維持原本樣式。 */
+[role="dialog"]>[tabindex="-1"]:focus{outline:none}
+
+/* 第 18 輪：命令模式持續標示。#hint 固定在下方操作列上方，
+   不擋點擊；待命中的巡邏/拆除按鈕加虛線外框與底色，
+   不只靠顏色；戰場游標依模式改變。 */
+#hint{bottom:calc(var(--bottom-hud-height,208px) + 10px);z-index:9;font-size:12px}
+.behavior-controls button.pending{outline:2px dashed #ffd98a;outline-offset:1px;background:#5a4526;color:#ffe9b8}
+#world.mode-build{cursor:copy}
+#world.mode-patrol{cursor:move}
+#world.mode-guard{cursor:cell}
+#world.mode-demolish{cursor:not-allowed}
+@media(max-width:600px){#hint{font-size:11px;bottom:calc(var(--bottom-hud-height,150px) + 8px)}}
