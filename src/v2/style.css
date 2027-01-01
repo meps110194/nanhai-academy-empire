@@ -446,3 +446,17 @@ input[type=checkbox]{width:20px;height:20px;accent-color:#d8b66e;flex:none}
 #world.mode-guard{cursor:cell}
 #world.mode-demolish{cursor:not-allowed}
 @media(max-width:600px){#hint{font-size:11px;bottom:calc(var(--bottom-hud-height,150px) + 8px)}}
+
+/* 第 130 輪優先修復（使用者截圖回報「這現在拉不了」）：
+   下方操作列拖曳把手明顯好抓。原本 top:-8px;height:16px，
+   金色小把手在操作列上緣外幾乎看不到也抓不到。改為
+   熱區 32px 跨操作列上緣上下（-20px～+12px，只佔上緣
+   一條、不擋面板內容與按鈕），金色把手完整顯示在操作列
+   上緣內側中央（上緣下 3px），z-index 30 明確高於三個
+   面板。手機熱區 36px、把手更寬。 */
+#bottom-hud{overflow:visible}
+#bottom-hud-resize{position:absolute;top:-20px;left:0;right:0;height:32px;z-index:30;cursor:ns-resize;touch-action:none;pointer-events:auto;background:transparent}
+#bottom-hud-resize::after{content:"";position:absolute;left:50%;top:23px;transform:translateX(-50%);width:128px;height:8px;border-radius:999px;background:linear-gradient(#ffe6a8,#e9bd63);border:1px solid rgba(90,64,20,.65);box-shadow:0 1px 6px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.7)}
+#bottom-hud-resize:hover,#bottom-hud-resize:active{background:linear-gradient(transparent 42%,rgba(246,206,123,.30) 50%,transparent 58%)}
+#bottom-hud-resize:hover::after,#bottom-hud-resize:focus-visible::after,#bottom-hud-resize:active::after{background:linear-gradient(#fff0bd,#f6ce7b)}
+@media(max-width:600px){#bottom-hud-resize{top:-24px;height:36px}#bottom-hud-resize::after{top:27px;width:144px;height:9px}}

@@ -8458,3 +8458,357 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
     pauseHelp.textContent+='對話框標題說明資訊：整備等待、再戰提議、停戰提議、實戰教學、共用線上對戰與應邀挑戰對話框都連到自己的標題與狀態／規則說明，朗讀跳進對話框時先聽得到這是什麼、目前狀態與按下按鈕的後果；共用線上對戰會連到「房間只有一套，公開邀請兩邊都看得到」的說明，⚔️ 線上對戰入口不變，也不會多出按鈕擋住戰場。'
   }
 }
+
+// 第 128 輪：按鈕類型、停用狀態與表單／共用畫面資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本多數按鈕沒有
+// 寫 type，放在表單裡時瀏覽器會當成送出按鈕，動態產生
+// 的按鈕也一樣；按鈕、輸入欄與下拉選單被停用時只有
+// disabled 屬性，朗讀不一定聽得出目前不能按；房間聊天與
+// 洽談表單沒有名稱，朗讀跳進表單時聽不出是哪一塊；共用
+// 線上對戰畫面（iframe）沒有朗讀標籤與來源政策標記。本輪
+// 補齊：一般按鈕一律標明 type="button"（聊天／洽談的送出
+// 按鈕保留 submit，晚出現的按鈕自動補齊）、停用狀態同步
+// aria-disabled、兩個聊天表單補名稱與關閉自動完成、共用
+// 線上對戰畫面補標籤與 referrerpolicy。全部本機屬性，不改
+// 版面、操作、平衡與同步格式；上游版沒有這些元素時自動
+// 略過，⚔️ 線上對戰入口不變。
+{
+  const setAttr128=(el:Element|null,name:string,value:string)=>{
+    if(el&&el.getAttribute(name)!==value)el.setAttribute(name,value)
+  }
+  const syncButtonFormInfo128=()=>{
+    for(const button of Array.from(document.querySelectorAll('button'))){
+      if(!button.hasAttribute('type'))button.setAttribute('type','button')
+    }
+    for(const el of Array.from(document.querySelectorAll('button,input,select,textarea'))){
+      const control=el as HTMLButtonElement|HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement
+      setAttr128(el,'aria-disabled',String(Boolean(control.disabled)))
+    }
+    const formLabels128:[string,string][]=[
+      ['chat-form','房間聊天送出表單：選收件對象、輸入訊息後按送出或 Enter'],
+      ['prejoin-chat-form','公開邀請洽談送出表單：輸入訊息後按送出或 Enter，接受邀請後才真正加入'],
+    ]
+    for(const [id,label] of formLabels128){
+      const form=document.getElementById(id)
+      if(form){
+        setAttr128(form,'aria-label',label)
+        setAttr128(form,'autocomplete','off')
+      }
+    }
+    const frame128=document.getElementById('shared-online-frame')
+    if(frame128){
+      setAttr128(frame128,'aria-label','南海爭霸線上對戰（共用房間）：公開邀請兩邊都看得到，加入別人房間在這個畫面操作')
+      setAttr128(frame128,'referrerpolicy','strict-origin-when-cross-origin')
+    }
+  }
+  syncButtonFormInfo128()
+  const observer128=new MutationObserver(mutations=>{
+    const relevant128=mutations.some(mutation=>
+      mutation.type==='attributes'||
+      Array.from(mutation.addedNodes).some(node=>node instanceof Element&&
+        (node.matches('button,input,select,textarea,form,iframe')||
+         Boolean(node.querySelector('button,input,select,textarea,form,iframe')))))
+    if(relevant128)syncButtonFormInfo128()
+  })
+  if(document.body)observer128.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']})
+  if(pauseHelp&&!pauseHelp.textContent?.includes('按鈕類型停用資訊')){
+    pauseHelp.textContent+='按鈕類型停用資訊：一般按鈕都標明是普通按鈕，不會被當成表單送出；只有房間聊天與洽談的「送出」是送出按鈕。按鈕、輸入欄與下拉選單被停用時，朗讀會同步聽到目前不能按／不能輸入，恢復可用也會同步。房間聊天與洽談表單有名稱，跳進表單就知道是哪一塊；共用線上對戰畫面標明公開邀請兩邊都看得到、加入別人房間在那個畫面操作，⚔️ 線上對戰入口不變，也不會多出按鈕擋住戰場。'
+  }
+}
+
+// 第 129 輪：圖片載入、畫布替代內容、勾選與計時資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本除主視覺與
+// 勢力角色圖外，其他圖片沒有載入優先序，可能和主畫面
+// 搶頻寬；戰場與 QR Code 畫布只有 aria-label，沒有
+// role 與不支援畫布時的替代文字；勾選框勾選狀態只有
+// 原生 checked，程式改值時朗讀不一定同步；對局時間
+// 每秒更新但沒有計時器角色，朗讀可能被每秒打斷；
+// 之後若有開新分頁的連結也沒有安全屬性。本輪補齊：
+// 非主畫面圖片延後載入、畫布補角色與替代文字、勾選
+// 狀態同步 aria-checked、對局時間標明計時器且不逐秒
+// 朗讀、新分頁連結補 noopener／noreferrer。全部本機
+// 屬性，不改版面、操作、平衡與同步格式；上游版沒有
+// 這些元素時自動略過，⚔️ 線上對戰入口不變。
+{
+  const setAttr129=(el:Element|null,name:string,value:string)=>{
+    if(el&&el.getAttribute(name)!==value)el.setAttribute(name,value)
+  }
+  const syncMediaInfo129=()=>{
+    for(const img of Array.from(document.querySelectorAll('img'))){
+      const priority129=img.getAttribute('fetchpriority')==='high'||Boolean(img.closest('.intro-art'))
+      if(!img.getAttribute('loading'))img.setAttribute('loading',priority129?'eager':'lazy')
+    }
+    const canvasFallback129:[string,string][]=[
+      ['world','南海爭霸戰場畫布：左鍵選取部隊與建築，右鍵下令移動或攻擊；小地圖與下方操作列可調整顯示。'],
+      ['room-qr','房間加入 QR Code：朋友用手機掃描會開啟加入連結並自動填入房號，確認後按「加入房間」才連線。'],
+    ]
+    for(const [id,fallback] of canvasFallback129){
+      const canvas129=document.getElementById(id)
+      if(canvas129){
+        setAttr129(canvas129,'role','img')
+        if(!canvas129.textContent?.trim())canvas129.textContent=fallback
+      }
+    }
+    for(const box of Array.from(document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'))){
+      setAttr129(box,'aria-checked',box.indeterminate?'mixed':String(box.checked))
+    }
+    const time129=document.getElementById('time-label')
+    if(time129){
+      setAttr129(time129,'role','timer')
+      setAttr129(time129,'aria-live','off')
+    }
+    for(const link of Array.from(document.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]'))){
+      const rel129=new Set((link.getAttribute('rel')??'').split(/\s+/).filter(Boolean))
+      rel129.add('noopener');rel129.add('noreferrer')
+      setAttr129(link,'rel',Array.from(rel129).join(' '))
+    }
+  }
+  syncMediaInfo129()
+  document.addEventListener('change',event=>{
+    if(event.target instanceof HTMLInputElement&&event.target.type==='checkbox')syncMediaInfo129()
+  })
+  const observer129=new MutationObserver(mutations=>{
+    const relevant129=mutations.some(mutation=>
+      Array.from(mutation.addedNodes).some(node=>node instanceof Element&&
+        (node.matches('img,canvas,input[type="checkbox"],a[target="_blank"]')||
+         Boolean(node.querySelector('img,canvas,input[type="checkbox"],a[target="_blank"]')))))
+    if(relevant129)syncMediaInfo129()
+  })
+  if(document.body)observer129.observe(document.body,{childList:true,subtree:true})
+  if(pauseHelp&&!pauseHelp.textContent?.includes('圖片畫布勾選資訊')){
+    pauseHelp.textContent+='圖片畫布勾選資訊：主視覺與勢力角色圖優先載入，其他圖片延後載入，不會和主畫面搶頻寬；戰場與房間 QR Code 畫布有替代文字，不支援畫布時也看得到說明。公開邀戰、核能時代、音樂音效等勾選框的勾選狀態會同步朗讀；對局時間是計時器，不會每秒打斷朗讀，想知道時間時再讀即可。開新分頁的連結會補安全屬性，⚔️ 線上對戰入口不變，也不會多出按鈕擋住戰場。'
+  }
+}
+
+// 第 130 輪：隱藏狀態、房號錯誤關聯、唯讀欄位與滑桿
+// 方向資訊正確化（只改 main.ts，不新增按鈕）。原本面板
+// 與按鈕靠 hidden 類別隱藏時，只有畫面看不到，朗讀
+// 屬性沒有同步，樣式失效時還可能被唸到；房號填錯時
+// 只有 aria-invalid，錯誤說明在哪一塊沒有關聯；加入
+// 連結等唯讀欄位只有 readonly，朗讀不一定聽得出不能
+// 改；音量、鏡頭與介面大小等滑桿也沒有寫明是橫向
+// 調整。本輪補齊：hidden 類別同步 aria-hidden（焦點在
+// 裡面時先不標，避免朗讀跳掉）、房號錯誤以
+// aria-errormessage 連到狀態說明、唯讀欄位同步
+// aria-readonly、滑桿標明橫向。全部本機屬性，不改
+// 版面、操作、平衡與同步格式；上游版沒有這些元素時
+// 自動略過，⚔️ 線上對戰入口不變。
+{
+  const setAttr130=(el:Element|null,name:string,value:string)=>{
+    if(el&&el.getAttribute(name)!==value)el.setAttribute(name,value)
+  }
+  const syncHidden130=(el:Element)=>{
+    if(!(el instanceof HTMLElement))return
+    if(el.classList.contains('hidden')){
+      if(el.contains(document.activeElement))return
+      setAttr130(el,'aria-hidden','true')
+      el.dataset.round130Hidden='1'
+    }else if(el.dataset.round130Hidden){
+      el.removeAttribute('aria-hidden')
+      delete el.dataset.round130Hidden
+    }
+  }
+  const syncStateInfo130=()=>{
+    for(const el of Array.from(document.querySelectorAll('.hidden,[data-round130-hidden]')))syncHidden130(el)
+    const code130=document.getElementById('room-code')
+    const status130=document.getElementById('network-status')
+    if(code130&&status130){
+      if(code130.getAttribute('aria-invalid')==='true')setAttr130(code130,'aria-errormessage','network-status')
+      else code130.removeAttribute('aria-errormessage')
+    }
+    for(const field of Array.from(document.querySelectorAll<HTMLInputElement|HTMLTextAreaElement>('textarea,input[type="text"],input[type="search"],input[type="url"],input:not([type])'))){
+      setAttr130(field,'aria-readonly',String(field.readOnly))
+    }
+    for(const slider of Array.from(document.querySelectorAll('input[type="range"]'))){
+      setAttr130(slider,'aria-orientation','horizontal')
+    }
+  }
+  syncStateInfo130()
+  document.addEventListener('focusin',()=>syncStateInfo130())
+  const observer130=new MutationObserver(mutations=>{
+    let relevant130=false
+    for(const mutation of mutations){
+      if(mutation.type==='attributes'){
+        if(mutation.target instanceof Element)syncHidden130(mutation.target)
+        if(mutation.attributeName==='aria-invalid'||mutation.attributeName==='readonly')relevant130=true
+      }else if(Array.from(mutation.addedNodes).some(node=>node instanceof Element&&
+        (node.matches('.hidden,input,textarea')||Boolean(node.querySelector('.hidden,input,textarea'))))){
+        relevant130=true
+      }
+    }
+    if(relevant130)syncStateInfo130()
+  })
+  if(document.body)observer130.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-invalid','readonly']})
+  if(pauseHelp&&!pauseHelp.textContent?.includes('隱藏狀態錯誤資訊')){
+    pauseHelp.textContent+='隱藏狀態錯誤資訊：收起或隱藏的面板與按鈕，朗讀也會同步聽不到，顯示出來後自動恢復；焦點還在裡面時不會突然把朗讀關掉。房號填錯時，錯誤說明會和房號欄位連在一起，朗讀跳到欄位就知道錯在哪。加入連結等只能複製、不能修改的欄位會標明唯讀；音量、鏡頭速度與介面大小滑桿都是左右橫向調整。⚔️ 線上對戰入口不變，也不會多出按鈕擋住戰場。'
+  }
+}
+
+// 第 130 輪優先修復（使用者截圖回報下方操作列「這現在
+// 拉不了」）：拖曳把手明顯好抓。改進版把手原本熱區只有
+// 16px、金色小把手在操作列上緣外幾乎看不到（style.css
+// 已改為 32px 熱區跨上緣上下、金色把手完整顯示在上緣
+// 內側中央、z-index 30 高於三個面板）；上游版甚至沒有
+// 把手元素與拖曳邏輯。本段在把手不存在時建立它並接上
+// 拖曳（window 上聽 pointermove/up，capture 失效也能
+// 拖）、雙擊還原與方向鍵，高度記住方式與改進版相同；
+// 把手已存在時自動略過，不新增按鈕、不擋面板內容。
+{
+  const hud130=document.getElementById('bottom-hud')
+  if(hud130&&!document.getElementById('bottom-hud-resize')){
+    const handle130=document.createElement('div')
+    handle130.id='bottom-hud-resize'
+    handle130.setAttribute('role','separator')
+    handle130.setAttribute('aria-orientation','horizontal')
+    handle130.setAttribute('aria-label','下方操作列高度：上下拖曳調整，雙擊還原預設')
+    handle130.title='上下拖曳調整下方操作列高度，雙擊還原'
+    handle130.tabIndex=0
+    hud130.prepend(handle130)
+    const limits130=()=>({min:innerWidth<=600?150:118,max:Math.max(180,Math.round(innerHeight*.55))})
+    const setHeight130=(px:number|null)=>{
+      if(px===null){hud130.style.height='';hud130.style.maxHeight='';hud130.style.minHeight='';try{localStorage.removeItem('nanhai-bottom-hud-height-v1')}catch{}return}
+      const{min,max}=limits130(),height=Math.round(Math.min(max,Math.max(min,px)))
+      hud130.style.height=`${height}px`;hud130.style.maxHeight=`${height}px`;hud130.style.minHeight='0'
+      handle130.setAttribute('aria-valuenow',String(height))
+      try{localStorage.setItem('nanhai-bottom-hud-height-v1',String(height))}catch{}
+    }
+    try{const saved130=Number(localStorage.getItem('nanhai-bottom-hud-height-v1'));if(Number.isFinite(saved130)&&saved130>0)setHeight130(saved130)}catch{}
+    let drag130:{startY:number;startHeight:number;scale:number;pointerId:number}|null=null
+    handle130.addEventListener('pointerdown',event=>{
+      const rect=hud130.getBoundingClientRect();if(rect.height<=0)return
+      drag130={startY:event.clientY,startHeight:(hud130 as HTMLElement).offsetHeight,scale:rect.height/Math.max(1,(hud130 as HTMLElement).offsetHeight),pointerId:event.pointerId}
+      try{handle130.setPointerCapture(event.pointerId)}catch{}
+      event.preventDefault()
+    })
+    const move130=(event:PointerEvent)=>{
+      if(!drag130||event.pointerId!==drag130.pointerId)return
+      setHeight130(drag130.startHeight+(drag130.startY-event.clientY)/drag130.scale)
+    }
+    const end130=(event:PointerEvent)=>{if(drag130&&event.pointerId===drag130.pointerId)drag130=null}
+    handle130.addEventListener('pointermove',move130)
+    window.addEventListener('pointermove',move130)
+    handle130.addEventListener('pointerup',end130)
+    handle130.addEventListener('pointercancel',end130)
+    window.addEventListener('pointerup',end130)
+    window.addEventListener('pointercancel',end130)
+    handle130.addEventListener('dblclick',()=>{setHeight130(null);toast('下方操作列高度已還原預設')})
+    handle130.addEventListener('keydown',event=>{
+      if(event.key!=='ArrowUp'&&event.key!=='ArrowDown')return
+      event.preventDefault()
+      setHeight130((hud130 as HTMLElement).offsetHeight+(event.key==='ArrowUp'?14:-14))
+    })
+  }
+  if(pauseHelp&&!pauseHelp.textContent?.includes('操作列把手修復')){
+    pauseHelp.textContent+='操作列把手修復：下方操作列上緣中央有一條金色把手，上下拖曳就能拉高或拉低操作列，雙擊還原預設，點選把手後用上下方向鍵也可以調整；把手只佔上緣一條，不會擋住面板內容或按鈕。'
+  }
+}
+
+// 第 131 輪：詳細說明關聯、提示文字、輸入方向與房號
+// 不翻譯資訊正確化（只改 main.ts，不新增按鈕）。原本
+// 選取名稱、時代標籤與房號等元素旁邊都有詳細說明，
+// 但朗讀跳到元素時不知道說明在哪一塊；輸入欄位的
+// 提示文字只有畫面上看得到，朗讀不一定唸得出來；
+// 暱稱與聊天輸入中英混排時方向固定由左到右；瀏覽器
+// 自動翻譯整頁時，房號與加入連結可能被改掉而失效。
+// 本輪補齊：aria-details 連到詳細說明、aria-placeholder
+// 同步提示文字、文字欄位 dir="auto"、房號與加入連結
+// translate="no"。全部本機屬性，不改版面、操作、平衡
+// 與同步格式；上游版沒有這些元素時自動略過，⚔️ 線上
+// 對戰入口、小地圖開關與操作列把手不變。
+{
+  const setAttr131=(el:Element|null,name:string,value:string)=>{
+    if(el&&el.getAttribute(name)!==value)el.setAttribute(name,value)
+  }
+  const detailPairs131:[string,string][]=[
+    ['selection-name','selection-detail'],
+    ['era-label','battle-info'],
+    ['room-code','network-status'],
+    ['room-share-code','invite-visibility'],
+    ['tutorial-title','tutorial-progress'],
+  ]
+  const syncDetailInfo131=()=>{
+    if(!document.documentElement.lang)document.documentElement.lang='zh-Hant'
+    for(const [from131,to131] of detailPairs131){
+      const source131=document.getElementById(from131)
+      if(source131&&document.getElementById(to131))setAttr131(source131,'aria-details',to131)
+    }
+    for(const field of Array.from(document.querySelectorAll<HTMLInputElement|HTMLTextAreaElement>('textarea,input[type="text"],input[type="search"],input[type="url"],input:not([type])'))){
+      if(field.placeholder)setAttr131(field,'aria-placeholder',field.placeholder)
+      else field.removeAttribute('aria-placeholder')
+      setAttr131(field,'dir','auto')
+    }
+    for(const id131 of ['room-code','room-share-code','room-share-link','room-share-url-copy']){
+      setAttr131(document.getElementById(id131),'translate','no')
+    }
+  }
+  syncDetailInfo131()
+  const observer131=new MutationObserver(mutations=>{
+    if(mutations.some(mutation=>Array.from(mutation.addedNodes).some(node=>node instanceof Element&&
+      (node.matches('input,textarea')||Boolean(node.querySelector('input,textarea'))))))syncDetailInfo131()
+  })
+  if(document.body)observer131.observe(document.body,{childList:true,subtree:true})
+  if(pauseHelp&&!pauseHelp.textContent?.includes('詳細說明關聯資訊')){
+    pauseHelp.textContent+='詳細說明關聯資訊：選取名稱、時代標籤與房號旁邊的詳細說明，朗讀跳到該處就知道說明在哪一塊；輸入欄位的提示文字朗讀也聽得到。暱稱與聊天輸入中英混排時，文字方向會自動判斷；房號與加入連結不會被瀏覽器自動翻譯改掉，複製給朋友仍然有效。⚔️ 線上對戰入口、小地圖開關與操作列把手不變，也不會多出按鈕擋住戰場。'
+  }
+}
+
+// 第 132 輪：角色說明、清單歸屬、連結目的與圖片說明
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本下方
+// 操作列把手、小地圖開關與戰場畫布只有一般角色，朗讀
+// 聽不出這是什麼控件；指令分頁、聊天開關與即時戰況
+// 開關所屬的面板在畫面其他位置，朗讀順序上看不出
+// 歸屬；「加入連結」等連結文字太簡短，另開新分頁的
+// 連結也沒寫明；晚出現的圖片若沒有替代文字，朗讀
+// 可能唸出檔名；房號與暱稱欄位還可能被自動校正改字。
+// 本輪補齊：aria-roledescription 寫明控件用途、
+// aria-owns 連到所屬面板、連結補目的與另開新分頁
+// 說明、無替代文字圖片標為裝飾、房號與暱稱關閉
+// 自動校正。全部本機屬性，不改版面、操作、平衡與
+// 同步格式；上游版沒有這些元素時自動略過，⚔️ 線上
+// 對戰入口、小地圖開關與操作列把手（32px 熱區、
+// 128px 金色把手、z-index 30）不變。
+{
+  const setAttr132=(el:Element|null,name:string,value:string)=>{
+    if(el&&el.getAttribute(name)!==value)el.setAttribute(name,value)
+  }
+  const syncRoleInfo132=()=>{
+    setAttr132(document.getElementById('bottom-hud-resize'),'aria-roledescription','下方操作列高度把手，可上下拖曳')
+    setAttr132(document.getElementById('minimap-toggle'),'aria-roledescription','小地圖顯示開關')
+    setAttr132(document.getElementById('world'),'aria-roledescription','戰場畫面')
+    setAttr132(document.getElementById('room-qr'),'aria-roledescription','加入房間 QR Code')
+    const ownsPairs132:[string,string][]=[
+      ['chat-toggle','chat-panel'],
+      ['battle-log-toggle','battle-message-log'],
+    ]
+    for(const [from132,to132] of ownsPairs132){
+      const source132=document.getElementById(from132)
+      if(source132&&document.getElementById(to132))setAttr132(source132,'aria-owns',to132)
+    }
+    const tabs132=document.querySelector('.command-tabs')
+    if(tabs132&&document.getElementById('command-grid'))setAttr132(tabs132,'aria-owns','command-grid')
+    for(const link132 of Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href]'))){
+      const text132=(link132.textContent||'').trim()
+      if(link132.id==='room-share-link')setAttr132(link132,'aria-label','加入連結：開啟後自動填入房號，確認後按加入房間')
+      else if(link132.hasAttribute('download')&&text132&&!link132.getAttribute('aria-label'))setAttr132(link132,'aria-label',`${text132}（下載檔案）`)
+      else if(link132.target==='_blank'&&text132&&!link132.getAttribute('aria-label'))setAttr132(link132,'aria-label',`${text132}（另開新分頁）`)
+    }
+    for(const img132 of Array.from(document.querySelectorAll<HTMLImageElement>('img:not([alt])'))){
+      img132.alt=''
+      setAttr132(img132,'aria-hidden','true')
+    }
+    for(const id132 of ['room-code','player-nickname','invite-nickname','room-share-url-copy']){
+      const field132=document.getElementById(id132)
+      setAttr132(field132,'autocorrect','off')
+      setAttr132(field132,'spellcheck','false')
+    }
+  }
+  syncRoleInfo132()
+  const observer132=new MutationObserver(mutations=>{
+    if(mutations.some(mutation=>Array.from(mutation.addedNodes).some(node=>node instanceof Element&&
+      (node.matches('a,img,input')||Boolean(node.querySelector('a,img,input'))))))syncRoleInfo132()
+  })
+  if(document.body)observer132.observe(document.body,{childList:true,subtree:true})
+  if(pauseHelp&&!pauseHelp.textContent?.includes('角色說明資訊')){
+    pauseHelp.textContent+='角色說明資訊：下方操作列把手、小地圖開關與戰場畫面，朗讀會直接說出這是什麼控件；指令分頁、聊天與即時戰況開關所屬的面板也寫明歸屬。加入連結會寫明開啟後自動填入房號，另開新分頁或下載檔案的連結也會註明；房號與暱稱不會被自動校正改字。⚔️ 線上對戰入口、小地圖開關與操作列把手不變，也不會多出按鈕擋住戰場。'
+  }
+}
