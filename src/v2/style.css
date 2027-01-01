@@ -271,3 +271,31 @@ summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #ffde93;outline
 @media(max-width:600px){
   .command-context{min-height:22px;max-height:40px}
 }
+
+/* 第 3 輪介面改進（2027-01-01）：小字放大到看得清楚。
+   證據：多處做決定要看的說明文字只有 9–10px，低於先前定的 11px 下限：
+   大廳席位 .lobby-seat 10px（手機 9px）、公開邀請卡說明與清單註記 9px、
+   連線面板說明 9px、選取面板說明與標籤 10px、核能時代提示 10px／
+   核彈庫存狀態 9px、聊天送達與收件人選單 10px、教學練習卡 9–10px、
+   勢力卡說明 9px、主畫面頁腳 10px。
+   只放大字級與行高並允許換行，不新增按鈕、不改排版架構與平衡；
+   手機席位維持 11px 並允許文字換行，避免擠壓欄位。 */
+.lobby-seat{font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+.public-invite-card small,.public-invites>small,.public-invites>label,
+.public-invite-empty,.network-panel small,.network-panel label,
+.network-guide,.history-heading small,.public-match-panel>small,
+.share-city-choice{font-size:11px;line-height:1.55}
+.selection-panel small,.selection-panel .label{font-size:11px}
+.nuclear-era-help{font-size:11px;line-height:1.55}
+.nuclear-stock-hud-status{font-size:11px;line-height:1.45}
+.chat-delivery,.chat-private-tag{font-size:11px}
+.chat-form #chat-recipient{font-size:11px}
+.chat-mute-toggle{font-size:11px}
+.faction-choice small{font-size:11px;line-height:1.45}
+.intro-foot{font-size:11px;line-height:1.6}
+@media(max-width:600px){
+  .lobby-seat{font-size:11px;line-height:1.4}
+  #tutorial-overlay.tutorial-practice .tutorial-card>span{font-size:11px}
+  #tutorial-overlay.tutorial-practice .tutorial-card p{font-size:11px;line-height:1.45}
+  #tutorial-overlay.tutorial-practice .tutorial-actions .gold-button{font-size:11px}
+}
