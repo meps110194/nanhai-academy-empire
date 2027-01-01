@@ -224,3 +224,34 @@ button:disabled{cursor:not-allowed;opacity:.45;filter:saturate(.55)}
 
 .room-link-preview{grid-column:1/-1;display:grid;justify-items:center;gap:8px;min-width:0;padding:10px;border:1px solid #e6d4a544;border-radius:8px;background:#09171f99}.room-link-preview a{max-width:100%;overflow-wrap:anywhere;color:#ffdda0;font-size:11px;text-align:center}.room-link-preview input{box-sizing:border-box;width:min(100%,480px);min-height:36px;padding:7px 9px;border:1px solid #d9b57f77;border-radius:6px;background:#08131a;color:#ffe4b2;font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center;user-select:all}.room-link-preview input:focus{outline:2px solid #f3c86c;outline-offset:2px}.room-link-preview canvas{width:160px;height:160px;max-width:100%;padding:6px;border-radius:6px;background:#fff5dc}.room-share #copy-room-link,.room-share #share-room-link{grid-column:1/-1}
 @media(max-width:600px){.room-link-preview canvas{width:144px;height:144px}.room-link-preview a{font-size:10px}}
+/* 第 1 輪介面改進（2027-01-01）：桌面版按鍵太擠／太小。
+   證據：行為控制 gap:4px、padding:4px 2px 且無最小高度；
+   公開邀請按鈕 min-height:34px／重新整理 32px、清單 gap:6px；
+   聊天靜音 24px、重送 30px、踢人無最小高度；洽談按鍵列 36px
+   且說明文字被後段覆寫回 10px；戰況紀錄開關 padding:4px 9px；
+   主畫面音效開關 34px、地圖/難度選單與房號輸入無最小高度。
+   只放大間距與觸控目標，不新增按鈕、不改主畫面排版；
+   手機版原本已有 ≥40px 規則，故桌面規則限定 min-width:601px，
+   避免覆寫手機的 44px。 */
+@media(min-width:601px){
+  .behavior-controls{gap:8px}
+  .behavior-controls button{min-height:40px;padding:6px 4px}
+  .selection-panel{overflow-y:auto;scrollbar-width:thin}
+  .public-invite-list{gap:8px}
+  .public-invite-card{padding:10px 12px}
+  .public-invite-card button{min-height:40px}
+  .public-invite-heading .gold-button{min-height:40px}
+  .chat-mute-toggle,.chat-retry{min-height:36px;padding:6px 10px}
+  .lobby-kick{min-height:36px;padding:7px 12px}
+  #battle-log-toggle{min-height:36px;padding:7px 12px}
+  .intro-audio-settings .audio-toggle{min-height:42px}
+  .mode-choice select,.network-panel input{min-height:40px}
+  .prejoin-chat-actions{gap:8px}
+  .prejoin-chat-actions .gold-button{min-height:40px}
+  .prejoin-chat-actions select{min-height:40px}
+}
+.prejoin-chat-note{font-size:11px;line-height:1.5}
+@media(min-width:1151px){
+  .top-actions{gap:8px}
+  .top-actions button{min-height:40px}
+}
