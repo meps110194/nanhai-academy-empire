@@ -8111,3 +8111,350 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
     pauseHelp.textContent+='輸入欄位屬性資訊：稱呼欄位會讓瀏覽器記住暱稱、聊天欄位會自動大寫句首並檢查拼字，房號欄位自動轉大寫且打錯時會標記錯誤狀態，公開邀請顯示名稱按 Enter 完成輸入；下拉選單、勾選框、滑桿與檔案欄位都有欄位名稱，標籤與音量讀值都對應到正確欄位。這些只寫在欄位屬性裡，不會多出按鈕，也不會擋住戰場。'
   }
 }
+
+// 第 123 輪：標題階層、地標與裝飾圖示資訊正確化（只改
+// main.ts，不新增按鈕）。原本主畫面只有遊戲名稱是標題，
+// 選擇勢力、真人對戰、公開邀請、南海風雲錄、聊天室等
+// 區塊標題只是一般文字，朗讀跳標題時找不到；整個遊戲也
+// 沒有主要地標，勢力卡片的勾勾與角色圖、指令卡片圖示、
+// 上方標誌圖等裝飾內容會被朗讀或可拖曳，干擾按鈕名稱。
+// 本輪補齊：區塊標題寫明標題階層、遊戲根節點寫明主要
+// 地標與語言方向、裝飾圖示標記隱藏且圖片不可拖曳。
+// 全部本機屬性，不改版面、操作、平衡與同步格式；
+// 上游版沒有這些元素時自動略過。
+{
+  const setAttr123=(el:Element|null,name:string,value:string)=>{
+    if(el&&el.getAttribute(name)!==value)el.setAttribute(name,value)
+  }
+  const syncStructureInfo123=()=>{
+    setAttr123(document.documentElement,'lang','zh-Hant')
+    setAttr123(document.documentElement,'dir','ltr')
+    const root123=document.getElementById('game-root')
+    if(root123&&!root123.getAttribute('role')){
+      root123.setAttribute('role','main')
+      setAttr123(root123,'aria-label','標題與地標資訊：南海爭霸主要畫面，包含主畫面、戰場與下方操作列；公開邀請與另一邊共用同一套房間。')
+    }
+    const headings123:[string,string][]=[
+      ['.faction-heading','2'],
+      ['.network-heading','2'],
+      ['.public-invite-heading>strong','3'],
+      ['.history-heading>strong','3'],
+      ['.chat-heading','2'],
+      ['.selection-panel>.label','2'],
+      ['.shared-online-bar>strong','2'],
+      ['#room-share>span','3'],
+    ]
+    for(const [selector,level] of headings123){
+      for(const el of Array.from(document.querySelectorAll(selector))){
+        if(!el.getAttribute('role'))el.setAttribute('role','heading')
+        setAttr123(el,'aria-level',level)
+      }
+    }
+    const decorative123=[
+      '.choice-check','.command-visual','.faction-portrait',
+      '.mark>img','#play>span','.christmas-snow',
+    ]
+    for(const selector of decorative123){
+      for(const el of Array.from(document.querySelectorAll(selector))){
+        setAttr123(el,'aria-hidden','true')
+        if(el instanceof HTMLImageElement){
+          el.draggable=false
+          if(!el.alt)el.alt=''
+        }
+      }
+    }
+    for(const img of Array.from(document.querySelectorAll('img'))){
+      img.draggable=false
+      if(!img.getAttribute('decoding'))img.setAttribute('decoding','async')
+      const inButton123=Boolean(img.closest('button'))
+      if(inButton123&&img.alt)setAttr123(img,'aria-hidden','true')
+    }
+    const shareLink123=document.getElementById('room-share-link')
+    if(shareLink123){
+      setAttr123(shareLink123,'rel','noopener')
+      const code123=document.getElementById('room-share-code')?.textContent?.trim()??''
+      setAttr123(shareLink123,'aria-label',`標題與地標資訊：加入連結${code123?`（房間 ${code123}）`:''}，把連結給朋友，朋友開啟後會自動填入房號，確認後按「加入房間」才連線；自己點不會加入房間。`)
+    }
+  }
+  syncStructureInfo123()
+  const watched123:Element[]=[]
+  for(const selector of ['#command-grid','#faction-options','#selection-art','#room-share-code']){
+    const el=document.querySelector(selector);if(el)watched123.push(el)
+  }
+  if(watched123.length){
+    const observer123=new MutationObserver(()=>syncStructureInfo123())
+    for(const el of watched123)observer123.observe(el,{childList:true,characterData:true,subtree:true})
+  }
+  if(pauseHelp&&!pauseHelp.textContent?.includes('標題與地標資訊')){
+    pauseHelp.textContent+='標題與地標資訊：選擇勢力、真人對戰、公開邀請、南海風雲錄與聊天室等區塊標題都有標題階層，朗讀跳標題時找得到；整個遊戲是主要地標並寫明繁體中文。勢力卡片勾勾與角色圖、指令卡片圖示、上方標誌圖等裝飾內容不會被朗讀、圖片也不能拖曳，不會干擾按鈕名稱或操作，也不會多出按鈕擋住戰場。'
+  }
+}
+
+// 第 124 輪：快捷鍵標記、目前選取與即時訊息完整朗讀資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本許多按鈕有鍵盤
+// 快捷鍵（M 地圖、. 閒置拓荒者、H／Shift+H／P 行為、
+// Esc 選單、重播 K／J／L／[／]、下方操作列上下方向鍵），
+// 但沒有 aria-keyshortcuts，朗讀時聽不出可以按哪個鍵；
+// 目前選取的勢力卡片與指令分頁只靠外觀與 aria-selected，
+// 沒有 aria-current 標明「目前這個」；聊天室與聖誕禮物
+// 按鈕沒有 aria-controls 連到它開合的面板；即時訊息區
+// 沒有 aria-atomic，訊息只改一部分時可能只唸改動片段。
+// 本輪補齊：快捷鍵標記寫明對應按鍵、目前選取同步
+// aria-current、開合按鈕補 aria-controls、即時訊息區
+// 整段朗讀。全部本機屬性，不改版面、操作、平衡與同步
+// 格式；上游版沒有這些元素時自動略過。
+{
+  const setAttr124=(el:Element|null,name:string,value:string)=>{
+    if(el&&el.getAttribute(name)!==value)el.setAttribute(name,value)
+  }
+  const syncShortcutInfo124=()=>{
+    const shortcuts124:[string,string][]=[
+      ['#minimap-toggle','M'],
+      ['#minimap-collapse','M'],
+      ['#idle-worker-toggle','.'],
+      ['#menu-button','Escape'],
+      ['#resume','Escape'],
+      ['#bottom-hud-resize','ArrowUp ArrowDown'],
+      ['#replay-toggle','K'],
+      ['#replay-speed','[ ]'],
+      ['#replay-seek','J L Shift+J Shift+L'],
+      ['[data-behavior="attack"]','Shift+H'],
+      ['[data-behavior="defense"]','H'],
+      ['[data-behavior="patrol"]','P'],
+    ]
+    for(const [selector,keys] of shortcuts124){
+      for(const el of Array.from(document.querySelectorAll(selector))){
+        setAttr124(el,'aria-keyshortcuts',keys)
+      }
+    }
+    const controls124:[string,string][]=[
+      ['#chat-toggle','chat-panel'],
+      ['#christmas-open-gift','christmas-gift-note'],
+    ]
+    for(const [selector,target] of controls124){
+      for(const el of Array.from(document.querySelectorAll(selector))){
+        if(document.getElementById(target))setAttr124(el,'aria-controls',target)
+      }
+    }
+    for(const el of Array.from(document.querySelectorAll('.faction-choice,.command-tabs .tab'))){
+      if(el.classList.contains('active'))setAttr124(el,'aria-current','true')
+      else if(el.hasAttribute('aria-current'))el.removeAttribute('aria-current')
+    }
+    const atomic124=[
+      '#toast','#hint','#network-status','#lobby-stage',
+      '#opening-choice-summary','#network-quality',
+      '#air-raid-banner','#nuclear-warning-banner',
+      '#ceasefire-banner','#chat-notice','#prejoin-chat-status',
+    ]
+    for(const selector of atomic124){
+      for(const el of Array.from(document.querySelectorAll(selector))){
+        setAttr124(el,'aria-atomic','true')
+      }
+    }
+  }
+  syncShortcutInfo124()
+  const watched124:Element[]=[]
+  for(const selector of ['#command-grid','#faction-options','.command-tabs']){
+    const el=document.querySelector(selector);if(el)watched124.push(el)
+  }
+  if(watched124.length){
+    const observer124=new MutationObserver(()=>syncShortcutInfo124())
+    for(const el of watched124)observer124.observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:['class']})
+  }
+  if(pauseHelp&&!pauseHelp.textContent?.includes('快捷鍵標記資訊')){
+    pauseHelp.textContent+='快捷鍵標記資訊：地圖開關（M）、閒置拓荒者（.）、選單（Esc）、攻擊／防禦／巡邏（Shift+H／H／P）、重播暫停與快轉倒退（K／J／L，Shift+J／L 跳 60 秒）、重播速度（[／]）與下方操作列把手（上下方向鍵）都標明對應按鍵，朗讀到按鈕時聽得到；目前選取的勢力與指令分頁會標明是目前這個，聊天室按鈕連到聊天面板；提示、警報與房間狀態等即時訊息會整段朗讀，不會只唸改動的片段，也不會多出按鈕擋住戰場。'
+  }
+}
+
+// 第 125 輪：對話框開啟按鈕、日誌新增朗讀與清單忙碌狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本聖誕彩蛋、
+// 教學與共用線上對戰等開啟對話框的按鈕沒有 aria-haspopup
+// 與 aria-controls，朗讀時聽不出按下會開出對話框、開的是
+// 哪一塊；即時戰況、房間聊天與洽談日誌沒有 aria-relevant，
+// 新增訊息時可能整段重唸；公開邀請與風雲錄清單更新完後
+// aria-busy 被移除，朗讀時分不清「更新中」與「已更新完」。
+// 本輪補齊：對話框開啟按鈕標明會開對話框並連到對應面板、
+// 核能解鎖按鈕連到指令區、日誌只朗讀新增訊息、清單忙碌
+// 狀態同步 true／false。全部本機屬性，不改版面、操作、
+// 平衡與同步格式；上游版沒有這些元素時自動略過。
+{
+  const setAttr125=(el:Element|null,name:string,value:string)=>{
+    if(el&&el.getAttribute(name)!==value)el.setAttribute(name,value)
+  }
+  const syncDialogLogInfo125=()=>{
+    const dialogOpeners125:[string,string][]=[
+      ['#christmas-easter-trigger','christmas-surprise'],
+      ['#tutorial-start','tutorial-overlay'],
+      ['#shared-online-open','shared-online'],
+      ['#menu-button','pause'],
+    ]
+    for(const [selector,target] of dialogOpeners125){
+      for(const el of Array.from(document.querySelectorAll(selector))){
+        if(document.getElementById(target)){
+          setAttr125(el,'aria-haspopup','dialog')
+          setAttr125(el,'aria-controls',target)
+        }
+      }
+    }
+    const nuclearOpen125=document.getElementById('nuclear-era-open')
+    if(nuclearOpen125&&document.getElementById('command-grid')){
+      setAttr125(nuclearOpen125,'aria-controls','command-grid')
+    }
+    for(const selector of ['#battle-message-log','#chat-log','#prejoin-chat-log']){
+      for(const el of Array.from(document.querySelectorAll(selector))){
+        setAttr125(el,'aria-relevant','additions text')
+      }
+    }
+    for(const selector of ['#public-invite-list','#public-match-list']){
+      for(const el of Array.from(document.querySelectorAll(selector))){
+        if(!el.hasAttribute('aria-busy'))setAttr125(el,'aria-busy','false')
+      }
+    }
+  }
+  syncDialogLogInfo125()
+  const watched125:Element[]=[]
+  for(const selector of ['#public-invite-list','#public-match-list']){
+    const el=document.querySelector(selector);if(el)watched125.push(el)
+  }
+  if(watched125.length){
+    const observer125=new MutationObserver(()=>syncDialogLogInfo125())
+    for(const el of watched125)observer125.observe(el,{attributes:true,attributeFilter:['aria-busy']})
+  }
+  if(pauseHelp&&!pauseHelp.textContent?.includes('對話框開啟資訊')){
+    pauseHelp.textContent+='對話框開啟資訊：聖誕彩蛋、實戰教學、共用線上對戰與戰場選單按鈕都標明按下會開出對話框、開的是哪一塊，朗讀到按鈕時聽得到；「查看核能解鎖」連到下方指令區，按下切到時代頁看解鎖條件，不會取消目前選取。即時戰況、房間聊天與洽談日誌只朗讀新增的訊息，不會整段重唸；房間聊天的新訊息仍由聊天通知提醒，不會唸兩次。公開邀請與南海風雲錄清單更新中與更新完都有忙碌狀態標記，分得清還在載入還是已經更新好，也不會多出按鈕擋住戰場。'
+  }
+}
+
+// 第 126 輪：指令分頁面板、開合狀態、全螢幕與必填欄位
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本下方指令
+// 分頁與指令區沒有 tab／tabpanel 關聯，朗讀時聽不出目前
+// 分頁的內容是哪一塊；聊天室、即時戰況、地圖提示與加入
+// 房間等開合按鈕的 aria-expanded 可能與面板實際開合不
+// 一致（例如用 Esc 或通知按鈕開關時）；全螢幕按鈕沒有
+// 按下狀態標記；房間代碼必填、暱稱可留空、聊天單行
+// 輸入也沒有寫明。本輪補齊：分頁連到指令區並標明目前
+// 分頁、開合按鈕狀態與面板同步、全螢幕按下狀態同步、
+// 必填／可留空／單行欄位寫明。全部本機屬性，不改版面、
+// 操作、平衡與同步格式；上游版沒有這些元素時自動略過。
+{
+  const setAttr126=(el:Element|null,name:string,value:string)=>{
+    if(el&&el.getAttribute(name)!==value)el.setAttribute(name,value)
+  }
+  const syncTabPanelInfo126=()=>{
+    const tablist=document.querySelector('.command-tabs')
+    if(tablist)setAttr126(tablist,'aria-orientation','horizontal')
+    const grid=document.getElementById('command-grid')
+    let activeTabId=''
+    for(const tab of Array.from(document.querySelectorAll('.command-tabs .tab'))){
+      const key=(tab as HTMLElement).dataset.tab
+      if(key&&!tab.id)tab.id=`command-tab-${key}`
+      if(grid)setAttr126(tab,'aria-controls','command-grid')
+      if(tab.classList.contains('active')&&tab.id)activeTabId=tab.id
+    }
+    if(grid){
+      setAttr126(grid,'role','tabpanel')
+      if(activeTabId)setAttr126(grid,'aria-labelledby',activeTabId)
+    }
+    const expandPairs126:[string,string][]=[
+      ['#chat-toggle','chat-panel'],
+      ['#battle-log-toggle','battle-message-log'],
+      ['#map-help-toggle','map-help'],
+      ['#join-room-open','join-room-panel'],
+    ]
+    for(const [selector,target] of expandPairs126){
+      const button=document.querySelector(selector)
+      const panel=document.getElementById(target)
+      if(button&&panel){
+        setAttr126(button,'aria-controls',target)
+        setAttr126(button,'aria-expanded',String(!panel.classList.contains('hidden')))
+      }
+    }
+    const fullscreenButton=document.getElementById('fullscreen')
+    if(fullscreenButton)setAttr126(fullscreenButton,'aria-pressed',String(Boolean(document.fullscreenElement)))
+    const required126:[string,string][]=[
+      ['#room-code','true'],
+      ['#player-nickname','false'],
+      ['#invite-nickname','false'],
+    ]
+    for(const [selector,value] of required126){
+      for(const el of Array.from(document.querySelectorAll(selector)))setAttr126(el,'aria-required',value)
+    }
+    for(const selector of ['#chat-input','#prejoin-chat-input']){
+      for(const el of Array.from(document.querySelectorAll(selector)))setAttr126(el,'aria-multiline','false')
+    }
+  }
+  syncTabPanelInfo126()
+  const watched126:Element[]=[]
+  for(const selector of ['.command-tabs','#chat-panel','#battle-message-log','#map-help','#join-room-panel']){
+    const el=document.querySelector(selector);if(el)watched126.push(el)
+  }
+  if(watched126.length){
+    const observer126=new MutationObserver(()=>syncTabPanelInfo126())
+    for(const el of watched126)observer126.observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:['class']})
+  }
+  document.addEventListener('fullscreenchange',syncTabPanelInfo126)
+  if(pauseHelp&&!pauseHelp.textContent?.includes('分頁面板資訊')){
+    pauseHelp.textContent+='分頁面板資訊：下方建造、訓練、時代、研究與市場分頁都連到指令區，朗讀時聽得出目前分頁的內容是哪一塊；聊天室、即時戰況、地圖操作提示與加入房間按鈕的開合狀態會與面板實際開合同步，用 Esc 或通知按鈕開關也不會對不上。全螢幕按鈕標明目前是否在全螢幕；房間代碼是必填，暱稱與邀請稱呼可留空，聊天與洽談輸入是單行，按 Enter 直接送出，也不會多出按鈕擋住戰場。'
+  }
+}
+
+// 第 127 輪：對話框標題與說明關聯資訊正確化（只改
+// main.ts，不新增按鈕）。原本整備等待、再戰提議、停戰
+// 提議等對話框沒有 aria-labelledby／aria-describedby，
+// 朗讀跳進對話框時聽不出標題與目前狀態；實戰教學只連
+// 標題、沒連進度與步驟說明；共用線上對戰只靠 aria-label，
+// 沒連到「房間只有一套」的說明；應邀挑戰的公平規則段落
+// 也沒連進說明。本輪補齊：每個對話框連到自己的標題與
+// 狀態／規則說明。全部本機屬性，不改版面、操作、平衡與
+// 同步格式；上游版沒有這些元素時自動略過。
+{
+  const setAttr127=(el:Element|null,name:string,value:string)=>{
+    if(el&&el.getAttribute(name)!==value)el.setAttribute(name,value)
+  }
+  const ensureId127=(el:Element|null,id:string)=>{
+    if(el&&!el.id)el.id=id
+    return el?.id??''
+  }
+  const syncDialogLabelInfo127=()=>{
+    const battleGate127=document.getElementById('battle-gate')
+    if(battleGate127){
+      if(document.getElementById('battle-gate-title'))setAttr127(battleGate127,'aria-labelledby','battle-gate-title')
+      const described127=['battle-gate-copy','battle-gate-detail'].filter(id=>document.getElementById(id))
+      if(described127.length)setAttr127(battleGate127,'aria-describedby',described127.join(' '))
+    }
+    const promptPairs127:[string,string,string][]=[
+      ['rematch-prompt','rematch-title','rematch-copy'],
+      ['ceasefire-prompt','ceasefire-title','ceasefire-copy'],
+    ]
+    for(const [dialogId,titleId,copyId] of promptPairs127){
+      const dialog=document.getElementById(dialogId)
+      if(!dialog)continue
+      const heading=dialog.querySelector('h2')
+      if(ensureId127(heading,titleId))setAttr127(dialog,'aria-labelledby',titleId)
+      if(document.getElementById(copyId))setAttr127(dialog,'aria-describedby',copyId)
+    }
+    const tutorial127=document.getElementById('tutorial-overlay')
+    if(tutorial127){
+      const described127=['tutorial-progress','tutorial-copy'].filter(id=>document.getElementById(id))
+      if(described127.length)setAttr127(tutorial127,'aria-describedby',described127.join(' '))
+    }
+    const shared127=document.getElementById('shared-online')
+    if(shared127){
+      const heading=shared127.querySelector('.shared-online-bar strong')
+      if(ensureId127(heading,'shared-online-title'))setAttr127(shared127,'aria-labelledby','shared-online-title')
+      const note=document.querySelector('.shared-online-note')
+      if(ensureId127(note,'shared-online-note'))setAttr127(shared127,'aria-describedby','shared-online-note')
+    }
+    const challenge127=document.getElementById('challenge-prompt')
+    if(challenge127){
+      const fairness=challenge127.querySelector('.challenge-card p:not(#challenge-copy)')
+      const ids127=['challenge-copy']
+      if(ensureId127(fairness,'challenge-fairness'))ids127.push('challenge-fairness')
+      setAttr127(challenge127,'aria-describedby',ids127.filter(id=>document.getElementById(id)).join(' '))
+    }
+  }
+  syncDialogLabelInfo127()
+  if(pauseHelp&&!pauseHelp.textContent?.includes('對話框標題說明資訊')){
+    pauseHelp.textContent+='對話框標題說明資訊：整備等待、再戰提議、停戰提議、實戰教學、共用線上對戰與應邀挑戰對話框都連到自己的標題與狀態／規則說明，朗讀跳進對話框時先聽得到這是什麼、目前狀態與按下按鈕的後果；共用線上對戰會連到「房間只有一套，公開邀請兩邊都看得到」的說明，⚔️ 線上對戰入口不變，也不會多出按鈕擋住戰場。'
+  }
+}
