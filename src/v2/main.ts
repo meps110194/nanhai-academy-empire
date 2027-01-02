@@ -38130,3 +38130,165 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root1047.dataset.ttChildMozWindowInactivePseudoElementSelectorSupport=sup1047(
     css1047('selector(tt > ::-moz-window-inactive)'))
 }
+// 第 1048 輪：content／element／
+// image／nextid／shadow 子代
+// moz 視窗非作用中偽元素選擇器
+// 能力狀態（只改 main.ts，不新增
+// 按鈕）。戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣拖曳
+// 保留；小地圖已右移、三角形在
+// 地圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建立／
+// 加入進共用房間；左下兩按鈕深藍金
+// 配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與
+// 同步格式。
+{
+  const root1048=document.documentElement
+  const sup1048=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1048=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1048.dataset.contentChildMozWindowInactivePseudoElementSelectorSupport=sup1048(
+    css1048('selector(content > ::-moz-window-inactive)'))
+  root1048.dataset.elementChildMozWindowInactivePseudoElementSelectorSupport=sup1048(
+    css1048('selector(element > ::-moz-window-inactive)'))
+  root1048.dataset.imageChildMozWindowInactivePseudoElementSelectorSupport=sup1048(
+    css1048('selector(image > ::-moz-window-inactive)'))
+  root1048.dataset.nextidChildMozWindowInactivePseudoElementSelectorSupport=sup1048(
+    css1048('selector(nextid > ::-moz-window-inactive)'))
+  root1048.dataset.shadowChildMozWindowInactivePseudoElementSelectorSupport=sup1048(
+    css1048('selector(shadow > ::-moz-window-inactive)'))
+}
+// 第 1049 輪：desc／metadata／
+// switch／view／cursor 子代
+// moz 視窗非作用中偽元素選擇器
+// 能力狀態（只改 main.ts，不新增
+// 按鈕）。戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣拖曳
+// 保留；小地圖已右移、三角形在
+// 地圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建立／
+// 加入進共用房間；左下兩按鈕深藍金
+// 配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與
+// 同步格式。
+{
+  const root1049=document.documentElement
+  const sup1049=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1049=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1049.dataset.descChildMozWindowInactivePseudoElementSelectorSupport=sup1049(
+    css1049('selector(desc > ::-moz-window-inactive)'))
+  root1049.dataset.metadataChildMozWindowInactivePseudoElementSelectorSupport=sup1049(
+    css1049('selector(metadata > ::-moz-window-inactive)'))
+  root1049.dataset.switchChildMozWindowInactivePseudoElementSelectorSupport=sup1049(
+    css1049('selector(switch > ::-moz-window-inactive)'))
+  root1049.dataset.viewChildMozWindowInactivePseudoElementSelectorSupport=sup1049(
+    css1049('selector(view > ::-moz-window-inactive)'))
+  root1049.dataset.cursorChildMozWindowInactivePseudoElementSelectorSupport=sup1049(
+    css1049('selector(cursor > ::-moz-window-inactive)'))
+}
+// 第 1050 輪：animate／
+// animatemotion／animatetransform／
+// circle／clippath 子代 moz 視窗
+// 非作用中偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間
+// 說明行，原版房間區直接建立／
+// 加入進共用房間；左下兩按鈕
+// 深藍金配色保留，實驗室連使用者
+// 自己的 experiments.html；不改
+// 平衡與同步格式。
+{
+  const root1050=document.documentElement
+  const sup1050=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1050=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1050.dataset.animateChildMozWindowInactivePseudoElementSelectorSupport=sup1050(
+    css1050('selector(animate > ::-moz-window-inactive)'))
+  root1050.dataset.animateMotionChildMozWindowInactivePseudoElementSelectorSupport=sup1050(
+    css1050('selector(animatemotion > ::-moz-window-inactive)'))
+  root1050.dataset.animateTransformChildMozWindowInactivePseudoElementSelectorSupport=sup1050(
+    css1050('selector(animatetransform > ::-moz-window-inactive)'))
+  root1050.dataset.circleChildMozWindowInactivePseudoElementSelectorSupport=sup1050(
+    css1050('selector(circle > ::-moz-window-inactive)'))
+  root1050.dataset.clipPathChildMozWindowInactivePseudoElementSelectorSupport=sup1050(
+    css1050('selector(clippath > ::-moz-window-inactive)'))
+}
+// 第 1051 輪：defs／ellipse／
+// feblend／filter／foreignobject
+// 子代 moz 視窗非作用中偽元素
+// 選擇器能力狀態（只改 main.ts，
+// 不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、
+// 上緣拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無線上
+// 對戰按鈕與房間說明行，原版
+// 房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色
+// 保留，實驗室連使用者自己的
+// experiments.html；不改平衡與
+// 同步格式。
+{
+  const root1051=document.documentElement
+  const sup1051=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1051=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1051.dataset.defsChildMozWindowInactivePseudoElementSelectorSupport=sup1051(
+    css1051('selector(defs > ::-moz-window-inactive)'))
+  root1051.dataset.ellipseChildMozWindowInactivePseudoElementSelectorSupport=sup1051(
+    css1051('selector(ellipse > ::-moz-window-inactive)'))
+  root1051.dataset.feBlendChildMozWindowInactivePseudoElementSelectorSupport=sup1051(
+    css1051('selector(feblend > ::-moz-window-inactive)'))
+  root1051.dataset.filterChildMozWindowInactivePseudoElementSelectorSupport=sup1051(
+    css1051('selector(filter > ::-moz-window-inactive)'))
+  root1051.dataset.foreignObjectChildMozWindowInactivePseudoElementSelectorSupport=sup1051(
+    css1051('selector(foreignobject > ::-moz-window-inactive)'))
+}
+// 第 1052 輪：g／glyph／glyphref／
+// hkern／line 子代 moz 視窗
+// 非作用中偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳
+// 保留；小地圖已右移、三角形在
+// 地圖外；主畫面無線上對戰按鈕
+// 與房間說明行，原版房間區直接
+// 建立／加入進共用房間；左下兩
+// 按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1052=document.documentElement
+  const sup1052=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1052=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1052.dataset.gChildMozWindowInactivePseudoElementSelectorSupport=sup1052(
+    css1052('selector(g > ::-moz-window-inactive)'))
+  root1052.dataset.glyphChildMozWindowInactivePseudoElementSelectorSupport=sup1052(
+    css1052('selector(glyph > ::-moz-window-inactive)'))
+  root1052.dataset.glyphRefChildMozWindowInactivePseudoElementSelectorSupport=sup1052(
+    css1052('selector(glyphref > ::-moz-window-inactive)'))
+  root1052.dataset.hkernChildMozWindowInactivePseudoElementSelectorSupport=sup1052(
+    css1052('selector(hkern > ::-moz-window-inactive)'))
+  root1052.dataset.lineChildMozWindowInactivePseudoElementSelectorSupport=sup1052(
+    css1052('selector(line > ::-moz-window-inactive)'))
+}
