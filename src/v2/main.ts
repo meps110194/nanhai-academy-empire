@@ -17979,3 +17979,148 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root412.dataset.adjacentSiblingWebkitScrollbarButtonPseudoElementSelectorSupport=sup412(
     css412('selector(div + ::-webkit-scrollbar-button)'))
 }
+
+// 第 413 輪：一般兄弟／萬用後代／子元素／相鄰／
+// 一般兄弟 WebKit 捲軸按鈕偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上
+// 對戰按鈕與房間說明行，原版房間區直接建立／
+// 加入進共用房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；不改
+// 平衡與同步格式。
+{
+  const root413=document.documentElement
+  const sup413=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css413=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root413.dataset.generalSiblingWebkitScrollbarButtonPseudoElementSelectorSupport=sup413(
+    css413('selector(div ~ ::-webkit-scrollbar-button)'))
+  root413.dataset.universalDescendantWebkitScrollbarButtonPseudoElementSelectorSupport=sup413(
+    css413('selector(* ::-webkit-scrollbar-button)'))
+  root413.dataset.universalChildWebkitScrollbarButtonPseudoElementSelectorSupport=sup413(
+    css413('selector(* > ::-webkit-scrollbar-button)'))
+  root413.dataset.universalAdjacentSiblingWebkitScrollbarButtonPseudoElementSelectorSupport=sup413(
+    css413('selector(* + ::-webkit-scrollbar-button)'))
+  root413.dataset.universalGeneralSiblingWebkitScrollbarButtonPseudoElementSelectorSupport=sup413(
+    css413('selector(* ~ ::-webkit-scrollbar-button)'))
+}
+
+// 第 414 輪：後代／子元素／相鄰／一般兄弟／
+// 萬用後代 WebKit 捲軸角落偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上
+// 對戰按鈕與房間說明行，原版房間區直接建立／
+// 加入進共用房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；不改
+// 平衡與同步格式。
+{
+  const root414=document.documentElement
+  const sup414=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css414=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root414.dataset.descendantWebkitScrollbarCornerPseudoElementSelectorSupport=sup414(
+    css414('selector(div ::-webkit-scrollbar-corner)'))
+  root414.dataset.childWebkitScrollbarCornerPseudoElementSelectorSupport=sup414(
+    css414('selector(div > ::-webkit-scrollbar-corner)'))
+  root414.dataset.adjacentSiblingWebkitScrollbarCornerPseudoElementSelectorSupport=sup414(
+    css414('selector(div + ::-webkit-scrollbar-corner)'))
+  root414.dataset.generalSiblingWebkitScrollbarCornerPseudoElementSelectorSupport=sup414(
+    css414('selector(div ~ ::-webkit-scrollbar-corner)'))
+  root414.dataset.universalDescendantWebkitScrollbarCornerPseudoElementSelectorSupport=sup414(
+    css414('selector(* ::-webkit-scrollbar-corner)'))
+}
+
+// 第 415 輪：萬用子元素／相鄰／一般兄弟 WebKit
+// 捲軸角落＋後代／子元素 WebKit 調整大小把手
+// 偽元素選擇器能力狀態（只改 main.ts，不新增
+// 按鈕）。戰場選單說明簡潔不加長；下方操作列
+// 無金色按鈕、上緣拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無線上對戰按鈕與房間
+// 說明行，原版房間區直接建立／加入進共用房間；
+// 左下兩按鈕深藍金配色保留，實驗室連使用者
+// 自己的 experiments.html；不改平衡與同步格式。
+{
+  const root415=document.documentElement
+  const sup415=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css415=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root415.dataset.universalChildWebkitScrollbarCornerPseudoElementSelectorSupport=sup415(
+    css415('selector(* > ::-webkit-scrollbar-corner)'))
+  root415.dataset.universalAdjacentSiblingWebkitScrollbarCornerPseudoElementSelectorSupport=sup415(
+    css415('selector(* + ::-webkit-scrollbar-corner)'))
+  root415.dataset.universalGeneralSiblingWebkitScrollbarCornerPseudoElementSelectorSupport=sup415(
+    css415('selector(* ~ ::-webkit-scrollbar-corner)'))
+  root415.dataset.descendantWebkitResizerPseudoElementSelectorSupport=sup415(
+    css415('selector(div ::-webkit-resizer)'))
+  root415.dataset.childWebkitResizerPseudoElementSelectorSupport=sup415(
+    css415('selector(div > ::-webkit-resizer)'))
+}
+
+// 第 416 輪：相鄰／一般兄弟／萬用後代／子元素／
+// 相鄰 WebKit 調整大小把手偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上
+// 對戰按鈕與房間說明行，原版房間區直接建立／
+// 加入進共用房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root416=document.documentElement
+  const sup416=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css416=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root416.dataset.adjacentSiblingWebkitResizerPseudoElementSelectorSupport=sup416(
+    css416('selector(div + ::-webkit-resizer)'))
+  root416.dataset.generalSiblingWebkitResizerPseudoElementSelectorSupport=sup416(
+    css416('selector(div ~ ::-webkit-resizer)'))
+  root416.dataset.universalDescendantWebkitResizerPseudoElementSelectorSupport=sup416(
+    css416('selector(* ::-webkit-resizer)'))
+  root416.dataset.universalChildWebkitResizerPseudoElementSelectorSupport=sup416(
+    css416('selector(* > ::-webkit-resizer)'))
+  root416.dataset.universalAdjacentSiblingWebkitResizerPseudoElementSelectorSupport=sup416(
+    css416('selector(* + ::-webkit-resizer)'))
+}
+
+// 第 417 輪：萬用一般兄弟 WebKit 調整大小把手＋
+// 後代／子元素／相鄰／一般兄弟 WebKit 日曆選擇
+// 指示器偽元素選擇器能力狀態（只改 main.ts，不
+// 新增按鈕）。戰場選單說明簡潔不加長；下方操作列
+// 無金色按鈕、上緣拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無線上對戰按鈕與房間
+// 說明行，原版房間區直接建立／加入進共用房間；
+// 左下兩按鈕深藍金配色保留，實驗室連使用者
+// 自己的 experiments.html；不改平衡與同步格式。
+{
+  const root417=document.documentElement
+  const sup417=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css417=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root417.dataset.universalGeneralSiblingWebkitResizerPseudoElementSelectorSupport=sup417(
+    css417('selector(* ~ ::-webkit-resizer)'))
+  root417.dataset.descendantWebkitCalendarPickerIndicatorPseudoElementSelectorSupport=sup417(
+    css417('selector(div ::-webkit-calendar-picker-indicator)'))
+  root417.dataset.childWebkitCalendarPickerIndicatorPseudoElementSelectorSupport=sup417(
+    css417('selector(div > ::-webkit-calendar-picker-indicator)'))
+  root417.dataset.adjacentSiblingWebkitCalendarPickerIndicatorPseudoElementSelectorSupport=sup417(
+    css417('selector(div + ::-webkit-calendar-picker-indicator)'))
+  root417.dataset.generalSiblingWebkitCalendarPickerIndicatorPseudoElementSelectorSupport=sup417(
+    css417('selector(div ~ ::-webkit-calendar-picker-indicator)'))
+}
