@@ -27685,3 +27685,168 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root722.dataset.svgAdjacentSiblingMozUserDisabledPseudoElementSelectorSupport=sup722(
     css722('selector(svg + ::-moz-user-disabled)'))
 }
+// 第 723 輪：SVG 一般兄弟＋
+// 數學公式後代／子元素／相鄰／
+// 一般兄弟 moz 使用者停用偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root723=document.documentElement
+  const sup723=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css723=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root723.dataset.svgGeneralSiblingMozUserDisabledPseudoElementSelectorSupport=sup723(
+    css723('selector(svg ~ ::-moz-user-disabled)'))
+  root723.dataset.mathDescendantMozUserDisabledPseudoElementSelectorSupport=sup723(
+    css723('selector(math ::-moz-user-disabled)'))
+  root723.dataset.mathChildMozUserDisabledPseudoElementSelectorSupport=sup723(
+    css723('selector(math > ::-moz-user-disabled)'))
+  root723.dataset.mathAdjacentSiblingMozUserDisabledPseudoElementSelectorSupport=sup723(
+    css723('selector(math + ::-moz-user-disabled)'))
+  root723.dataset.mathGeneralSiblingMozUserDisabledPseudoElementSelectorSupport=sup723(
+    css723('selector(math ~ ::-moz-user-disabled)'))
+}
+// 第 724 輪：內嵌框架後代／子元素／
+// 相鄰／一般兄弟＋嵌入內容後代
+// moz 使用者停用偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root724=document.documentElement
+  const sup724=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css724=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root724.dataset.iframeDescendantMozUserDisabledPseudoElementSelectorSupport=sup724(
+    css724('selector(iframe ::-moz-user-disabled)'))
+  root724.dataset.iframeChildMozUserDisabledPseudoElementSelectorSupport=sup724(
+    css724('selector(iframe > ::-moz-user-disabled)'))
+  root724.dataset.iframeAdjacentSiblingMozUserDisabledPseudoElementSelectorSupport=sup724(
+    css724('selector(iframe + ::-moz-user-disabled)'))
+  root724.dataset.iframeGeneralSiblingMozUserDisabledPseudoElementSelectorSupport=sup724(
+    css724('selector(iframe ~ ::-moz-user-disabled)'))
+  root724.dataset.embedDescendantMozUserDisabledPseudoElementSelectorSupport=sup724(
+    css724('selector(embed ::-moz-user-disabled)'))
+}
+// 第 725 輪：嵌入內容子元素／相鄰／
+// 一般兄弟＋物件後代／子元素
+// moz 使用者停用偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root725=document.documentElement
+  const sup725=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css725=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root725.dataset.embedChildMozUserDisabledPseudoElementSelectorSupport=sup725(
+    css725('selector(embed > ::-moz-user-disabled)'))
+  root725.dataset.embedAdjacentSiblingMozUserDisabledPseudoElementSelectorSupport=sup725(
+    css725('selector(embed + ::-moz-user-disabled)'))
+  root725.dataset.embedGeneralSiblingMozUserDisabledPseudoElementSelectorSupport=sup725(
+    css725('selector(embed ~ ::-moz-user-disabled)'))
+  root725.dataset.objectDescendantMozUserDisabledPseudoElementSelectorSupport=sup725(
+    css725('selector(object ::-moz-user-disabled)'))
+  root725.dataset.objectChildMozUserDisabledPseudoElementSelectorSupport=sup725(
+    css725('selector(object > ::-moz-user-disabled)'))
+}
+// 第 726 輪：物件相鄰／一般兄弟＋
+// 圖片容器後代／子元素／相鄰
+// moz 使用者停用偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root726=document.documentElement
+  const sup726=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css726=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root726.dataset.objectAdjacentSiblingMozUserDisabledPseudoElementSelectorSupport=sup726(
+    css726('selector(object + ::-moz-user-disabled)'))
+  root726.dataset.objectGeneralSiblingMozUserDisabledPseudoElementSelectorSupport=sup726(
+    css726('selector(object ~ ::-moz-user-disabled)'))
+  root726.dataset.pictureDescendantMozUserDisabledPseudoElementSelectorSupport=sup726(
+    css726('selector(picture ::-moz-user-disabled)'))
+  root726.dataset.pictureChildMozUserDisabledPseudoElementSelectorSupport=sup726(
+    css726('selector(picture > ::-moz-user-disabled)'))
+  root726.dataset.pictureAdjacentSiblingMozUserDisabledPseudoElementSelectorSupport=sup726(
+    css726('selector(picture + ::-moz-user-disabled)'))
+}
+// 第 727 輪：圖片容器一般兄弟＋
+// 入口後代／子元素／相鄰／一般兄弟
+// moz 使用者停用偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root727=document.documentElement
+  const sup727=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css727=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root727.dataset.pictureGeneralSiblingMozUserDisabledPseudoElementSelectorSupport=sup727(
+    css727('selector(picture ~ ::-moz-user-disabled)'))
+  root727.dataset.portalDescendantMozUserDisabledPseudoElementSelectorSupport=sup727(
+    css727('selector(portal ::-moz-user-disabled)'))
+  root727.dataset.portalChildMozUserDisabledPseudoElementSelectorSupport=sup727(
+    css727('selector(portal > ::-moz-user-disabled)'))
+  root727.dataset.portalAdjacentSiblingMozUserDisabledPseudoElementSelectorSupport=sup727(
+    css727('selector(portal + ::-moz-user-disabled)'))
+  root727.dataset.portalGeneralSiblingMozUserDisabledPseudoElementSelectorSupport=sup727(
+    css727('selector(portal ~ ::-moz-user-disabled)'))
+}
