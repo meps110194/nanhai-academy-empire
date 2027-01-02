@@ -41230,3 +41230,334 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root1142.dataset.mainGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1142(
     css1142('selector(main ~ ::-moz-tree-cell-text)'))
 }
+// 第 1143 輪：map／mark／menu／
+// meta／meter 一般兄弟
+// moz 樹狀儲存格文字偽元素選擇
+// 器能力狀態（只改 main.ts，
+// 不新增按鈕）。戰場選單說明
+// 簡潔不加長；下方操作列無金
+// 色按鈕、上緣拖曳保留；小地
+// 圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間
+// 說明行，原版房間區直接建立
+// ／加入進共用房間；左下兩按
+// 鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1143=document.documentElement
+  const sup1143=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1143=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1143.dataset.mapGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1143(
+    css1143('selector(map ~ ::-moz-tree-cell-text)'))
+  root1143.dataset.markGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1143(
+    css1143('selector(mark ~ ::-moz-tree-cell-text)'))
+  root1143.dataset.menuGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1143(
+    css1143('selector(menu ~ ::-moz-tree-cell-text)'))
+  root1143.dataset.metaGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1143(
+    css1143('selector(meta ~ ::-moz-tree-cell-text)'))
+  root1143.dataset.meterGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1143(
+    css1143('selector(meter ~ ::-moz-tree-cell-text)'))
+}
+// 第 1144 輪：nav／noscript／
+// object／ol／optgroup 一般兄弟
+// moz 樹狀儲存格文字偽元素選擇
+// 器能力狀態（只改 main.ts，
+// 不新增按鈕）。戰場選單說明
+// 簡潔不加長；下方操作列無金
+// 色按鈕、上緣拖曳保留；小地
+// 圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間
+// 說明行，原版房間區直接建立
+// ／加入進共用房間；左下兩按
+// 鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1144=document.documentElement
+  const sup1144=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1144=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1144.dataset.navGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1144(
+    css1144('selector(nav ~ ::-moz-tree-cell-text)'))
+  root1144.dataset.noscriptGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1144(
+    css1144('selector(noscript ~ ::-moz-tree-cell-text)'))
+  root1144.dataset.objectGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1144(
+    css1144('selector(object ~ ::-moz-tree-cell-text)'))
+  root1144.dataset.olGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1144(
+    css1144('selector(ol ~ ::-moz-tree-cell-text)'))
+  root1144.dataset.optgroupGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1144(
+    css1144('selector(optgroup ~ ::-moz-tree-cell-text)'))
+}
+// 第 1145 輪：option／output／
+// p／param／picture 一般兄弟
+// moz 樹狀儲存格文字偽元素選擇
+// 器能力狀態（只改 main.ts，
+// 不新增按鈕）。戰場選單說明
+// 簡潔不加長；下方操作列無金
+// 色按鈕、上緣拖曳保留；小地
+// 圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間
+// 說明行，原版房間區直接建立
+// ／加入進共用房間；左下兩按
+// 鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1145=document.documentElement
+  const sup1145=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1145=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1145.dataset.optionGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1145(
+    css1145('selector(option ~ ::-moz-tree-cell-text)'))
+  root1145.dataset.outputGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1145(
+    css1145('selector(output ~ ::-moz-tree-cell-text)'))
+  root1145.dataset.pGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1145(
+    css1145('selector(p ~ ::-moz-tree-cell-text)'))
+  root1145.dataset.paramGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1145(
+    css1145('selector(param ~ ::-moz-tree-cell-text)'))
+  root1145.dataset.pictureGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1145(
+    css1145('selector(picture ~ ::-moz-tree-cell-text)'))
+}
+// 第 1146 輪：pre／progress／
+// q／rp／rt 一般兄弟
+// moz 樹狀儲存格文字偽元素選擇
+// 器能力狀態（只改 main.ts，
+// 不新增按鈕）。戰場選單說明
+// 簡潔不加長；下方操作列無金
+// 色按鈕、上緣拖曳保留；小地
+// 圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間
+// 說明行，原版房間區直接建立
+// ／加入進共用房間；左下兩按
+// 鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1146=document.documentElement
+  const sup1146=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1146=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1146.dataset.preGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1146(
+    css1146('selector(pre ~ ::-moz-tree-cell-text)'))
+  root1146.dataset.progressGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1146(
+    css1146('selector(progress ~ ::-moz-tree-cell-text)'))
+  root1146.dataset.qGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1146(
+    css1146('selector(q ~ ::-moz-tree-cell-text)'))
+  root1146.dataset.rpGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1146(
+    css1146('selector(rp ~ ::-moz-tree-cell-text)'))
+  root1146.dataset.rtGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1146(
+    css1146('selector(rt ~ ::-moz-tree-cell-text)'))
+}
+// 第 1147 輪：ruby／s／
+// samp／script／search 一般兄弟
+// moz 樹狀儲存格文字偽元素選擇
+// 器能力狀態（只改 main.ts，
+// 不新增按鈕）。戰場選單說明
+// 簡潔不加長；下方操作列無金
+// 色按鈕、上緣拖曳保留；小地
+// 圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間
+// 說明行，原版房間區直接建立
+// ／加入進共用房間；左下兩按
+// 鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1147=document.documentElement
+  const sup1147=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1147=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1147.dataset.rubyGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1147(
+    css1147('selector(ruby ~ ::-moz-tree-cell-text)'))
+  root1147.dataset.sGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1147(
+    css1147('selector(s ~ ::-moz-tree-cell-text)'))
+  root1147.dataset.sampGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1147(
+    css1147('selector(samp ~ ::-moz-tree-cell-text)'))
+  root1147.dataset.scriptGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1147(
+    css1147('selector(script ~ ::-moz-tree-cell-text)'))
+  root1147.dataset.searchGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1147(
+    css1147('selector(search ~ ::-moz-tree-cell-text)'))
+}
+// 第 1148 輪：section／select／
+// slot／small／source 一般兄弟
+// moz 樹狀儲存格文字偽元素選擇
+// 器能力狀態（只改 main.ts，
+// 不新增按鈕）。戰場選單說明
+// 簡潔不加長；下方操作列無金
+// 色按鈕、上緣拖曳保留；小地
+// 圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間
+// 說明行，原版房間區直接建立
+// ／加入進共用房間；左下兩按
+// 鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1148=document.documentElement
+  const sup1148=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1148=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1148.dataset.sectionGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1148(
+    css1148('selector(section ~ ::-moz-tree-cell-text)'))
+  root1148.dataset.selectGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1148(
+    css1148('selector(select ~ ::-moz-tree-cell-text)'))
+  root1148.dataset.slotGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1148(
+    css1148('selector(slot ~ ::-moz-tree-cell-text)'))
+  root1148.dataset.smallGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1148(
+    css1148('selector(small ~ ::-moz-tree-cell-text)'))
+  root1148.dataset.sourceGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1148(
+    css1148('selector(source ~ ::-moz-tree-cell-text)'))
+}
+// 第 1149 輪：span／strong／
+// style／sub／summary 一般兄弟
+// moz 樹狀儲存格文字偽元素選擇
+// 器能力狀態（只改 main.ts，
+// 不新增按鈕）。戰場選單說明
+// 簡潔不加長；下方操作列無金
+// 色按鈕、上緣拖曳保留；小地
+// 圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間
+// 說明行，原版房間區直接建立
+// ／加入進共用房間；左下兩按
+// 鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1149=document.documentElement
+  const sup1149=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1149=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1149.dataset.spanGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1149(
+    css1149('selector(span ~ ::-moz-tree-cell-text)'))
+  root1149.dataset.strongGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1149(
+    css1149('selector(strong ~ ::-moz-tree-cell-text)'))
+  root1149.dataset.styleGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1149(
+    css1149('selector(style ~ ::-moz-tree-cell-text)'))
+  root1149.dataset.subGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1149(
+    css1149('selector(sub ~ ::-moz-tree-cell-text)'))
+  root1149.dataset.summaryGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1149(
+    css1149('selector(summary ~ ::-moz-tree-cell-text)'))
+}
+// 第 1150 輪：sup／svg／
+// table／tbody／td 一般兄弟
+// moz 樹狀儲存格文字偽元素選擇
+// 器能力狀態（只改 main.ts，
+// 不新增按鈕）。戰場選單說明
+// 簡潔不加長；下方操作列無金
+// 色按鈕、上緣拖曳保留；小地
+// 圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間
+// 說明行，原版房間區直接建立
+// ／加入進共用房間；左下兩按
+// 鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1150=document.documentElement
+  const sup1150=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1150=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1150.dataset.supGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1150(
+    css1150('selector(sup ~ ::-moz-tree-cell-text)'))
+  root1150.dataset.svgGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1150(
+    css1150('selector(svg ~ ::-moz-tree-cell-text)'))
+  root1150.dataset.tableGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1150(
+    css1150('selector(table ~ ::-moz-tree-cell-text)'))
+  root1150.dataset.tbodyGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1150(
+    css1150('selector(tbody ~ ::-moz-tree-cell-text)'))
+  root1150.dataset.tdGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1150(
+    css1150('selector(td ~ ::-moz-tree-cell-text)'))
+}
+// 第 1151 輪：template／
+// textarea／tfoot／th／thead
+// 一般兄弟 moz 樹狀儲存格文字
+// 偽元素選擇器能力狀態（只改
+// main.ts，不新增按鈕）。戰場
+// 選單說明簡潔不加長；下方操
+// 作列無金色按鈕、上緣拖曳保
+// 留；小地圖已右移、三角形在
+// 地圖外；主畫面無線上對戰按
+// 鈕與房間說明行，原版房間區
+// 直接建立／加入進共用房間；
+// 左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的
+// experiments.html；不改平衡
+// 與同步格式。
+{
+  const root1151=document.documentElement
+  const sup1151=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1151=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1151.dataset.templateGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1151(
+    css1151('selector(template ~ ::-moz-tree-cell-text)'))
+  root1151.dataset.textareaGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1151(
+    css1151('selector(textarea ~ ::-moz-tree-cell-text)'))
+  root1151.dataset.tfootGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1151(
+    css1151('selector(tfoot ~ ::-moz-tree-cell-text)'))
+  root1151.dataset.thGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1151(
+    css1151('selector(th ~ ::-moz-tree-cell-text)'))
+  root1151.dataset.theadGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1151(
+    css1151('selector(thead ~ ::-moz-tree-cell-text)'))
+}
+// 第 1152 輪：time／title／
+// tr／track／u 一般兄弟 moz
+// 樹狀儲存格文字偽元素選擇器
+// 能力狀態（只改 main.ts，不
+// 新增按鈕）。戰場選單說明簡
+// 潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖
+// 已右移、三角形在地圖外；主
+// 畫面無線上對戰按鈕與房間說
+// 明行，原版房間區直接建立／
+// 加入進共用房間；左下兩按鈕
+// 深藍金配色保留，實驗室連使
+// 用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1152=document.documentElement
+  const sup1152=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1152=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1152.dataset.timeGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1152(
+    css1152('selector(time ~ ::-moz-tree-cell-text)'))
+  root1152.dataset.titleGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1152(
+    css1152('selector(title ~ ::-moz-tree-cell-text)'))
+  root1152.dataset.trGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1152(
+    css1152('selector(tr ~ ::-moz-tree-cell-text)'))
+  root1152.dataset.trackGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1152(
+    css1152('selector(track ~ ::-moz-tree-cell-text)'))
+  root1152.dataset.uGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1152(
+    css1152('selector(u ~ ::-moz-tree-cell-text)'))
+}
