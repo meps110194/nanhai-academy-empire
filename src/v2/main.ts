@@ -41561,3 +41561,494 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root1152.dataset.uGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1152(
     css1152('selector(u ~ ::-moz-tree-cell-text)'))
 }
+// 第 1153 輪：ul／var／
+// video／wbr／xmp 一般兄弟 moz
+// 樹狀儲存格文字偽元素選擇器
+// 能力狀態（只改 main.ts，不
+// 新增按鈕）。戰場選單說明簡
+// 潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖
+// 已右移、三角形在地圖外；主
+// 畫面無線上對戰按鈕與房間說
+// 明行，原版房間區直接建立／
+// 加入進共用房間；左下兩按鈕
+// 深藍金配色保留，實驗室連使
+// 用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1153=document.documentElement
+  const sup1153=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1153=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1153.dataset.ulGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1153(
+    css1153('selector(ul ~ ::-moz-tree-cell-text)'))
+  root1153.dataset.varGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1153(
+    css1153('selector(var ~ ::-moz-tree-cell-text)'))
+  root1153.dataset.videoGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1153(
+    css1153('selector(video ~ ::-moz-tree-cell-text)'))
+  root1153.dataset.wbrGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1153(
+    css1153('selector(wbr ~ ::-moz-tree-cell-text)'))
+  root1153.dataset.xmpGeneralSiblingMozTreeCellTextPseudoElementSelectorSupport=sup1153(
+    css1153('selector(xmp ~ ::-moz-tree-cell-text)'))
+}
+// 第 1154 輪：a／abbr／
+// address／area／article 一般
+// 兄弟 moz 樹狀核取方塊偽
+// 元素選擇器能力狀態（只改
+// main.ts，不新增按鈕）。戰
+// 場選單說明簡潔不加長；下
+// 方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深
+// 藍金配色保留，實驗室連使
+// 用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1154=document.documentElement
+  const sup1154=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1154=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1154.dataset.aGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1154(
+    css1154('selector(a ~ ::-moz-tree-checkbox)'))
+  root1154.dataset.abbrGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1154(
+    css1154('selector(abbr ~ ::-moz-tree-checkbox)'))
+  root1154.dataset.addressGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1154(
+    css1154('selector(address ~ ::-moz-tree-checkbox)'))
+  root1154.dataset.areaGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1154(
+    css1154('selector(area ~ ::-moz-tree-checkbox)'))
+  root1154.dataset.articleGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1154(
+    css1154('selector(article ~ ::-moz-tree-checkbox)'))
+}
+// 第 1155 輪：aside／audio／
+// b／base／bdi 一般兄弟 moz
+// 樹狀核取方塊偽元素選擇器
+// 能力狀態（只改 main.ts，不
+// 新增按鈕）。戰場選單說明簡
+// 潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖
+// 已右移、三角形在地圖外；主
+// 畫面無線上對戰按鈕與房間說
+// 明行，原版房間區直接建立／
+// 加入進共用房間；左下兩按鈕
+// 深藍金配色保留，實驗室連使
+// 用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1155=document.documentElement
+  const sup1155=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1155=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1155.dataset.asideGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1155(
+    css1155('selector(aside ~ ::-moz-tree-checkbox)'))
+  root1155.dataset.audioGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1155(
+    css1155('selector(audio ~ ::-moz-tree-checkbox)'))
+  root1155.dataset.bGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1155(
+    css1155('selector(b ~ ::-moz-tree-checkbox)'))
+  root1155.dataset.baseGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1155(
+    css1155('selector(base ~ ::-moz-tree-checkbox)'))
+  root1155.dataset.bdiGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1155(
+    css1155('selector(bdi ~ ::-moz-tree-checkbox)'))
+}
+// 第 1156 輪：bdo／blockquote／
+// body／br／button 一般兄弟 moz
+// 樹狀核取方塊偽元素選擇器
+// 能力狀態（只改 main.ts，不
+// 新增按鈕）。戰場選單說明簡
+// 潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖
+// 已右移、三角形在地圖外；主
+// 畫面無線上對戰按鈕與房間說
+// 明行，原版房間區直接建立／
+// 加入進共用房間；左下兩按鈕
+// 深藍金配色保留，實驗室連使
+// 用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1156=document.documentElement
+  const sup1156=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1156=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1156.dataset.bdoGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1156(
+    css1156('selector(bdo ~ ::-moz-tree-checkbox)'))
+  root1156.dataset.blockquoteGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1156(
+    css1156('selector(blockquote ~ ::-moz-tree-checkbox)'))
+  root1156.dataset.bodyGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1156(
+    css1156('selector(body ~ ::-moz-tree-checkbox)'))
+  root1156.dataset.brGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1156(
+    css1156('selector(br ~ ::-moz-tree-checkbox)'))
+  root1156.dataset.buttonGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1156(
+    css1156('selector(button ~ ::-moz-tree-checkbox)'))
+}
+// 第 1157 輪：canvas／caption／
+// cite／code／col 一般兄弟 moz
+// 樹狀核取方塊偽元素選擇器
+// 能力狀態（只改 main.ts，不
+// 新增按鈕）。戰場選單說明簡
+// 潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖
+// 已右移、三角形在地圖外；主
+// 畫面無線上對戰按鈕與房間說
+// 明行，原版房間區直接建立／
+// 加入進共用房間；左下兩按鈕
+// 深藍金配色保留，實驗室連使
+// 用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1157=document.documentElement
+  const sup1157=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1157=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1157.dataset.canvasGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1157(
+    css1157('selector(canvas ~ ::-moz-tree-checkbox)'))
+  root1157.dataset.captionGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1157(
+    css1157('selector(caption ~ ::-moz-tree-checkbox)'))
+  root1157.dataset.citeGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1157(
+    css1157('selector(cite ~ ::-moz-tree-checkbox)'))
+  root1157.dataset.codeGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1157(
+    css1157('selector(code ~ ::-moz-tree-checkbox)'))
+  root1157.dataset.colGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1157(
+    css1157('selector(col ~ ::-moz-tree-checkbox)'))
+}
+// 第 1158 輪：colgroup／data／
+// datalist／dd／del 一般兄弟
+// moz 樹狀核取方塊偽元素選擇
+// 器能力狀態（只改 main.ts，
+// 不新增按鈕）。戰場選單說明
+// 簡潔不加長；下方操作列無金
+// 色按鈕、上緣拖曳保留；小地
+// 圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間
+// 說明行，原版房間區直接建立
+// ／加入進共用房間；左下兩按
+// 鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html
+// ；不改平衡與同步格式。
+{
+  const root1158=document.documentElement
+  const sup1158=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1158=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1158.dataset.colgroupGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1158(
+    css1158('selector(colgroup ~ ::-moz-tree-checkbox)'))
+  root1158.dataset.dataGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1158(
+    css1158('selector(data ~ ::-moz-tree-checkbox)'))
+  root1158.dataset.datalistGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1158(
+    css1158('selector(datalist ~ ::-moz-tree-checkbox)'))
+  root1158.dataset.ddGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1158(
+    css1158('selector(dd ~ ::-moz-tree-checkbox)'))
+  root1158.dataset.delGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1158(
+    css1158('selector(del ~ ::-moz-tree-checkbox)'))
+}
+// 第 1159 輪：details／dfn／
+// dialog／dl／dt 一般兄弟
+// moz 樹狀核取方塊偽元素選擇
+// 器能力狀態（只改 main.ts，
+// 不新增按鈕）。戰場選單說明
+// 簡潔不加長；下方操作列無金
+// 色按鈕、上緣拖曳保留；小地
+// 圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間
+// 說明行，原版房間區直接建立
+// ／加入進共用房間；左下兩按
+// 鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html
+// ；不改平衡與同步格式。
+{
+  const root1159=document.documentElement
+  const sup1159=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1159=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1159.dataset.detailsGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1159(
+    css1159('selector(details ~ ::-moz-tree-checkbox)'))
+  root1159.dataset.dfnGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1159(
+    css1159('selector(dfn ~ ::-moz-tree-checkbox)'))
+  root1159.dataset.dialogGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1159(
+    css1159('selector(dialog ~ ::-moz-tree-checkbox)'))
+  root1159.dataset.dlGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1159(
+    css1159('selector(dl ~ ::-moz-tree-checkbox)'))
+  root1159.dataset.dtGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1159(
+    css1159('selector(dt ~ ::-moz-tree-checkbox)'))
+}
+// 第 1160 輪：em／embed／
+// fieldset／figcaption／figure
+// 一般兄弟 moz 樹狀核取方塊
+// 偽元素選擇器能力狀態（只改
+// main.ts，不新增按鈕）。戰場
+// 選單說明簡潔不加長；下方操
+// 作列無金色按鈕、上緣拖曳保
+// 留；小地圖已右移、三角形在
+// 地圖外；主畫面無線上對戰按
+// 鈕與房間說明行，原版房間區
+// 直接建立／加入進共用房間；
+// 左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的
+// experiments.html；不改平衡
+// 與同步格式。
+{
+  const root1160=document.documentElement
+  const sup1160=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1160=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1160.dataset.emGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1160(
+    css1160('selector(em ~ ::-moz-tree-checkbox)'))
+  root1160.dataset.embedGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1160(
+    css1160('selector(embed ~ ::-moz-tree-checkbox)'))
+  root1160.dataset.fieldsetGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1160(
+    css1160('selector(fieldset ~ ::-moz-tree-checkbox)'))
+  root1160.dataset.figcaptionGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1160(
+    css1160('selector(figcaption ~ ::-moz-tree-checkbox)'))
+  root1160.dataset.figureGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1160(
+    css1160('selector(figure ~ ::-moz-tree-checkbox)'))
+}
+// 第 1161 輪：footer／form／
+// h1／h2／h3 一般兄弟 moz 樹狀
+// 核取方塊偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保
+// 留；小地圖已右移、三角形在地
+// 圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建
+// 立／加入進共用房間；左下兩按
+// 鈕深藍金配色保留，實驗室連使
+// 用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1161=document.documentElement
+  const sup1161=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1161=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1161.dataset.footerGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1161(
+    css1161('selector(footer ~ ::-moz-tree-checkbox)'))
+  root1161.dataset.formGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1161(
+    css1161('selector(form ~ ::-moz-tree-checkbox)'))
+  root1161.dataset.h1GeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1161(
+    css1161('selector(h1 ~ ::-moz-tree-checkbox)'))
+  root1161.dataset.h2GeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1161(
+    css1161('selector(h2 ~ ::-moz-tree-checkbox)'))
+  root1161.dataset.h3GeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1161(
+    css1161('selector(h3 ~ ::-moz-tree-checkbox)'))
+}
+// 第 1162 輪：h4／h5／h6／head／
+// header 一般兄弟 moz 樹狀核取
+// 方塊偽元素選擇器能力狀態（只
+// 改 main.ts，不新增按鈕）。戰
+// 場選單說明簡潔不加長；下方操
+// 作列無金色按鈕、上緣拖曳保
+// 留；小地圖已右移、三角形在地
+// 圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建
+// 立／加入進共用房間；左下兩按
+// 鈕深藍金配色保留，實驗室連使
+// 用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1162=document.documentElement
+  const sup1162=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1162=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1162.dataset.h4GeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1162(
+    css1162('selector(h4 ~ ::-moz-tree-checkbox)'))
+  root1162.dataset.h5GeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1162(
+    css1162('selector(h5 ~ ::-moz-tree-checkbox)'))
+  root1162.dataset.h6GeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1162(
+    css1162('selector(h6 ~ ::-moz-tree-checkbox)'))
+  root1162.dataset.headGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1162(
+    css1162('selector(head ~ ::-moz-tree-checkbox)'))
+  root1162.dataset.headerGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1162(
+    css1162('selector(header ~ ::-moz-tree-checkbox)'))
+}
+// 第 1163 輪：hgroup／hr／html／i／
+// iframe 一般兄弟 moz 樹狀核取
+// 方塊偽元素選擇器能力狀態（只
+// 改 main.ts，不新增按鈕）。戰
+// 場選單說明簡潔不加長；下方操
+// 作列無金色按鈕、上緣拖曳保
+// 留；小地圖已右移、三角形在地
+// 圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建
+// 立／加入進共用房間；左下兩按
+// 鈕深藍金配色保留，實驗室連使
+// 用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1163=document.documentElement
+  const sup1163=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1163=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1163.dataset.hgroupGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1163(
+    css1163('selector(hgroup ~ ::-moz-tree-checkbox)'))
+  root1163.dataset.hrGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1163(
+    css1163('selector(hr ~ ::-moz-tree-checkbox)'))
+  root1163.dataset.htmlGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1163(
+    css1163('selector(html ~ ::-moz-tree-checkbox)'))
+  root1163.dataset.iGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1163(
+    css1163('selector(i ~ ::-moz-tree-checkbox)'))
+  root1163.dataset.iframeGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1163(
+    css1163('selector(iframe ~ ::-moz-tree-checkbox)'))
+}
+// 第 1164 輪：img／input／ins／kbd／
+// label 一般兄弟 moz 樹狀核取
+// 方塊偽元素選擇器能力狀態（只
+// 改 main.ts，不新增按鈕）。戰
+// 場選單說明簡潔不加長；下方操
+// 作列無金色按鈕、上緣拖曳保
+// 留；小地圖已右移、三角形在地
+// 圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建
+// 立／加入進共用房間；左下兩按
+// 鈕深藍金配色保留，實驗室連使
+// 用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1164=document.documentElement
+  const sup1164=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1164=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1164.dataset.imgGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1164(
+    css1164('selector(img ~ ::-moz-tree-checkbox)'))
+  root1164.dataset.inputGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1164(
+    css1164('selector(input ~ ::-moz-tree-checkbox)'))
+  root1164.dataset.insGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1164(
+    css1164('selector(ins ~ ::-moz-tree-checkbox)'))
+  root1164.dataset.kbdGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1164(
+    css1164('selector(kbd ~ ::-moz-tree-checkbox)'))
+  root1164.dataset.labelGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1164(
+    css1164('selector(label ~ ::-moz-tree-checkbox)'))
+}
+// 第 1165 輪：legend／li／link／
+// main／map 一般兄弟 moz 樹狀核
+// 取方塊偽元素選擇器能力狀態（只
+// 改 main.ts，不新增按鈕）。戰
+// 場選單說明簡潔不加長；下方操
+// 作列無金色按鈕、上緣拖曳保
+// 留；小地圖已右移、三角形在地
+// 圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建
+// 立／加入進共用房間；左下兩按
+// 鈕深藍金配色保留，實驗室連使
+// 用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1165=document.documentElement
+  const sup1165=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1165=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1165.dataset.legendGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1165(
+    css1165('selector(legend ~ ::-moz-tree-checkbox)'))
+  root1165.dataset.liGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1165(
+    css1165('selector(li ~ ::-moz-tree-checkbox)'))
+  root1165.dataset.linkGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1165(
+    css1165('selector(link ~ ::-moz-tree-checkbox)'))
+  root1165.dataset.mainGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1165(
+    css1165('selector(main ~ ::-moz-tree-checkbox)'))
+  root1165.dataset.mapGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1165(
+    css1165('selector(map ~ ::-moz-tree-checkbox)'))
+}
+// 第 1166 輪：mark／menu／meta／
+// meter／nav 一般兄弟 moz 樹狀核
+// 取方塊偽元素選擇器能力狀態（只
+// 改 main.ts，不新增按鈕）。戰
+// 場選單說明簡潔不加長；下方操
+// 作列無金色按鈕、上緣拖曳保
+// 留；小地圖已右移、三角形在地
+// 圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建
+// 立／加入進共用房間；左下兩按
+// 鈕深藍金配色保留，實驗室連使
+// 用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1166=document.documentElement
+  const sup1166=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1166=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1166.dataset.markGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1166(
+    css1166('selector(mark ~ ::-moz-tree-checkbox)'))
+  root1166.dataset.menuGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1166(
+    css1166('selector(menu ~ ::-moz-tree-checkbox)'))
+  root1166.dataset.metaGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1166(
+    css1166('selector(meta ~ ::-moz-tree-checkbox)'))
+  root1166.dataset.meterGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1166(
+    css1166('selector(meter ~ ::-moz-tree-checkbox)'))
+  root1166.dataset.navGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1166(
+    css1166('selector(nav ~ ::-moz-tree-checkbox)'))
+}
+// 第 1167 輪：noscript／object／
+// ol／optgroup／option 一般兄弟
+// moz 樹狀核取方塊偽元素選擇器
+// 能力狀態（只改 main.ts，不新
+// 增按鈕）。戰場選單說明簡潔不
+// 加長；下方操作列無金色按鈕、
+// 上緣拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無線上
+// 對戰按鈕與房間說明行，原版房
+// 間區直接建立／加入進共用房
+// 間；左下兩按鈕深藍金配色保
+// 留，實驗室連使用者自己的
+// experiments.html；不改平衡與
+// 同步格式。
+{
+  const root1167=document.documentElement
+  const sup1167=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1167=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1167.dataset.noscriptGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1167(
+    css1167('selector(noscript ~ ::-moz-tree-checkbox)'))
+  root1167.dataset.objectGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1167(
+    css1167('selector(object ~ ::-moz-tree-checkbox)'))
+  root1167.dataset.olGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1167(
+    css1167('selector(ol ~ ::-moz-tree-checkbox)'))
+  root1167.dataset.optgroupGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1167(
+    css1167('selector(optgroup ~ ::-moz-tree-checkbox)'))
+  root1167.dataset.optionGeneralSiblingMozTreeCheckboxPseudoElementSelectorSupport=sup1167(
+    css1167('selector(option ~ ::-moz-tree-checkbox)'))
+}
