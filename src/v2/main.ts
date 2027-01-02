@@ -40077,3 +40077,166 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root1107.dataset.wbrGeneralSiblingMozWindowInactivePseudoElementSelectorSupport=sup1107(
     css1107('selector(wbr ~ ::-moz-window-inactive)'))
 }
+// 第 1108 輪：a／abbr／address／
+// area／article 一般兄弟 moz 樹
+// 狀儲存格偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保
+// 留；小地圖已右移、三角形在地
+// 圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建
+// 立／加入進共用房間；左下兩按
+// 鈕深藍金配色保留，實驗室連使
+// 用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1108=document.documentElement
+  const sup1108=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1108=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1108.dataset.aGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1108(
+    css1108('selector(a ~ ::-moz-tree-cell)'))
+  root1108.dataset.abbrGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1108(
+    css1108('selector(abbr ~ ::-moz-tree-cell)'))
+  root1108.dataset.addressGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1108(
+    css1108('selector(address ~ ::-moz-tree-cell)'))
+  root1108.dataset.areaGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1108(
+    css1108('selector(area ~ ::-moz-tree-cell)'))
+  root1108.dataset.articleGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1108(
+    css1108('selector(article ~ ::-moz-tree-cell)'))
+}
+// 第 1109 輪：aside／audio／b／
+// base／bdi 一般兄弟 moz 樹狀
+// 儲存格偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保
+// 留；小地圖已右移、三角形在地
+// 圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建
+// 立／加入進共用房間；左下兩按
+// 鈕深藍金配色保留，實驗室連使
+// 用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root1109=document.documentElement
+  const sup1109=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1109=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1109.dataset.asideGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1109(
+    css1109('selector(aside ~ ::-moz-tree-cell)'))
+  root1109.dataset.audioGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1109(
+    css1109('selector(audio ~ ::-moz-tree-cell)'))
+  root1109.dataset.bGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1109(
+    css1109('selector(b ~ ::-moz-tree-cell)'))
+  root1109.dataset.baseGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1109(
+    css1109('selector(base ~ ::-moz-tree-cell)'))
+  root1109.dataset.bdiGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1109(
+    css1109('selector(bdi ~ ::-moz-tree-cell)'))
+}
+// 第 1110 輪：bdo／blockquote／
+// body／br／button 一般兄弟 moz
+// 樹狀儲存格偽元素選擇器能力
+// 狀態（只改 main.ts，不新增
+// 按鈕）。戰場選單說明簡潔不
+// 加長；下方操作列無金色按鈕、
+// 上緣拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無線
+// 上對戰按鈕與房間說明行，原
+// 版房間區直接建立／加入進共
+// 用房間；左下兩按鈕深藍金配
+// 色保留，實驗室連使用者自己
+// 的 experiments.html；不改平
+// 衡與同步格式。
+{
+  const root1110=document.documentElement
+  const sup1110=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1110=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1110.dataset.bdoGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1110(
+    css1110('selector(bdo ~ ::-moz-tree-cell)'))
+  root1110.dataset.blockquoteGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1110(
+    css1110('selector(blockquote ~ ::-moz-tree-cell)'))
+  root1110.dataset.bodyGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1110(
+    css1110('selector(body ~ ::-moz-tree-cell)'))
+  root1110.dataset.brGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1110(
+    css1110('selector(br ~ ::-moz-tree-cell)'))
+  root1110.dataset.buttonGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1110(
+    css1110('selector(button ~ ::-moz-tree-cell)'))
+}
+// 第 1111 輪：canvas／caption／
+// cite／code／col 一般兄弟 moz
+// 樹狀儲存格偽元素選擇器能力
+// 狀態（只改 main.ts，不新增
+// 按鈕）。戰場選單說明簡潔不
+// 加長；下方操作列無金色按鈕、
+// 上緣拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無線
+// 上對戰按鈕與房間說明行，原
+// 版房間區直接建立／加入進共
+// 用房間；左下兩按鈕深藍金配
+// 色保留，實驗室連使用者自己
+// 的 experiments.html；不改平
+// 衡與同步格式。
+{
+  const root1111=document.documentElement
+  const sup1111=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1111=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1111.dataset.canvasGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1111(
+    css1111('selector(canvas ~ ::-moz-tree-cell)'))
+  root1111.dataset.captionGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1111(
+    css1111('selector(caption ~ ::-moz-tree-cell)'))
+  root1111.dataset.citeGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1111(
+    css1111('selector(cite ~ ::-moz-tree-cell)'))
+  root1111.dataset.codeGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1111(
+    css1111('selector(code ~ ::-moz-tree-cell)'))
+  root1111.dataset.colGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1111(
+    css1111('selector(col ~ ::-moz-tree-cell)'))
+}
+// 第 1112 輪：colgroup／data／
+// datalist／dd／del 一般兄弟 moz
+// 樹狀儲存格偽元素選擇器能力
+// 狀態（只改 main.ts，不新增
+// 按鈕）。戰場選單說明簡潔不
+// 加長；下方操作列無金色按鈕、
+// 上緣拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無線
+// 上對戰按鈕與房間說明行，原
+// 版房間區直接建立／加入進共
+// 用房間；左下兩按鈕深藍金配
+// 色保留，實驗室連使用者自己
+// 的 experiments.html；不改平
+// 衡與同步格式。
+{
+  const root1112=document.documentElement
+  const sup1112=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css1112=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root1112.dataset.colgroupGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1112(
+    css1112('selector(colgroup ~ ::-moz-tree-cell)'))
+  root1112.dataset.dataGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1112(
+    css1112('selector(data ~ ::-moz-tree-cell)'))
+  root1112.dataset.datalistGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1112(
+    css1112('selector(datalist ~ ::-moz-tree-cell)'))
+  root1112.dataset.ddGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1112(
+    css1112('selector(dd ~ ::-moz-tree-cell)'))
+  root1112.dataset.delGeneralSiblingMozTreeCellPseudoElementSelectorSupport=sup1112(
+    css1112('selector(del ~ ::-moz-tree-cell)'))
+}
