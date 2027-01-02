@@ -31954,3 +31954,168 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root857.dataset.audioDescendantMozViewportScrollPseudoElementSelectorSupport=sup857(
     css857('selector(audio ::-moz-viewport-scroll)'))
 }
+// 第 858 輪：audio 子元素／相鄰／
+// 一般兄弟＋b 後代／子元素
+// moz 視口捲動偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root858=document.documentElement
+  const sup858=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css858=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root858.dataset.audioChildMozViewportScrollPseudoElementSelectorSupport=sup858(
+    css858('selector(audio > ::-moz-viewport-scroll)'))
+  root858.dataset.audioAdjacentSiblingMozViewportScrollPseudoElementSelectorSupport=sup858(
+    css858('selector(audio + ::-moz-viewport-scroll)'))
+  root858.dataset.audioGeneralSiblingMozViewportScrollPseudoElementSelectorSupport=sup858(
+    css858('selector(audio ~ ::-moz-viewport-scroll)'))
+  root858.dataset.bDescendantMozViewportScrollPseudoElementSelectorSupport=sup858(
+    css858('selector(b ::-moz-viewport-scroll)'))
+  root858.dataset.bChildMozViewportScrollPseudoElementSelectorSupport=sup858(
+    css858('selector(b > ::-moz-viewport-scroll)'))
+}
+// 第 859 輪：b 相鄰／一般兄弟＋
+// base 後代／子元素／相鄰
+// moz 視口捲動偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root859=document.documentElement
+  const sup859=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css859=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root859.dataset.bAdjacentSiblingMozViewportScrollPseudoElementSelectorSupport=sup859(
+    css859('selector(b + ::-moz-viewport-scroll)'))
+  root859.dataset.bGeneralSiblingMozViewportScrollPseudoElementSelectorSupport=sup859(
+    css859('selector(b ~ ::-moz-viewport-scroll)'))
+  root859.dataset.baseDescendantMozViewportScrollPseudoElementSelectorSupport=sup859(
+    css859('selector(base ::-moz-viewport-scroll)'))
+  root859.dataset.baseChildMozViewportScrollPseudoElementSelectorSupport=sup859(
+    css859('selector(base > ::-moz-viewport-scroll)'))
+  root859.dataset.baseAdjacentSiblingMozViewportScrollPseudoElementSelectorSupport=sup859(
+    css859('selector(base + ::-moz-viewport-scroll)'))
+}
+// 第 860 輪：base 一般兄弟＋
+// bdi 後代／子元素／相鄰／一般兄弟
+// moz 視口捲動偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root860=document.documentElement
+  const sup860=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css860=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root860.dataset.baseGeneralSiblingMozViewportScrollPseudoElementSelectorSupport=sup860(
+    css860('selector(base ~ ::-moz-viewport-scroll)'))
+  root860.dataset.bdiDescendantMozViewportScrollPseudoElementSelectorSupport=sup860(
+    css860('selector(bdi ::-moz-viewport-scroll)'))
+  root860.dataset.bdiChildMozViewportScrollPseudoElementSelectorSupport=sup860(
+    css860('selector(bdi > ::-moz-viewport-scroll)'))
+  root860.dataset.bdiAdjacentSiblingMozViewportScrollPseudoElementSelectorSupport=sup860(
+    css860('selector(bdi + ::-moz-viewport-scroll)'))
+  root860.dataset.bdiGeneralSiblingMozViewportScrollPseudoElementSelectorSupport=sup860(
+    css860('selector(bdi ~ ::-moz-viewport-scroll)'))
+}
+// 第 861 輪：bdo 後代／子元素／
+// 相鄰／一般兄弟＋blockquote 後代
+// moz 視口捲動偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root861=document.documentElement
+  const sup861=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css861=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root861.dataset.bdoDescendantMozViewportScrollPseudoElementSelectorSupport=sup861(
+    css861('selector(bdo ::-moz-viewport-scroll)'))
+  root861.dataset.bdoChildMozViewportScrollPseudoElementSelectorSupport=sup861(
+    css861('selector(bdo > ::-moz-viewport-scroll)'))
+  root861.dataset.bdoAdjacentSiblingMozViewportScrollPseudoElementSelectorSupport=sup861(
+    css861('selector(bdo + ::-moz-viewport-scroll)'))
+  root861.dataset.bdoGeneralSiblingMozViewportScrollPseudoElementSelectorSupport=sup861(
+    css861('selector(bdo ~ ::-moz-viewport-scroll)'))
+  root861.dataset.blockquoteDescendantMozViewportScrollPseudoElementSelectorSupport=sup861(
+    css861('selector(blockquote ::-moz-viewport-scroll)'))
+}
+// 第 862 輪：blockquote 子元素／
+// 相鄰／一般兄弟＋body 後代／子元素
+// moz 視口捲動偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root862=document.documentElement
+  const sup862=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css862=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root862.dataset.blockquoteChildMozViewportScrollPseudoElementSelectorSupport=sup862(
+    css862('selector(blockquote > ::-moz-viewport-scroll)'))
+  root862.dataset.blockquoteAdjacentSiblingMozViewportScrollPseudoElementSelectorSupport=sup862(
+    css862('selector(blockquote + ::-moz-viewport-scroll)'))
+  root862.dataset.blockquoteGeneralSiblingMozViewportScrollPseudoElementSelectorSupport=sup862(
+    css862('selector(blockquote ~ ::-moz-viewport-scroll)'))
+  root862.dataset.bodyDescendantMozViewportScrollPseudoElementSelectorSupport=sup862(
+    css862('selector(body ::-moz-viewport-scroll)'))
+  root862.dataset.bodyChildMozViewportScrollPseudoElementSelectorSupport=sup862(
+    css862('selector(body > ::-moz-viewport-scroll)'))
+}
