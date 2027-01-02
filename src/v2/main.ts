@@ -16413,7 +16413,7 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
     home358.style.cssText='display:inline-flex;padding:4px;border-radius:999px;color:inherit;text-decoration:none'
     const lab358=document.createElement('a')
     lab358.id='lab-experiments-link'
-    lab358.href='https://polik18.github.io/experiments.html'
+    lab358.href='https://meps110194.github.io/experiments.html'
     lab358.setAttribute('aria-label','回實驗室 POLIK')
     lab358.title='回實驗室 POLIK'
     lab358.innerHTML='<span aria-hidden="true">←</span><span>實驗室</span><span style="letter-spacing:2px">POLIK</span>'
@@ -16549,4 +16549,144 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
     css362('selector(* ~ ::backdrop)'))
   root362.dataset.descendantFileSelectorButtonPseudoElementSelectorSupport=sup362(
     css362('selector(div ::file-selector-button)'))
+}
+
+// 第 363 輪：子元素／相鄰／一般兄弟／萬用後代／
+// 子元素檔案選擇按鈕偽元素選擇器能力狀態（只改
+// main.ts，不新增按鈕）。戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣拖曳保留；小地圖已
+// 右移、三角形在地圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留；不改平衡與
+// 同步格式。
+{
+  const root363=document.documentElement
+  const sup363=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css363=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root363.dataset.childFileSelectorButtonPseudoElementSelectorSupport=sup363(
+    css363('selector(div > ::file-selector-button)'))
+  root363.dataset.adjacentSiblingFileSelectorButtonPseudoElementSelectorSupport=sup363(
+    css363('selector(div + ::file-selector-button)'))
+  root363.dataset.generalSiblingFileSelectorButtonPseudoElementSelectorSupport=sup363(
+    css363('selector(div ~ ::file-selector-button)'))
+  root363.dataset.universalDescendantFileSelectorButtonPseudoElementSelectorSupport=sup363(
+    css363('selector(* ::file-selector-button)'))
+  root363.dataset.universalChildFileSelectorButtonPseudoElementSelectorSupport=sup363(
+    css363('selector(* > ::file-selector-button)'))
+}
+
+// 第 364 輪：萬用相鄰／一般兄弟檔案選擇按鈕＋
+// 後代／子元素／相鄰兄弟詳情內容偽元素選擇器
+// 能力狀態（只改 main.ts，不新增按鈕）。戰場選單
+// 說明簡潔不加長；下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，原版房間區
+// 直接建立／加入進共用房間；左下兩按鈕深藍金
+// 配色保留；不改平衡與同步格式。
+{
+  const root364=document.documentElement
+  const sup364=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css364=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root364.dataset.universalAdjacentSiblingFileSelectorButtonPseudoElementSelectorSupport=sup364(
+    css364('selector(* + ::file-selector-button)'))
+  root364.dataset.universalGeneralSiblingFileSelectorButtonPseudoElementSelectorSupport=sup364(
+    css364('selector(* ~ ::file-selector-button)'))
+  root364.dataset.descendantDetailsContentPseudoElementSelectorSupport=sup364(
+    css364('selector(div ::details-content)'))
+  root364.dataset.childDetailsContentPseudoElementSelectorSupport=sup364(
+    css364('selector(div > ::details-content)'))
+  root364.dataset.adjacentSiblingDetailsContentPseudoElementSelectorSupport=sup364(
+    css364('selector(div + ::details-content)'))
+}
+
+// 第 365 輪：一般兄弟／萬用後代／子元素／相鄰／
+// 一般兄弟詳情內容偽元素選擇器能力狀態（只改
+// main.ts，不新增按鈕）。戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣拖曳保留；小地圖已
+// 右移、三角形在地圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留；不改平衡與
+// 同步格式。
+{
+  const root365=document.documentElement
+  const sup365=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css365=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root365.dataset.generalSiblingDetailsContentPseudoElementSelectorSupport=sup365(
+    css365('selector(div ~ ::details-content)'))
+  root365.dataset.universalDescendantDetailsContentPseudoElementSelectorSupport=sup365(
+    css365('selector(* ::details-content)'))
+  root365.dataset.universalChildDetailsContentPseudoElementSelectorSupport=sup365(
+    css365('selector(* > ::details-content)'))
+  root365.dataset.universalAdjacentSiblingDetailsContentPseudoElementSelectorSupport=sup365(
+    css365('selector(* + ::details-content)'))
+  root365.dataset.universalGeneralSiblingDetailsContentPseudoElementSelectorSupport=sup365(
+    css365('selector(* ~ ::details-content)'))
+}
+
+// 第 366 輪：後代／子元素／相鄰／一般兄弟／
+// 萬用後代文法錯誤偽元素選擇器能力狀態（只改
+// main.ts，不新增按鈕）。戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣拖曳保留；小地圖已
+// 右移、三角形在地圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，實驗室連使用
+// 者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root366=document.documentElement
+  const sup366=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css366=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root366.dataset.descendantGrammarErrorPseudoElementSelectorSupport=sup366(
+    css366('selector(div ::grammar-error)'))
+  root366.dataset.childGrammarErrorPseudoElementSelectorSupport=sup366(
+    css366('selector(div > ::grammar-error)'))
+  root366.dataset.adjacentSiblingGrammarErrorPseudoElementSelectorSupport=sup366(
+    css366('selector(div + ::grammar-error)'))
+  root366.dataset.generalSiblingGrammarErrorPseudoElementSelectorSupport=sup366(
+    css366('selector(div ~ ::grammar-error)'))
+  root366.dataset.universalDescendantGrammarErrorPseudoElementSelectorSupport=sup366(
+    css366('selector(* ::grammar-error)'))
+}
+
+// 第 367 輪：萬用子元素／相鄰／一般兄弟文法錯誤＋
+// 後代／子元素拼字錯誤偽元素選擇器能力狀態（只改
+// main.ts，不新增按鈕）。戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣拖曳保留；小地圖已
+// 右移、三角形在地圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，實驗室連使用
+// 者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root367=document.documentElement
+  const sup367=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css367=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root367.dataset.universalChildGrammarErrorPseudoElementSelectorSupport=sup367(
+    css367('selector(* > ::grammar-error)'))
+  root367.dataset.universalAdjacentSiblingGrammarErrorPseudoElementSelectorSupport=sup367(
+    css367('selector(* + ::grammar-error)'))
+  root367.dataset.universalGeneralSiblingGrammarErrorPseudoElementSelectorSupport=sup367(
+    css367('selector(* ~ ::grammar-error)'))
+  root367.dataset.descendantSpellingErrorPseudoElementSelectorSupport=sup367(
+    css367('selector(div ::spelling-error)'))
+  root367.dataset.childSpellingErrorPseudoElementSelectorSupport=sup367(
+    css367('selector(div > ::spelling-error)'))
 }
