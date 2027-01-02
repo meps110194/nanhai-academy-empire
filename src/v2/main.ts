@@ -23940,3 +23940,159 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root607.dataset.generalSiblingMozColumnContentPseudoElementSelectorSupport=sup607(
     css607('selector(div ~ ::-moz-column-content)'))
 }
+// 第 608 輪：萬用後代／子元素／
+// 相鄰／一般兄弟 moz 欄內容＋
+// 後代 moz 欄群組偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root608=document.documentElement
+  const sup608=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css608=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root608.dataset.universalDescendantMozColumnContentPseudoElementSelectorSupport=sup608(
+    css608('selector(* ::-moz-column-content)'))
+  root608.dataset.universalChildMozColumnContentPseudoElementSelectorSupport=sup608(
+    css608('selector(* > ::-moz-column-content)'))
+  root608.dataset.universalAdjacentSiblingMozColumnContentPseudoElementSelectorSupport=sup608(
+    css608('selector(* + ::-moz-column-content)'))
+  root608.dataset.universalGeneralSiblingMozColumnContentPseudoElementSelectorSupport=sup608(
+    css608('selector(* ~ ::-moz-column-content)'))
+  root608.dataset.descendantMozColumnGroupPseudoElementSelectorSupport=sup608(
+    css608('selector(div ::-moz-column-group)'))
+}
+// 第 609 輪：子元素／相鄰／一般兄弟／
+// 萬用後代／子元素 moz 欄群組偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root609=document.documentElement
+  const sup609=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css609=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root609.dataset.childMozColumnGroupPseudoElementSelectorSupport=sup609(
+    css609('selector(div > ::-moz-column-group)'))
+  root609.dataset.adjacentSiblingMozColumnGroupPseudoElementSelectorSupport=sup609(
+    css609('selector(div + ::-moz-column-group)'))
+  root609.dataset.generalSiblingMozColumnGroupPseudoElementSelectorSupport=sup609(
+    css609('selector(div ~ ::-moz-column-group)'))
+  root609.dataset.universalDescendantMozColumnGroupPseudoElementSelectorSupport=sup609(
+    css609('selector(* ::-moz-column-group)'))
+  root609.dataset.universalChildMozColumnGroupPseudoElementSelectorSupport=sup609(
+    css609('selector(* > ::-moz-column-group)'))
+}
+// 第 610 輪：萬用相鄰／一般兄弟 moz 欄群組＋
+// 後代／子元素／相鄰 moz 欄集合偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root610=document.documentElement
+  const sup610=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css610=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root610.dataset.universalAdjacentSiblingMozColumnGroupPseudoElementSelectorSupport=sup610(
+    css610('selector(* + ::-moz-column-group)'))
+  root610.dataset.universalGeneralSiblingMozColumnGroupPseudoElementSelectorSupport=sup610(
+    css610('selector(* ~ ::-moz-column-group)'))
+  root610.dataset.descendantMozColumnSetPseudoElementSelectorSupport=sup610(
+    css610('selector(div ::-moz-column-set)'))
+  root610.dataset.childMozColumnSetPseudoElementSelectorSupport=sup610(
+    css610('selector(div > ::-moz-column-set)'))
+  root610.dataset.adjacentSiblingMozColumnSetPseudoElementSelectorSupport=sup610(
+    css610('selector(div + ::-moz-column-set)'))
+}
+// 第 611 輪：一般兄弟／萬用後代／
+// 子元素／相鄰／一般兄弟 moz 欄集合
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root611=document.documentElement
+  const sup611=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css611=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root611.dataset.generalSiblingMozColumnSetPseudoElementSelectorSupport=sup611(
+    css611('selector(div ~ ::-moz-column-set)'))
+  root611.dataset.universalDescendantMozColumnSetPseudoElementSelectorSupport=sup611(
+    css611('selector(* ::-moz-column-set)'))
+  root611.dataset.universalChildMozColumnSetPseudoElementSelectorSupport=sup611(
+    css611('selector(* > ::-moz-column-set)'))
+  root611.dataset.universalAdjacentSiblingMozColumnSetPseudoElementSelectorSupport=sup611(
+    css611('selector(* + ::-moz-column-set)'))
+  root611.dataset.universalGeneralSiblingMozColumnSetPseudoElementSelectorSupport=sup611(
+    css611('selector(* ~ ::-moz-column-set)'))
+}
+// 第 612 輪：後代／子元素／相鄰／
+// 一般兄弟／萬用後代 moz 欄跨距包裝
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root612=document.documentElement
+  const sup612=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css612=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root612.dataset.descendantMozColumnSpanWrapperPseudoElementSelectorSupport=sup612(
+    css612('selector(div ::-moz-column-span-wrapper)'))
+  root612.dataset.childMozColumnSpanWrapperPseudoElementSelectorSupport=sup612(
+    css612('selector(div > ::-moz-column-span-wrapper)'))
+  root612.dataset.adjacentSiblingMozColumnSpanWrapperPseudoElementSelectorSupport=sup612(
+    css612('selector(div + ::-moz-column-span-wrapper)'))
+  root612.dataset.generalSiblingMozColumnSpanWrapperPseudoElementSelectorSupport=sup612(
+    css612('selector(div ~ ::-moz-column-span-wrapper)'))
+  root612.dataset.universalDescendantMozColumnSpanWrapperPseudoElementSelectorSupport=sup612(
+    css612('selector(* ::-moz-column-span-wrapper)'))
+}
