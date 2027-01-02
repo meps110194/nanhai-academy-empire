@@ -20425,3 +20425,148 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root497.dataset.universalChildMozFirstNodePseudoClassSelectorSupport=sup497(
     css497('selector(* > :-moz-first-node)'))
 }
+
+// 第 498 輪：萬用相鄰／一般兄弟 Firefox 首節點＋
+// 後代／子元素／相鄰 Firefox 末節點偽類
+// 選擇器能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下
+// 兩按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root498=document.documentElement
+  const sup498=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css498=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root498.dataset.universalAdjacentSiblingMozFirstNodePseudoClassSelectorSupport=sup498(
+    css498('selector(* + :-moz-first-node)'))
+  root498.dataset.universalGeneralSiblingMozFirstNodePseudoClassSelectorSupport=sup498(
+    css498('selector(* ~ :-moz-first-node)'))
+  root498.dataset.descendantMozLastNodePseudoClassSelectorSupport=sup498(
+    css498('selector(div :-moz-last-node)'))
+  root498.dataset.childMozLastNodePseudoClassSelectorSupport=sup498(
+    css498('selector(div > :-moz-last-node)'))
+  root498.dataset.adjacentSiblingMozLastNodePseudoClassSelectorSupport=sup498(
+    css498('selector(div + :-moz-last-node)'))
+}
+
+// 第 499 輪：一般兄弟／萬用後代／子元素／相鄰／
+// 一般兄弟 Firefox 末節點偽類
+// 選擇器能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下
+// 兩按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root499=document.documentElement
+  const sup499=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css499=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root499.dataset.generalSiblingMozLastNodePseudoClassSelectorSupport=sup499(
+    css499('selector(div ~ :-moz-last-node)'))
+  root499.dataset.universalDescendantMozLastNodePseudoClassSelectorSupport=sup499(
+    css499('selector(* :-moz-last-node)'))
+  root499.dataset.universalChildMozLastNodePseudoClassSelectorSupport=sup499(
+    css499('selector(* > :-moz-last-node)'))
+  root499.dataset.universalAdjacentSiblingMozLastNodePseudoClassSelectorSupport=sup499(
+    css499('selector(* + :-moz-last-node)'))
+  root499.dataset.universalGeneralSiblingMozLastNodePseudoClassSelectorSupport=sup499(
+    css499('selector(* ~ :-moz-last-node)'))
+}
+
+// 第 500 輪：後代／子元素／相鄰／一般兄弟／
+// 萬用後代 Firefox 僅空白節點偽類
+// 選擇器能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下
+// 兩按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root500=document.documentElement
+  const sup500=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css500=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root500.dataset.descendantMozOnlyWhitespacePseudoClassSelectorSupport=sup500(
+    css500('selector(div :-moz-only-whitespace)'))
+  root500.dataset.childMozOnlyWhitespacePseudoClassSelectorSupport=sup500(
+    css500('selector(div > :-moz-only-whitespace)'))
+  root500.dataset.adjacentSiblingMozOnlyWhitespacePseudoClassSelectorSupport=sup500(
+    css500('selector(div + :-moz-only-whitespace)'))
+  root500.dataset.generalSiblingMozOnlyWhitespacePseudoClassSelectorSupport=sup500(
+    css500('selector(div ~ :-moz-only-whitespace)'))
+  root500.dataset.universalDescendantMozOnlyWhitespacePseudoClassSelectorSupport=sup500(
+    css500('selector(* :-moz-only-whitespace)'))
+}
+
+// 第 501 輪：萬用子元素／相鄰／一般兄弟 Firefox
+// 僅空白節點＋後代／子元素 Firefox 自動填入偽類
+// 選擇器能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下
+// 兩按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root501=document.documentElement
+  const sup501=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css501=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root501.dataset.universalChildMozOnlyWhitespacePseudoClassSelectorSupport=sup501(
+    css501('selector(* > :-moz-only-whitespace)'))
+  root501.dataset.universalAdjacentSiblingMozOnlyWhitespacePseudoClassSelectorSupport=sup501(
+    css501('selector(* + :-moz-only-whitespace)'))
+  root501.dataset.universalGeneralSiblingMozOnlyWhitespacePseudoClassSelectorSupport=sup501(
+    css501('selector(* ~ :-moz-only-whitespace)'))
+  root501.dataset.descendantMozAutofillPseudoClassSelectorSupport=sup501(
+    css501('selector(div :-moz-autofill)'))
+  root501.dataset.childMozAutofillPseudoClassSelectorSupport=sup501(
+    css501('selector(div > :-moz-autofill)'))
+}
+
+// 第 502 輪：相鄰／一般兄弟／萬用後代／子元素／
+// 相鄰 Firefox 自動填入偽類選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下
+// 兩按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root502=document.documentElement
+  const sup502=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css502=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root502.dataset.adjacentSiblingMozAutofillPseudoClassSelectorSupport=sup502(
+    css502('selector(div + :-moz-autofill)'))
+  root502.dataset.generalSiblingMozAutofillPseudoClassSelectorSupport=sup502(
+    css502('selector(div ~ :-moz-autofill)'))
+  root502.dataset.universalDescendantMozAutofillPseudoClassSelectorSupport=sup502(
+    css502('selector(* :-moz-autofill)'))
+  root502.dataset.universalChildMozAutofillPseudoClassSelectorSupport=sup502(
+    css502('selector(* > :-moz-autofill)'))
+  root502.dataset.universalAdjacentSiblingMozAutofillPseudoClassSelectorSupport=sup502(
+    css502('selector(* + :-moz-autofill)'))
+}
