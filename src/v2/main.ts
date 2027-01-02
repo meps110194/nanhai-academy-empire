@@ -24254,3 +24254,161 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root617.dataset.universalChildMozFieldsetContentPseudoElementSelectorSupport=sup617(
     css617('selector(* > ::-moz-fieldset-content)'))
 }
+// 第 618 輪：萬用相鄰／一般兄弟
+// moz 欄位集內容＋後代／子元素／
+// 相鄰 moz 首節點偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root618=document.documentElement
+  const sup618=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css618=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root618.dataset.universalAdjacentSiblingMozFieldsetContentPseudoElementSelectorSupport=sup618(
+    css618('selector(* + ::-moz-fieldset-content)'))
+  root618.dataset.universalGeneralSiblingMozFieldsetContentPseudoElementSelectorSupport=sup618(
+    css618('selector(* ~ ::-moz-fieldset-content)'))
+  root618.dataset.descendantMozFirstNodePseudoElementSelectorSupport=sup618(
+    css618('selector(div ::-moz-first-node)'))
+  root618.dataset.childMozFirstNodePseudoElementSelectorSupport=sup618(
+    css618('selector(div > ::-moz-first-node)'))
+  root618.dataset.adjacentSiblingMozFirstNodePseudoElementSelectorSupport=sup618(
+    css618('selector(div + ::-moz-first-node)'))
+}
+// 第 619 輪：一般兄弟／萬用後代／
+// 子元素／相鄰／一般兄弟 moz 首節點
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root619=document.documentElement
+  const sup619=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css619=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root619.dataset.generalSiblingMozFirstNodePseudoElementSelectorSupport=sup619(
+    css619('selector(div ~ ::-moz-first-node)'))
+  root619.dataset.universalDescendantMozFirstNodePseudoElementSelectorSupport=sup619(
+    css619('selector(* ::-moz-first-node)'))
+  root619.dataset.universalChildMozFirstNodePseudoElementSelectorSupport=sup619(
+    css619('selector(* > ::-moz-first-node)'))
+  root619.dataset.universalAdjacentSiblingMozFirstNodePseudoElementSelectorSupport=sup619(
+    css619('selector(* + ::-moz-first-node)'))
+  root619.dataset.universalGeneralSiblingMozFirstNodePseudoElementSelectorSupport=sup619(
+    css619('selector(* ~ ::-moz-first-node)'))
+}
+// 第 620 輪：後代／子元素／相鄰／
+// 一般兄弟／萬用後代 moz 全螢幕
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root620=document.documentElement
+  const sup620=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css620=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root620.dataset.descendantMozFullScreenPseudoElementSelectorSupport=sup620(
+    css620('selector(div ::-moz-full-screen)'))
+  root620.dataset.childMozFullScreenPseudoElementSelectorSupport=sup620(
+    css620('selector(div > ::-moz-full-screen)'))
+  root620.dataset.adjacentSiblingMozFullScreenPseudoElementSelectorSupport=sup620(
+    css620('selector(div + ::-moz-full-screen)'))
+  root620.dataset.generalSiblingMozFullScreenPseudoElementSelectorSupport=sup620(
+    css620('selector(div ~ ::-moz-full-screen)'))
+  root620.dataset.universalDescendantMozFullScreenPseudoElementSelectorSupport=sup620(
+    css620('selector(* ::-moz-full-screen)'))
+}
+// 第 621 輪：萬用子元素／相鄰／
+// 一般兄弟 moz 全螢幕＋後代／
+// 子元素 moz 全螢幕祖先偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root621=document.documentElement
+  const sup621=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css621=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root621.dataset.universalChildMozFullScreenPseudoElementSelectorSupport=sup621(
+    css621('selector(* > ::-moz-full-screen)'))
+  root621.dataset.universalAdjacentSiblingMozFullScreenPseudoElementSelectorSupport=sup621(
+    css621('selector(* + ::-moz-full-screen)'))
+  root621.dataset.universalGeneralSiblingMozFullScreenPseudoElementSelectorSupport=sup621(
+    css621('selector(* ~ ::-moz-full-screen)'))
+  root621.dataset.descendantMozFullScreenAncestorPseudoElementSelectorSupport=sup621(
+    css621('selector(div ::-moz-full-screen-ancestor)'))
+  root621.dataset.childMozFullScreenAncestorPseudoElementSelectorSupport=sup621(
+    css621('selector(div > ::-moz-full-screen-ancestor)'))
+}
+// 第 622 輪：相鄰／一般兄弟／
+// 萬用後代／子元素／相鄰 moz
+// 全螢幕祖先偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root622=document.documentElement
+  const sup622=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css622=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root622.dataset.adjacentSiblingMozFullScreenAncestorPseudoElementSelectorSupport=sup622(
+    css622('selector(div + ::-moz-full-screen-ancestor)'))
+  root622.dataset.generalSiblingMozFullScreenAncestorPseudoElementSelectorSupport=sup622(
+    css622('selector(div ~ ::-moz-full-screen-ancestor)'))
+  root622.dataset.universalDescendantMozFullScreenAncestorPseudoElementSelectorSupport=sup622(
+    css622('selector(* ::-moz-full-screen-ancestor)'))
+  root622.dataset.universalChildMozFullScreenAncestorPseudoElementSelectorSupport=sup622(
+    css622('selector(* > ::-moz-full-screen-ancestor)'))
+  root622.dataset.universalAdjacentSiblingMozFullScreenAncestorPseudoElementSelectorSupport=sup622(
+    css622('selector(* + ::-moz-full-screen-ancestor)'))
+}
