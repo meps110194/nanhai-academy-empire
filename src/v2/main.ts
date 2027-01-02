@@ -16690,3 +16690,144 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root367.dataset.childSpellingErrorPseudoElementSelectorSupport=sup367(
     css367('selector(div > ::spelling-error)'))
 }
+
+// 第 368 輪：相鄰／一般兄弟／萬用後代／子元素／
+// 相鄰兄弟拼字錯誤偽元素選擇器能力狀態（只改
+// main.ts，不新增按鈕）。戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣拖曳保留；小地圖已
+// 右移、三角形在地圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，實驗室連使用
+// 者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root368=document.documentElement
+  const sup368=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css368=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root368.dataset.adjacentSiblingSpellingErrorPseudoElementSelectorSupport=sup368(
+    css368('selector(div + ::spelling-error)'))
+  root368.dataset.generalSiblingSpellingErrorPseudoElementSelectorSupport=sup368(
+    css368('selector(div ~ ::spelling-error)'))
+  root368.dataset.universalDescendantSpellingErrorPseudoElementSelectorSupport=sup368(
+    css368('selector(* ::spelling-error)'))
+  root368.dataset.universalChildSpellingErrorPseudoElementSelectorSupport=sup368(
+    css368('selector(* > ::spelling-error)'))
+  root368.dataset.universalAdjacentSiblingSpellingErrorPseudoElementSelectorSupport=sup368(
+    css368('selector(* + ::spelling-error)'))
+}
+
+// 第 369 輪：萬用一般兄弟拼字錯誤＋後代／子元素／
+// 相鄰／一般兄弟目標文字偽元素選擇器能力狀態（只改
+// main.ts，不新增按鈕）。戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣拖曳保留；小地圖已
+// 右移、三角形在地圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，實驗室連使用
+// 者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root369=document.documentElement
+  const sup369=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css369=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root369.dataset.universalGeneralSiblingSpellingErrorPseudoElementSelectorSupport=sup369(
+    css369('selector(* ~ ::spelling-error)'))
+  root369.dataset.descendantTargetTextPseudoElementSelectorSupport=sup369(
+    css369('selector(div ::target-text)'))
+  root369.dataset.childTargetTextPseudoElementSelectorSupport=sup369(
+    css369('selector(div > ::target-text)'))
+  root369.dataset.adjacentSiblingTargetTextPseudoElementSelectorSupport=sup369(
+    css369('selector(div + ::target-text)'))
+  root369.dataset.generalSiblingTargetTextPseudoElementSelectorSupport=sup369(
+    css369('selector(div ~ ::target-text)'))
+}
+
+// 第 370 輪：萬用後代／子元素／相鄰／一般兄弟目標
+// 文字＋後代字幕偽元素選擇器能力狀態（只改
+// main.ts，不新增按鈕）。戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣拖曳保留；小地圖已
+// 右移、三角形在地圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，實驗室連使用
+// 者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root370=document.documentElement
+  const sup370=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css370=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root370.dataset.universalDescendantTargetTextPseudoElementSelectorSupport=sup370(
+    css370('selector(* ::target-text)'))
+  root370.dataset.universalChildTargetTextPseudoElementSelectorSupport=sup370(
+    css370('selector(* > ::target-text)'))
+  root370.dataset.universalAdjacentSiblingTargetTextPseudoElementSelectorSupport=sup370(
+    css370('selector(* + ::target-text)'))
+  root370.dataset.universalGeneralSiblingTargetTextPseudoElementSelectorSupport=sup370(
+    css370('selector(* ~ ::target-text)'))
+  root370.dataset.descendantCuePseudoElementSelectorSupport=sup370(
+    css370('selector(div ::cue)'))
+}
+
+// 第 371 輪：子元素／相鄰／一般兄弟／萬用後代／
+// 子元素字幕偽元素選擇器能力狀態（只改 main.ts，
+// 不新增按鈕）。戰場選單說明簡潔不加長；下方操作
+// 列無金色按鈕、上緣拖曳保留；小地圖已右移、三角
+// 形在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下兩按
+// 鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root371=document.documentElement
+  const sup371=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css371=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root371.dataset.childCuePseudoElementSelectorSupport=sup371(
+    css371('selector(div > ::cue)'))
+  root371.dataset.adjacentSiblingCuePseudoElementSelectorSupport=sup371(
+    css371('selector(div + ::cue)'))
+  root371.dataset.generalSiblingCuePseudoElementSelectorSupport=sup371(
+    css371('selector(div ~ ::cue)'))
+  root371.dataset.universalDescendantCuePseudoElementSelectorSupport=sup371(
+    css371('selector(* ::cue)'))
+  root371.dataset.universalChildCuePseudoElementSelectorSupport=sup371(
+    css371('selector(* > ::cue)'))
+}
+
+// 第 372 輪：萬用相鄰／一般兄弟字幕＋後代／子
+// 元素／相鄰兄弟字幕區域偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root372=document.documentElement
+  const sup372=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css372=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root372.dataset.universalAdjacentSiblingCuePseudoElementSelectorSupport=sup372(
+    css372('selector(* + ::cue)'))
+  root372.dataset.universalGeneralSiblingCuePseudoElementSelectorSupport=sup372(
+    css372('selector(* ~ ::cue)'))
+  root372.dataset.descendantCueRegionPseudoElementSelectorSupport=sup372(
+    css372('selector(div ::cue-region)'))
+  root372.dataset.childCueRegionPseudoElementSelectorSupport=sup372(
+    css372('selector(div > ::cue-region)'))
+  root372.dataset.adjacentSiblingCueRegionPseudoElementSelectorSupport=sup372(
+    css372('selector(div + ::cue-region)'))
+}
