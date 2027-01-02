@@ -25213,3 +25213,168 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root647.dataset.generalSiblingMozPrintedSheetPseudoElementSelectorSupport=sup647(
     css647('selector(div ~ ::-moz-printed-sheet)'))
 }
+// 第 648 輪：萬用後代／子元素／
+// 相鄰／一般兄弟 moz 列印紙張＋
+// 後代 moz 替代內容偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root648=document.documentElement
+  const sup648=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css648=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root648.dataset.universalDescendantMozPrintedSheetPseudoElementSelectorSupport=sup648(
+    css648('selector(* ::-moz-printed-sheet)'))
+  root648.dataset.universalChildMozPrintedSheetPseudoElementSelectorSupport=sup648(
+    css648('selector(* > ::-moz-printed-sheet)'))
+  root648.dataset.universalAdjacentSiblingMozPrintedSheetPseudoElementSelectorSupport=sup648(
+    css648('selector(* + ::-moz-printed-sheet)'))
+  root648.dataset.universalGeneralSiblingMozPrintedSheetPseudoElementSelectorSupport=sup648(
+    css648('selector(* ~ ::-moz-printed-sheet)'))
+  root648.dataset.descendantMozAltContentPseudoElementSelectorSupport=sup648(
+    css648('selector(div ::-moz-alt-content)'))
+}
+// 第 649 輪：子元素／相鄰／
+// 一般兄弟／萬用後代／子元素
+// moz 替代內容偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root649=document.documentElement
+  const sup649=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css649=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root649.dataset.childMozAltContentPseudoElementSelectorSupport=sup649(
+    css649('selector(div > ::-moz-alt-content)'))
+  root649.dataset.adjacentSiblingMozAltContentPseudoElementSelectorSupport=sup649(
+    css649('selector(div + ::-moz-alt-content)'))
+  root649.dataset.generalSiblingMozAltContentPseudoElementSelectorSupport=sup649(
+    css649('selector(div ~ ::-moz-alt-content)'))
+  root649.dataset.universalDescendantMozAltContentPseudoElementSelectorSupport=sup649(
+    css649('selector(* ::-moz-alt-content)'))
+  root649.dataset.universalChildMozAltContentPseudoElementSelectorSupport=sup649(
+    css649('selector(* > ::-moz-alt-content)'))
+}
+// 第 650 輪：萬用相鄰／一般兄弟
+// moz 替代內容＋後代／子元素／
+// 相鄰 moz 不支援類型偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root650=document.documentElement
+  const sup650=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css650=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root650.dataset.universalAdjacentSiblingMozAltContentPseudoElementSelectorSupport=sup650(
+    css650('selector(* + ::-moz-alt-content)'))
+  root650.dataset.universalGeneralSiblingMozAltContentPseudoElementSelectorSupport=sup650(
+    css650('selector(* ~ ::-moz-alt-content)'))
+  root650.dataset.descendantMozTypeUnsupportedPseudoElementSelectorSupport=sup650(
+    css650('selector(div ::-moz-type-unsupported)'))
+  root650.dataset.childMozTypeUnsupportedPseudoElementSelectorSupport=sup650(
+    css650('selector(div > ::-moz-type-unsupported)'))
+  root650.dataset.adjacentSiblingMozTypeUnsupportedPseudoElementSelectorSupport=sup650(
+    css650('selector(div + ::-moz-type-unsupported)'))
+}
+// 第 651 輪：一般兄弟／萬用後代／
+// 子元素／相鄰／一般兄弟
+// moz 不支援類型偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root651=document.documentElement
+  const sup651=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css651=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root651.dataset.generalSiblingMozTypeUnsupportedPseudoElementSelectorSupport=sup651(
+    css651('selector(div ~ ::-moz-type-unsupported)'))
+  root651.dataset.universalDescendantMozTypeUnsupportedPseudoElementSelectorSupport=sup651(
+    css651('selector(* ::-moz-type-unsupported)'))
+  root651.dataset.universalChildMozTypeUnsupportedPseudoElementSelectorSupport=sup651(
+    css651('selector(* > ::-moz-type-unsupported)'))
+  root651.dataset.universalAdjacentSiblingMozTypeUnsupportedPseudoElementSelectorSupport=sup651(
+    css651('selector(* + ::-moz-type-unsupported)'))
+  root651.dataset.universalGeneralSiblingMozTypeUnsupportedPseudoElementSelectorSupport=sup651(
+    css651('selector(* ~ ::-moz-type-unsupported)'))
+}
+// 第 652 輪：區段後代／子元素／
+// 相鄰／一般兄弟＋文章後代
+// moz 使用者停用偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root652=document.documentElement
+  const sup652=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css652=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root652.dataset.sectionDescendantMozUserDisabledPseudoElementSelectorSupport=sup652(
+    css652('selector(section ::-moz-user-disabled)'))
+  root652.dataset.sectionChildMozUserDisabledPseudoElementSelectorSupport=sup652(
+    css652('selector(section > ::-moz-user-disabled)'))
+  root652.dataset.sectionAdjacentSiblingMozUserDisabledPseudoElementSelectorSupport=sup652(
+    css652('selector(section + ::-moz-user-disabled)'))
+  root652.dataset.sectionGeneralSiblingMozUserDisabledPseudoElementSelectorSupport=sup652(
+    css652('selector(section ~ ::-moz-user-disabled)'))
+  root652.dataset.articleDescendantMozUserDisabledPseudoElementSelectorSupport=sup652(
+    css652('selector(article ::-moz-user-disabled)'))
+}
