@@ -24412,3 +24412,163 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root622.dataset.universalAdjacentSiblingMozFullScreenAncestorPseudoElementSelectorSupport=sup622(
     css622('selector(* + ::-moz-full-screen-ancestor)'))
 }
+// 第 623 輪：萬用一般兄弟 moz
+// 全螢幕祖先＋後代／子元素／
+// 相鄰／一般兄弟 moz 儀表最佳值
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root623=document.documentElement
+  const sup623=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css623=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root623.dataset.universalGeneralSiblingMozFullScreenAncestorPseudoElementSelectorSupport=sup623(
+    css623('selector(* ~ ::-moz-full-screen-ancestor)'))
+  root623.dataset.descendantMozMeterOptimumPseudoElementSelectorSupport=sup623(
+    css623('selector(div ::-moz-meter-optimum)'))
+  root623.dataset.childMozMeterOptimumPseudoElementSelectorSupport=sup623(
+    css623('selector(div > ::-moz-meter-optimum)'))
+  root623.dataset.adjacentSiblingMozMeterOptimumPseudoElementSelectorSupport=sup623(
+    css623('selector(div + ::-moz-meter-optimum)'))
+  root623.dataset.generalSiblingMozMeterOptimumPseudoElementSelectorSupport=sup623(
+    css623('selector(div ~ ::-moz-meter-optimum)'))
+}
+// 第 624 輪：萬用後代／子元素／
+// 相鄰／一般兄弟 moz 儀表最佳值＋
+// 後代 moz 儀表次佳值
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root624=document.documentElement
+  const sup624=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css624=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root624.dataset.universalDescendantMozMeterOptimumPseudoElementSelectorSupport=sup624(
+    css624('selector(* ::-moz-meter-optimum)'))
+  root624.dataset.universalChildMozMeterOptimumPseudoElementSelectorSupport=sup624(
+    css624('selector(* > ::-moz-meter-optimum)'))
+  root624.dataset.universalAdjacentSiblingMozMeterOptimumPseudoElementSelectorSupport=sup624(
+    css624('selector(* + ::-moz-meter-optimum)'))
+  root624.dataset.universalGeneralSiblingMozMeterOptimumPseudoElementSelectorSupport=sup624(
+    css624('selector(* ~ ::-moz-meter-optimum)'))
+  root624.dataset.descendantMozMeterSubOptimumPseudoElementSelectorSupport=sup624(
+    css624('selector(div ::-moz-meter-sub-optimum)'))
+}
+// 第 625 輪：子元素／相鄰／
+// 一般兄弟／萬用後代／子元素
+// moz 儀表次佳值
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root625=document.documentElement
+  const sup625=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css625=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root625.dataset.childMozMeterSubOptimumPseudoElementSelectorSupport=sup625(
+    css625('selector(div > ::-moz-meter-sub-optimum)'))
+  root625.dataset.adjacentSiblingMozMeterSubOptimumPseudoElementSelectorSupport=sup625(
+    css625('selector(div + ::-moz-meter-sub-optimum)'))
+  root625.dataset.generalSiblingMozMeterSubOptimumPseudoElementSelectorSupport=sup625(
+    css625('selector(div ~ ::-moz-meter-sub-optimum)'))
+  root625.dataset.universalDescendantMozMeterSubOptimumPseudoElementSelectorSupport=sup625(
+    css625('selector(* ::-moz-meter-sub-optimum)'))
+  root625.dataset.universalChildMozMeterSubOptimumPseudoElementSelectorSupport=sup625(
+    css625('selector(* > ::-moz-meter-sub-optimum)'))
+}
+// 第 626 輪：萬用相鄰／一般兄弟
+// moz 儀表次佳值＋後代／子元素／
+// 相鄰 moz 儀表更次佳值
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root626=document.documentElement
+  const sup626=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css626=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root626.dataset.universalAdjacentSiblingMozMeterSubOptimumPseudoElementSelectorSupport=sup626(
+    css626('selector(* + ::-moz-meter-sub-optimum)'))
+  root626.dataset.universalGeneralSiblingMozMeterSubOptimumPseudoElementSelectorSupport=sup626(
+    css626('selector(* ~ ::-moz-meter-sub-optimum)'))
+  root626.dataset.descendantMozMeterSubSubOptimumPseudoElementSelectorSupport=sup626(
+    css626('selector(div ::-moz-meter-sub-sub-optimum)'))
+  root626.dataset.childMozMeterSubSubOptimumPseudoElementSelectorSupport=sup626(
+    css626('selector(div > ::-moz-meter-sub-sub-optimum)'))
+  root626.dataset.adjacentSiblingMozMeterSubSubOptimumPseudoElementSelectorSupport=sup626(
+    css626('selector(div + ::-moz-meter-sub-sub-optimum)'))
+}
+// 第 627 輪：一般兄弟／萬用後代／
+// 子元素／相鄰／一般兄弟
+// moz 儀表更次佳值
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root627=document.documentElement
+  const sup627=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css627=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root627.dataset.generalSiblingMozMeterSubSubOptimumPseudoElementSelectorSupport=sup627(
+    css627('selector(div ~ ::-moz-meter-sub-sub-optimum)'))
+  root627.dataset.universalDescendantMozMeterSubSubOptimumPseudoElementSelectorSupport=sup627(
+    css627('selector(* ::-moz-meter-sub-sub-optimum)'))
+  root627.dataset.universalChildMozMeterSubSubOptimumPseudoElementSelectorSupport=sup627(
+    css627('selector(* > ::-moz-meter-sub-sub-optimum)'))
+  root627.dataset.universalAdjacentSiblingMozMeterSubSubOptimumPseudoElementSelectorSupport=sup627(
+    css627('selector(* + ::-moz-meter-sub-sub-optimum)'))
+  root627.dataset.universalGeneralSiblingMozMeterSubSubOptimumPseudoElementSelectorSupport=sup627(
+    css627('selector(* ~ ::-moz-meter-sub-sub-optimum)'))
+}
