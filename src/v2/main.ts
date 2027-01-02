@@ -19147,3 +19147,423 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root452.dataset.adjacentSiblingWebkitDatetimeEditYearFieldPseudoElementSelectorSupport=sup452(
     css452('selector(div + ::-webkit-datetime-edit-year-field)'))
 }
+
+// 第 453 輪：一般兄弟／萬用後代／子元素／相鄰／一般兄弟
+// WebKit 日期時間編輯年欄位偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root453=document.documentElement
+  const sup453=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css453=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root453.dataset.generalSiblingWebkitDatetimeEditYearFieldPseudoElementSelectorSupport=sup453(
+    css453('selector(div ~ ::-webkit-datetime-edit-year-field)'))
+  root453.dataset.universalDescendantWebkitDatetimeEditYearFieldPseudoElementSelectorSupport=sup453(
+    css453('selector(* ::-webkit-datetime-edit-year-field)'))
+  root453.dataset.universalChildWebkitDatetimeEditYearFieldPseudoElementSelectorSupport=sup453(
+    css453('selector(* > ::-webkit-datetime-edit-year-field)'))
+  root453.dataset.universalAdjacentSiblingWebkitDatetimeEditYearFieldPseudoElementSelectorSupport=sup453(
+    css453('selector(* + ::-webkit-datetime-edit-year-field)'))
+  root453.dataset.universalGeneralSiblingWebkitDatetimeEditYearFieldPseudoElementSelectorSupport=sup453(
+    css453('selector(* ~ ::-webkit-datetime-edit-year-field)'))
+}
+
+// 第 454 輪：後代／子元素／相鄰／一般兄弟／萬用後代
+// WebKit 日期時間編輯時欄位偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root454=document.documentElement
+  const sup454=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css454=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root454.dataset.descendantWebkitDatetimeEditHourFieldPseudoElementSelectorSupport=sup454(
+    css454('selector(div ::-webkit-datetime-edit-hour-field)'))
+  root454.dataset.childWebkitDatetimeEditHourFieldPseudoElementSelectorSupport=sup454(
+    css454('selector(div > ::-webkit-datetime-edit-hour-field)'))
+  root454.dataset.adjacentSiblingWebkitDatetimeEditHourFieldPseudoElementSelectorSupport=sup454(
+    css454('selector(div + ::-webkit-datetime-edit-hour-field)'))
+  root454.dataset.generalSiblingWebkitDatetimeEditHourFieldPseudoElementSelectorSupport=sup454(
+    css454('selector(div ~ ::-webkit-datetime-edit-hour-field)'))
+  root454.dataset.universalDescendantWebkitDatetimeEditHourFieldPseudoElementSelectorSupport=sup454(
+    css454('selector(* ::-webkit-datetime-edit-hour-field)'))
+}
+
+// 第 455 輪：萬用子元素／相鄰／一般兄弟 WebKit 日期時間
+// 編輯時欄位＋後代／子元素 WebKit 日期時間編輯分欄位
+// 偽元素選擇器能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列無金色按鈕、
+// 上緣拖曳保留；小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，原版房間區直接
+// 建立／加入進共用房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root455=document.documentElement
+  const sup455=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css455=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root455.dataset.universalChildWebkitDatetimeEditHourFieldPseudoElementSelectorSupport=sup455(
+    css455('selector(* > ::-webkit-datetime-edit-hour-field)'))
+  root455.dataset.universalAdjacentSiblingWebkitDatetimeEditHourFieldPseudoElementSelectorSupport=sup455(
+    css455('selector(* + ::-webkit-datetime-edit-hour-field)'))
+  root455.dataset.universalGeneralSiblingWebkitDatetimeEditHourFieldPseudoElementSelectorSupport=sup455(
+    css455('selector(* ~ ::-webkit-datetime-edit-hour-field)'))
+  root455.dataset.descendantWebkitDatetimeEditMinuteFieldPseudoElementSelectorSupport=sup455(
+    css455('selector(div ::-webkit-datetime-edit-minute-field)'))
+  root455.dataset.childWebkitDatetimeEditMinuteFieldPseudoElementSelectorSupport=sup455(
+    css455('selector(div > ::-webkit-datetime-edit-minute-field)'))
+}
+
+// 第 456 輪：相鄰／一般兄弟／萬用後代／子元素／相鄰
+// WebKit 日期時間編輯分欄位偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root456=document.documentElement
+  const sup456=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css456=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root456.dataset.adjacentSiblingWebkitDatetimeEditMinuteFieldPseudoElementSelectorSupport=sup456(
+    css456('selector(div + ::-webkit-datetime-edit-minute-field)'))
+  root456.dataset.generalSiblingWebkitDatetimeEditMinuteFieldPseudoElementSelectorSupport=sup456(
+    css456('selector(div ~ ::-webkit-datetime-edit-minute-field)'))
+  root456.dataset.universalDescendantWebkitDatetimeEditMinuteFieldPseudoElementSelectorSupport=sup456(
+    css456('selector(* ::-webkit-datetime-edit-minute-field)'))
+  root456.dataset.universalChildWebkitDatetimeEditMinuteFieldPseudoElementSelectorSupport=sup456(
+    css456('selector(* > ::-webkit-datetime-edit-minute-field)'))
+  root456.dataset.universalAdjacentSiblingWebkitDatetimeEditMinuteFieldPseudoElementSelectorSupport=sup456(
+    css456('selector(* + ::-webkit-datetime-edit-minute-field)'))
+}
+
+// 第 457 輪：萬用一般兄弟 WebKit 日期時間編輯分欄位＋
+// 後代／子元素／相鄰／一般兄弟 WebKit 日期時間編輯
+// 秒欄位偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root457=document.documentElement
+  const sup457=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css457=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root457.dataset.universalGeneralSiblingWebkitDatetimeEditMinuteFieldPseudoElementSelectorSupport=sup457(
+    css457('selector(* ~ ::-webkit-datetime-edit-minute-field)'))
+  root457.dataset.descendantWebkitDatetimeEditSecondFieldPseudoElementSelectorSupport=sup457(
+    css457('selector(div ::-webkit-datetime-edit-second-field)'))
+  root457.dataset.childWebkitDatetimeEditSecondFieldPseudoElementSelectorSupport=sup457(
+    css457('selector(div > ::-webkit-datetime-edit-second-field)'))
+  root457.dataset.adjacentSiblingWebkitDatetimeEditSecondFieldPseudoElementSelectorSupport=sup457(
+    css457('selector(div + ::-webkit-datetime-edit-second-field)'))
+  root457.dataset.generalSiblingWebkitDatetimeEditSecondFieldPseudoElementSelectorSupport=sup457(
+    css457('selector(div ~ ::-webkit-datetime-edit-second-field)'))
+}
+// 第 458 輪：萬用後代／子元素／相鄰／一般兄弟 WebKit
+// 日期時間編輯秒欄位＋後代 WebKit 日期時間編輯
+// 毫秒欄位偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root458=document.documentElement
+  const sup458=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css458=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root458.dataset.universalDescendantWebkitDatetimeEditSecondFieldPseudoElementSelectorSupport=sup458(
+    css458('selector(* ::-webkit-datetime-edit-second-field)'))
+  root458.dataset.universalChildWebkitDatetimeEditSecondFieldPseudoElementSelectorSupport=sup458(
+    css458('selector(* > ::-webkit-datetime-edit-second-field)'))
+  root458.dataset.universalAdjacentSiblingWebkitDatetimeEditSecondFieldPseudoElementSelectorSupport=sup458(
+    css458('selector(* + ::-webkit-datetime-edit-second-field)'))
+  root458.dataset.universalGeneralSiblingWebkitDatetimeEditSecondFieldPseudoElementSelectorSupport=sup458(
+    css458('selector(* ~ ::-webkit-datetime-edit-second-field)'))
+  root458.dataset.descendantWebkitDatetimeEditMillisecondFieldPseudoElementSelectorSupport=sup458(
+    css458('selector(div ::-webkit-datetime-edit-millisecond-field)'))
+}
+// 第 459 輪：子元素／相鄰／一般兄弟／萬用後代／
+// 子元素 WebKit 日期時間編輯毫秒欄位偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root459=document.documentElement
+  const sup459=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css459=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root459.dataset.childWebkitDatetimeEditMillisecondFieldPseudoElementSelectorSupport=sup459(
+    css459('selector(div > ::-webkit-datetime-edit-millisecond-field)'))
+  root459.dataset.adjacentSiblingWebkitDatetimeEditMillisecondFieldPseudoElementSelectorSupport=sup459(
+    css459('selector(div + ::-webkit-datetime-edit-millisecond-field)'))
+  root459.dataset.generalSiblingWebkitDatetimeEditMillisecondFieldPseudoElementSelectorSupport=sup459(
+    css459('selector(div ~ ::-webkit-datetime-edit-millisecond-field)'))
+  root459.dataset.universalDescendantWebkitDatetimeEditMillisecondFieldPseudoElementSelectorSupport=sup459(
+    css459('selector(* ::-webkit-datetime-edit-millisecond-field)'))
+  root459.dataset.universalChildWebkitDatetimeEditMillisecondFieldPseudoElementSelectorSupport=sup459(
+    css459('selector(* > ::-webkit-datetime-edit-millisecond-field)'))
+}
+// 第 460 輪：後代／子元素／相鄰／一般兄弟／萬用後代
+// WebKit 日期時間編輯上午下午欄位偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root460=document.documentElement
+  const sup460=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css460=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root460.dataset.descendantWebkitDatetimeEditAmpmFieldPseudoElementSelectorSupport=sup460(
+    css460('selector(div ::-webkit-datetime-edit-ampm-field)'))
+  root460.dataset.childWebkitDatetimeEditAmpmFieldPseudoElementSelectorSupport=sup460(
+    css460('selector(div > ::-webkit-datetime-edit-ampm-field)'))
+  root460.dataset.adjacentSiblingWebkitDatetimeEditAmpmFieldPseudoElementSelectorSupport=sup460(
+    css460('selector(div + ::-webkit-datetime-edit-ampm-field)'))
+  root460.dataset.generalSiblingWebkitDatetimeEditAmpmFieldPseudoElementSelectorSupport=sup460(
+    css460('selector(div ~ ::-webkit-datetime-edit-ampm-field)'))
+  root460.dataset.universalDescendantWebkitDatetimeEditAmpmFieldPseudoElementSelectorSupport=sup460(
+    css460('selector(* ::-webkit-datetime-edit-ampm-field)'))
+}
+// 第 461 輪：萬用子元素／相鄰／一般兄弟 WebKit
+// 日期時間編輯上午下午欄位＋後代／子元素 WebKit
+// 日期時間編輯文字偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root461=document.documentElement
+  const sup461=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css461=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root461.dataset.universalChildWebkitDatetimeEditAmpmFieldPseudoElementSelectorSupport=sup461(
+    css461('selector(* > ::-webkit-datetime-edit-ampm-field)'))
+  root461.dataset.universalAdjacentSiblingWebkitDatetimeEditAmpmFieldPseudoElementSelectorSupport=sup461(
+    css461('selector(* + ::-webkit-datetime-edit-ampm-field)'))
+  root461.dataset.universalGeneralSiblingWebkitDatetimeEditAmpmFieldPseudoElementSelectorSupport=sup461(
+    css461('selector(* ~ ::-webkit-datetime-edit-ampm-field)'))
+  root461.dataset.descendantWebkitDatetimeEditTextPseudoElementSelectorSupport=sup461(
+    css461('selector(div ::-webkit-datetime-edit-text)'))
+  root461.dataset.childWebkitDatetimeEditTextPseudoElementSelectorSupport=sup461(
+    css461('selector(div > ::-webkit-datetime-edit-text)'))
+}
+// 第 462 輪：相鄰／一般兄弟／萬用後代／子元素／相鄰
+// WebKit 日期時間編輯文字偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root462=document.documentElement
+  const sup462=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css462=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root462.dataset.adjacentSiblingWebkitDatetimeEditTextPseudoElementSelectorSupport=sup462(
+    css462('selector(div + ::-webkit-datetime-edit-text)'))
+  root462.dataset.generalSiblingWebkitDatetimeEditTextPseudoElementSelectorSupport=sup462(
+    css462('selector(div ~ ::-webkit-datetime-edit-text)'))
+  root462.dataset.universalDescendantWebkitDatetimeEditTextPseudoElementSelectorSupport=sup462(
+    css462('selector(* ::-webkit-datetime-edit-text)'))
+  root462.dataset.universalChildWebkitDatetimeEditTextPseudoElementSelectorSupport=sup462(
+    css462('selector(* > ::-webkit-datetime-edit-text)'))
+  root462.dataset.universalAdjacentSiblingWebkitDatetimeEditTextPseudoElementSelectorSupport=sup462(
+    css462('selector(* + ::-webkit-datetime-edit-text)'))
+}
+// 第 463 輪：萬用一般兄弟 WebKit 日期時間編輯文字＋
+// 後代／子元素／相鄰／一般兄弟 WebKit 儀表條
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root463=document.documentElement
+  const sup463=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css463=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root463.dataset.universalGeneralSiblingWebkitDatetimeEditTextPseudoElementSelectorSupport=sup463(
+    css463('selector(* ~ ::-webkit-datetime-edit-text)'))
+  root463.dataset.descendantWebkitMeterBarPseudoElementSelectorSupport=sup463(
+    css463('selector(div ::-webkit-meter-bar)'))
+  root463.dataset.childWebkitMeterBarPseudoElementSelectorSupport=sup463(
+    css463('selector(div > ::-webkit-meter-bar)'))
+  root463.dataset.adjacentSiblingWebkitMeterBarPseudoElementSelectorSupport=sup463(
+    css463('selector(div + ::-webkit-meter-bar)'))
+  root463.dataset.generalSiblingWebkitMeterBarPseudoElementSelectorSupport=sup463(
+    css463('selector(div ~ ::-webkit-meter-bar)'))
+}
+// 第 464 輪：萬用後代／子元素／相鄰／一般兄弟
+// WebKit 儀表條＋後代 WebKit 儀表更差值
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root464=document.documentElement
+  const sup464=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css464=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root464.dataset.universalDescendantWebkitMeterBarPseudoElementSelectorSupport=sup464(
+    css464('selector(* ::-webkit-meter-bar)'))
+  root464.dataset.universalChildWebkitMeterBarPseudoElementSelectorSupport=sup464(
+    css464('selector(* > ::-webkit-meter-bar)'))
+  root464.dataset.universalAdjacentSiblingWebkitMeterBarPseudoElementSelectorSupport=sup464(
+    css464('selector(* + ::-webkit-meter-bar)'))
+  root464.dataset.universalGeneralSiblingWebkitMeterBarPseudoElementSelectorSupport=sup464(
+    css464('selector(* ~ ::-webkit-meter-bar)'))
+  root464.dataset.descendantWebkitMeterEvenLessGoodValuePseudoElementSelectorSupport=sup464(
+    css464('selector(div ::-webkit-meter-even-less-good-value)'))
+}
+// 第 465 輪：子元素／相鄰／一般兄弟／萬用後代／子元素
+// WebKit 儀表更差值偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root465=document.documentElement
+  const sup465=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css465=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root465.dataset.childWebkitMeterEvenLessGoodValuePseudoElementSelectorSupport=sup465(
+    css465('selector(div > ::-webkit-meter-even-less-good-value)'))
+  root465.dataset.adjacentSiblingWebkitMeterEvenLessGoodValuePseudoElementSelectorSupport=sup465(
+    css465('selector(div + ::-webkit-meter-even-less-good-value)'))
+  root465.dataset.generalSiblingWebkitMeterEvenLessGoodValuePseudoElementSelectorSupport=sup465(
+    css465('selector(div ~ ::-webkit-meter-even-less-good-value)'))
+  root465.dataset.universalDescendantWebkitMeterEvenLessGoodValuePseudoElementSelectorSupport=sup465(
+    css465('selector(* ::-webkit-meter-even-less-good-value)'))
+  root465.dataset.universalChildWebkitMeterEvenLessGoodValuePseudoElementSelectorSupport=sup465(
+    css465('selector(* > ::-webkit-meter-even-less-good-value)'))
+}
+// 第 466 輪：萬用相鄰／一般兄弟 WebKit 儀表更差值＋
+// 後代／子元素／相鄰 WebKit 儀表最佳值
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root466=document.documentElement
+  const sup466=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css466=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root466.dataset.universalAdjacentSiblingWebkitMeterEvenLessGoodValuePseudoElementSelectorSupport=sup466(
+    css466('selector(* + ::-webkit-meter-even-less-good-value)'))
+  root466.dataset.universalGeneralSiblingWebkitMeterEvenLessGoodValuePseudoElementSelectorSupport=sup466(
+    css466('selector(* ~ ::-webkit-meter-even-less-good-value)'))
+  root466.dataset.descendantWebkitMeterOptimumValuePseudoElementSelectorSupport=sup466(
+    css466('selector(div ::-webkit-meter-optimum-value)'))
+  root466.dataset.childWebkitMeterOptimumValuePseudoElementSelectorSupport=sup466(
+    css466('selector(div > ::-webkit-meter-optimum-value)'))
+  root466.dataset.adjacentSiblingWebkitMeterOptimumValuePseudoElementSelectorSupport=sup466(
+    css466('selector(div + ::-webkit-meter-optimum-value)'))
+}
+// 第 467 輪：一般兄弟／萬用後代／子元素／相鄰／
+// 一般兄弟 WebKit 儀表最佳值
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root467=document.documentElement
+  const sup467=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css467=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root467.dataset.generalSiblingWebkitMeterOptimumValuePseudoElementSelectorSupport=sup467(
+    css467('selector(div ~ ::-webkit-meter-optimum-value)'))
+  root467.dataset.universalDescendantWebkitMeterOptimumValuePseudoElementSelectorSupport=sup467(
+    css467('selector(* ::-webkit-meter-optimum-value)'))
+  root467.dataset.universalChildWebkitMeterOptimumValuePseudoElementSelectorSupport=sup467(
+    css467('selector(* > ::-webkit-meter-optimum-value)'))
+  root467.dataset.universalAdjacentSiblingWebkitMeterOptimumValuePseudoElementSelectorSupport=sup467(
+    css467('selector(* + ::-webkit-meter-optimum-value)'))
+  root467.dataset.universalGeneralSiblingWebkitMeterOptimumValuePseudoElementSelectorSupport=sup467(
+    css467('selector(* ~ ::-webkit-meter-optimum-value)'))
+}
