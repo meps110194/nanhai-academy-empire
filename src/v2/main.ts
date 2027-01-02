@@ -21179,3 +21179,159 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root522.dataset.adjacentSiblingMsInputPlaceholderPseudoClassSelectorSupport=sup522(
     css522('selector(div + :-ms-input-placeholder)'))
 }
+
+// 第 523 輪：一般兄弟／萬用後代／子元素／
+// 相鄰／一般兄弟微軟輸入提示偽類選擇器
+// 能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列
+// 無金色按鈕、上緣拖曳保留；小地圖已
+// 右移、三角形在地圖外；主畫面無線上
+// 對戰按鈕與房間說明行，原版房間區直
+// 接建立／加入進共用房間；左下兩按鈕
+// 深藍金配色保留，實驗室連使用者自己
+// 的 experiments.html；不改平衡與同步
+// 格式。
+{
+  const root523=document.documentElement
+  const sup523=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css523=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root523.dataset.generalSiblingMsInputPlaceholderPseudoClassSelectorSupport=sup523(
+    css523('selector(div ~ :-ms-input-placeholder)'))
+  root523.dataset.universalDescendantMsInputPlaceholderPseudoClassSelectorSupport=sup523(
+    css523('selector(* :-ms-input-placeholder)'))
+  root523.dataset.universalChildMsInputPlaceholderPseudoClassSelectorSupport=sup523(
+    css523('selector(* > :-ms-input-placeholder)'))
+  root523.dataset.universalAdjacentSiblingMsInputPlaceholderPseudoClassSelectorSupport=sup523(
+    css523('selector(* + :-ms-input-placeholder)'))
+  root523.dataset.universalGeneralSiblingMsInputPlaceholderPseudoClassSelectorSupport=sup523(
+    css523('selector(* ~ :-ms-input-placeholder)'))
+}
+
+// 第 524 輪：後代／子元素／相鄰／一般兄弟／
+// 萬用後代微軟鍵盤作用中偽類選擇器
+// 能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列
+// 無金色按鈕、上緣拖曳保留；小地圖已
+// 右移、三角形在地圖外；主畫面無線上
+// 對戰按鈕與房間說明行，原版房間區直
+// 接建立／加入進共用房間；左下兩按鈕
+// 深藍金配色保留，實驗室連使用者自己
+// 的 experiments.html；不改平衡與同步
+// 格式。
+{
+  const root524=document.documentElement
+  const sup524=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css524=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root524.dataset.descendantMsKeyboardActivePseudoClassSelectorSupport=sup524(
+    css524('selector(div :-ms-keyboard-active)'))
+  root524.dataset.childMsKeyboardActivePseudoClassSelectorSupport=sup524(
+    css524('selector(div > :-ms-keyboard-active)'))
+  root524.dataset.adjacentSiblingMsKeyboardActivePseudoClassSelectorSupport=sup524(
+    css524('selector(div + :-ms-keyboard-active)'))
+  root524.dataset.generalSiblingMsKeyboardActivePseudoClassSelectorSupport=sup524(
+    css524('selector(div ~ :-ms-keyboard-active)'))
+  root524.dataset.universalDescendantMsKeyboardActivePseudoClassSelectorSupport=sup524(
+    css524('selector(* :-ms-keyboard-active)'))
+}
+
+// 第 525 輪：萬用子元素／相鄰／一般兄弟
+// 微軟鍵盤作用中＋後代／子元素微軟語言
+// 偽類選擇器能力狀態（只改 main.ts，
+// 不新增按鈕）。戰場選單說明簡潔不加
+// 長；下方操作列無金色按鈕、上緣拖曳
+// 保留；小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；
+// 左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改
+// 平衡與同步格式。
+{
+  const root525=document.documentElement
+  const sup525=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css525=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root525.dataset.universalChildMsKeyboardActivePseudoClassSelectorSupport=sup525(
+    css525('selector(* > :-ms-keyboard-active)'))
+  root525.dataset.universalAdjacentSiblingMsKeyboardActivePseudoClassSelectorSupport=sup525(
+    css525('selector(* + :-ms-keyboard-active)'))
+  root525.dataset.universalGeneralSiblingMsKeyboardActivePseudoClassSelectorSupport=sup525(
+    css525('selector(* ~ :-ms-keyboard-active)'))
+  root525.dataset.descendantMsLangPseudoClassSelectorSupport=sup525(
+    css525('selector(div :-ms-lang(zh-Hant))'))
+  root525.dataset.childMsLangPseudoClassSelectorSupport=sup525(
+    css525('selector(div > :-ms-lang(zh-Hant))'))
+}
+
+// 第 526 輪：相鄰／一般兄弟／萬用後代／
+// 子元素／相鄰微軟語言偽類選擇器
+// 能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列
+// 無金色按鈕、上緣拖曳保留；小地圖已
+// 右移、三角形在地圖外；主畫面無線上
+// 對戰按鈕與房間說明行，原版房間區直
+// 接建立／加入進共用房間；左下兩按鈕
+// 深藍金配色保留，實驗室連使用者自己
+// 的 experiments.html；不改平衡與同步
+// 格式。
+{
+  const root526=document.documentElement
+  const sup526=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css526=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root526.dataset.adjacentSiblingMsLangPseudoClassSelectorSupport=sup526(
+    css526('selector(div + :-ms-lang(zh-Hant))'))
+  root526.dataset.generalSiblingMsLangPseudoClassSelectorSupport=sup526(
+    css526('selector(div ~ :-ms-lang(zh-Hant))'))
+  root526.dataset.universalDescendantMsLangPseudoClassSelectorSupport=sup526(
+    css526('selector(* :-ms-lang(zh-Hant))'))
+  root526.dataset.universalChildMsLangPseudoClassSelectorSupport=sup526(
+    css526('selector(* > :-ms-lang(zh-Hant))'))
+  root526.dataset.universalAdjacentSiblingMsLangPseudoClassSelectorSupport=sup526(
+    css526('selector(* + :-ms-lang(zh-Hant))'))
+}
+
+// 第 527 輪：萬用一般兄弟微軟語言＋
+// 後代／子元素／相鄰／一般兄弟微軟
+// 唯讀偽類選擇器能力狀態（只改
+// main.ts，不新增按鈕）。戰場選單
+// 說明簡潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接
+// 建立／加入進共用房間；左下兩按鈕
+// 深藍金配色保留，實驗室連使用者自己
+// 的 experiments.html；不改平衡與同步
+// 格式。
+{
+  const root527=document.documentElement
+  const sup527=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css527=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root527.dataset.universalGeneralSiblingMsLangPseudoClassSelectorSupport=sup527(
+    css527('selector(* ~ :-ms-lang(zh-Hant))'))
+  root527.dataset.descendantMsReadOnlyPseudoClassSelectorSupport=sup527(
+    css527('selector(div :-ms-read-only)'))
+  root527.dataset.childMsReadOnlyPseudoClassSelectorSupport=sup527(
+    css527('selector(div > :-ms-read-only)'))
+  root527.dataset.adjacentSiblingMsReadOnlyPseudoClassSelectorSupport=sup527(
+    css527('selector(div + :-ms-read-only)'))
+  root527.dataset.generalSiblingMsReadOnlyPseudoClassSelectorSupport=sup527(
+    css527('selector(div ~ :-ms-read-only)'))
+}
