@@ -17834,3 +17834,148 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root407.dataset.childWebkitScrollbarThumbPseudoElementSelectorSupport=sup407(
     css407('selector(div > ::-webkit-scrollbar-thumb)'))
 }
+
+// 第 408 輪：相鄰／一般兄弟／萬用後代／子元素／
+// 相鄰 WebKit 捲軸滑塊偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與同步
+// 格式。
+{
+  const root408=document.documentElement
+  const sup408=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css408=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root408.dataset.adjacentSiblingWebkitScrollbarThumbPseudoElementSelectorSupport=sup408(
+    css408('selector(div + ::-webkit-scrollbar-thumb)'))
+  root408.dataset.generalSiblingWebkitScrollbarThumbPseudoElementSelectorSupport=sup408(
+    css408('selector(div ~ ::-webkit-scrollbar-thumb)'))
+  root408.dataset.universalDescendantWebkitScrollbarThumbPseudoElementSelectorSupport=sup408(
+    css408('selector(* ::-webkit-scrollbar-thumb)'))
+  root408.dataset.universalChildWebkitScrollbarThumbPseudoElementSelectorSupport=sup408(
+    css408('selector(* > ::-webkit-scrollbar-thumb)'))
+  root408.dataset.universalAdjacentSiblingWebkitScrollbarThumbPseudoElementSelectorSupport=sup408(
+    css408('selector(* + ::-webkit-scrollbar-thumb)'))
+}
+
+// 第 409 輪：萬用一般兄弟 WebKit 捲軸滑塊＋
+// 後代／子元素／相鄰／一般兄弟 WebKit 捲軸軌道
+// 偽元素選擇器能力狀態（只改 main.ts，不新增
+// 按鈕）。戰場選單說明簡潔不加長；下方操作列無
+// 金色按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下兩
+// 按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root409=document.documentElement
+  const sup409=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css409=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root409.dataset.universalGeneralSiblingWebkitScrollbarThumbPseudoElementSelectorSupport=sup409(
+    css409('selector(* ~ ::-webkit-scrollbar-thumb)'))
+  root409.dataset.descendantWebkitScrollbarTrackPseudoElementSelectorSupport=sup409(
+    css409('selector(div ::-webkit-scrollbar-track)'))
+  root409.dataset.childWebkitScrollbarTrackPseudoElementSelectorSupport=sup409(
+    css409('selector(div > ::-webkit-scrollbar-track)'))
+  root409.dataset.adjacentSiblingWebkitScrollbarTrackPseudoElementSelectorSupport=sup409(
+    css409('selector(div + ::-webkit-scrollbar-track)'))
+  root409.dataset.generalSiblingWebkitScrollbarTrackPseudoElementSelectorSupport=sup409(
+    css409('selector(div ~ ::-webkit-scrollbar-track)'))
+}
+
+// 第 410 輪：萬用後代／子元素／相鄰／一般兄弟
+// WebKit 捲軸軌道＋後代 WebKit 捲軸軌道片段
+// 偽元素選擇器能力狀態（只改 main.ts，不新增
+// 按鈕）。戰場選單說明簡潔不加長；下方操作列無
+// 金色按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下兩
+// 按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root410=document.documentElement
+  const sup410=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css410=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root410.dataset.universalDescendantWebkitScrollbarTrackPseudoElementSelectorSupport=sup410(
+    css410('selector(* ::-webkit-scrollbar-track)'))
+  root410.dataset.universalChildWebkitScrollbarTrackPseudoElementSelectorSupport=sup410(
+    css410('selector(* > ::-webkit-scrollbar-track)'))
+  root410.dataset.universalAdjacentSiblingWebkitScrollbarTrackPseudoElementSelectorSupport=sup410(
+    css410('selector(* + ::-webkit-scrollbar-track)'))
+  root410.dataset.universalGeneralSiblingWebkitScrollbarTrackPseudoElementSelectorSupport=sup410(
+    css410('selector(* ~ ::-webkit-scrollbar-track)'))
+  root410.dataset.descendantWebkitScrollbarTrackPiecePseudoElementSelectorSupport=sup410(
+    css410('selector(div ::-webkit-scrollbar-track-piece)'))
+}
+
+// 第 411 輪：子元素／相鄰／一般兄弟／萬用後代／
+// 子元素 WebKit 捲軸軌道片段偽元素選擇器能力
+// 狀態（只改 main.ts，不新增按鈕）。戰場選單說明
+// 簡潔不加長；下方操作列無金色按鈕、上緣拖曳
+// 保留；小地圖已右移、三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，原版房間區直接
+// 建立／加入進共用房間；左下兩按鈕深藍金配色
+// 保留，實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root411=document.documentElement
+  const sup411=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css411=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root411.dataset.childWebkitScrollbarTrackPiecePseudoElementSelectorSupport=sup411(
+    css411('selector(div > ::-webkit-scrollbar-track-piece)'))
+  root411.dataset.adjacentSiblingWebkitScrollbarTrackPiecePseudoElementSelectorSupport=sup411(
+    css411('selector(div + ::-webkit-scrollbar-track-piece)'))
+  root411.dataset.generalSiblingWebkitScrollbarTrackPiecePseudoElementSelectorSupport=sup411(
+    css411('selector(div ~ ::-webkit-scrollbar-track-piece)'))
+  root411.dataset.universalDescendantWebkitScrollbarTrackPiecePseudoElementSelectorSupport=sup411(
+    css411('selector(* ::-webkit-scrollbar-track-piece)'))
+  root411.dataset.universalChildWebkitScrollbarTrackPiecePseudoElementSelectorSupport=sup411(
+    css411('selector(* > ::-webkit-scrollbar-track-piece)'))
+}
+
+// 第 412 輪：萬用相鄰／一般兄弟 WebKit 捲軸軌道
+// 片段＋後代／子元素／相鄰 WebKit 捲軸按鈕偽
+// 元素選擇器能力狀態（只改 main.ts，不新增
+// 按鈕）。戰場選單說明簡潔不加長；下方操作列無
+// 金色按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下兩
+// 按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root412=document.documentElement
+  const sup412=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css412=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root412.dataset.universalAdjacentSiblingWebkitScrollbarTrackPiecePseudoElementSelectorSupport=sup412(
+    css412('selector(* + ::-webkit-scrollbar-track-piece)'))
+  root412.dataset.universalGeneralSiblingWebkitScrollbarTrackPiecePseudoElementSelectorSupport=sup412(
+    css412('selector(* ~ ::-webkit-scrollbar-track-piece)'))
+  root412.dataset.descendantWebkitScrollbarButtonPseudoElementSelectorSupport=sup412(
+    css412('selector(div ::-webkit-scrollbar-button)'))
+  root412.dataset.childWebkitScrollbarButtonPseudoElementSelectorSupport=sup412(
+    css412('selector(div > ::-webkit-scrollbar-button)'))
+  root412.dataset.adjacentSiblingWebkitScrollbarButtonPseudoElementSelectorSupport=sup412(
+    css412('selector(div + ::-webkit-scrollbar-button)'))
+}
