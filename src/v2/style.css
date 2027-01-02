@@ -469,8 +469,11 @@ input[type=checkbox]{width:20px;height:20px;accent-color:#d8b66e;flex:none}
    三個面板上方中央，z-index 999，不被 overflow
    或 zoom 裁掉；分頁在上緣 35px 以下，不擋點擊。 */
 #bottom-hud{overflow:visible!important}
-#bottom-hud-resize{position:absolute!important;top:0!important;left:0!important;right:0!important;height:30px!important;z-index:999!important;display:block!important;visibility:visible!important;opacity:1!important;cursor:ns-resize;touch-action:none;pointer-events:auto!important;background:linear-gradient(to bottom,rgba(246,206,123,.65) 0 3px,transparent 3px)}
-#bottom-hud-resize::after{content:"↕ 拖曳拉高／拉低";position:absolute;left:50%;top:4px;transform:translateX(-50%);width:220px;max-width:60vw;height:20px;display:grid;place-items:center;border-radius:999px;background:linear-gradient(#ffe9ae,#eebd5f);border:2px solid #7a5a1e;box-shadow:0 2px 8px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.8);color:#24333a;font-size:11px;font-weight:900;letter-spacing:1px;white-space:nowrap}
-#bottom-hud-resize:hover,#bottom-hud-resize:active,#bottom-hud-resize.dragging139{background:linear-gradient(to bottom,#f6ce7b 0 4px,rgba(246,206,123,.25) 4px,transparent)}
-#bottom-hud-resize:hover::after,#bottom-hud-resize:focus-visible::after,#bottom-hud-resize:active::after,#bottom-hud-resize.dragging139::after{background:linear-gradient(#fff3c4,#ffd97a)}
-@media(max-width:600px){#bottom-hud-resize{height:34px!important}#bottom-hud-resize::after{top:5px;width:200px;height:22px;font-size:11px}}
+#bottom-hud-resize{position:absolute!important;top:-7px!important;left:0!important;right:0!important;height:14px!important;z-index:999!important;display:block!important;visibility:visible!important;opacity:1!important;cursor:ns-resize;touch-action:none;pointer-events:auto!important;background:transparent!important}
+#bottom-hud-resize::after{content:""!important;display:none!important}
+#bottom-hud-resize:hover,#bottom-hud-resize:active,#bottom-hud-resize.dragging139{background:linear-gradient(to bottom,transparent 6px,rgba(246,206,123,.55) 6px 8px,transparent 8px)!important}
+#bottom-hud-resize:hover::after,#bottom-hud-resize:focus-visible::after,#bottom-hud-resize:active::after,#bottom-hud-resize.dragging139::after{display:none!important}
+@media(max-width:600px){#bottom-hud-resize{top:-9px!important;height:18px!important}#bottom-hud-resize::after{display:none!important}}
+
+/* 第351輪：移除金色拖曳按鈕，操作列上緣細條不可見拖曳區，不擋字。 */
+#bottom-hud-resize::after{content:""!important;display:none!important}

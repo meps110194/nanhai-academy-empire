@@ -33,7 +33,7 @@ app.innerHTML=`<div id="game-root">
   <div id="christmas-surprise" class="overlay christmas-surprise hidden" role="dialog" aria-modal="true" aria-labelledby="christmas-title" aria-describedby="christmas-copy"><div class="christmas-card"><button id="christmas-close" class="christmas-close" type="button" aria-label="關閉聖誕驚喜">×</button><span class="christmas-kicker">南海節慶彩蛋 · 平安夜補給艇</span><h2 id="christmas-title">聖誕補給，平安抵達！</h2><p id="christmas-copy">來自北方的補給艇趁著平安夜，把禮物送到南海。願你的下一場戰役有好隊友、好戰術，也有一點好運。</p><div class="christmas-art-frame"><img class="christmas-scene" src="${christmasSceneUrl}" alt="滿載禮物的聖誕補給船，航向亮著燈的南海小島" role="img"><div class="christmas-snow" aria-hidden="true"></div><span class="christmas-arrival-chip">補給艇已抵達南海</span></div><div class="christmas-gift-list" aria-label="聖誕驚喜內容"><div><span aria-hidden="true">🎁</span><strong>節日補給</strong><small>禮物滿載，平安送達</small></div><div><span aria-hidden="true">🏝️</span><strong>南海點燈</strong><small>小島亮起團圓燈火</small></div><div><span aria-hidden="true">✨</span><strong>護航祝福</strong><small>祝你遇見可靠隊友</small></div></div><button id="christmas-open-gift" class="christmas-open-gift" type="button" aria-expanded="false">打開船上的禮物</button><div id="christmas-gift-note" class="christmas-gift-note hidden" role="status"><strong>給指揮官的一封信</strong><span>願每一次出航都能平安靠岸，每一場戰役都能遇到並肩作戰的夥伴。聖誕快樂！</span></div><div class="christmas-message">🎁 禮物裡沒有額外兵力，只有滿滿的節日祝福。 🎄</div><button id="christmas-accept" class="gold-button" type="button">收下祝福，返回大廳</button></div></div>
   <div id="tutorial-overlay" class="overlay hidden" role="dialog" aria-modal="false" aria-labelledby="tutorial-title"><div class="result-card tutorial-card"><span id="tutorial-progress">實戰教學 1 / 11</span><h2 id="tutorial-title"></h2><p id="tutorial-copy"></p><div class="tutorial-actions"><button id="tutorial-back" class="gold-button secondary-button">上一步</button><button id="tutorial-attack-move" class="gold-button secondary-button hidden" type="button" aria-pressed="false">指定攻擊移動</button><button id="tutorial-next" class="gold-button" disabled>下一步</button><button id="tutorial-easy-practice" class="gold-button hidden" type="button">開始容易 AI 練習</button><button id="tutorial-close" class="gold-button secondary-button">結束教學</button></div></div></div>
   <div id="result" class="overlay hidden"><div class="result-card"><span id="result-kicker">戰役結束</span><h2 id="result-title"></h2><p id="result-copy"></p><div class="result-actions"><button id="again" class="gold-button">再戰一局</button><button id="return-main-menu" class="gold-button secondary-button">返回主畫面</button></div></div></div>
-  <div id="pause" class="overlay hidden"><div class="pause-card"><h2>戰場選單</h2><p>方向鍵或 W／S／Q／D 移動視角；按住滑鼠右鍵或中鍵拖曳可平移，短按右鍵移動／採集／攻擊，滾輪縮放，左鍵選取或框選（Shift+點選可加入／取消單一單位，框選中按 Esc 或右鍵取消）；按住 Shift 再右鍵可攻擊移動，部隊會沿途交戰並繼續前進。運輸船靠岸後，選陸軍右鍵點船登船；選船右鍵點陸地卸載（最多四名）。A 全選軍隊，P 再右鍵設定巡邏路線的另一端，G 再右鍵指定守衛位置，Ctrl／⌘+1–4 設編隊，1–4 呼叫編隊。選取部隊後在左下角小地圖按右鍵，可直接下令移動到該處（Shift+右鍵攻擊移動，巡邏／守衛待命時右鍵小地圖設定位置；選生產建築右鍵小地圖設定集合點）。選單下方「返回戰場」只關閉選單；「投降」會先確認，送出後無法取消，聯盟投降整隊主城倒下，重播或已分出勝負時不能投降；「結束戰局並返回主畫面」會先確認，未儲存進度會遺失，房主離開會結束房間。</p><div class="audio-settings"><label for="music-volume">背景音樂 <output id="music-volume-value"></output></label><input id="music-volume" type="range" min="0" max="100" aria-label="背景音樂音量"><label for="sfx-volume">戰鬥音效 <output id="sfx-volume-value"></output></label><input id="sfx-volume" type="range" min="0" max="100" aria-label="戰鬥音效音量"></div><button id="preview-naval-audio" class="gold-button" type="button">試聽海戰音效（開炮與命中）</button><div class="checkpoint-actions"><button id="save-checkpoint" class="gold-button">儲存戰局</button><button id="load-checkpoint" class="gold-button">載入戰局</button><button id="export-replay" class="gold-button">匯出重播</button><button id="choose-replay" class="gold-button">載入重播</button><input id="replay-file" class="hidden" type="file" accept="application/json,.json"></div><button id="reconnect" class="gold-button hidden">重新連線並還原戰局</button><button id="surrender" class="gold-button surrender-button">投降</button><button id="resume" class="gold-button">返回戰場</button><button id="leave-match" class="gold-button secondary-button">結束戰局並返回主畫面</button></div></div>
+  <div id="pause" class="overlay hidden"><div class="pause-card"><h2>戰場選單</h2><p>移動視角：方向鍵／W、S、Q、D，或按住右鍵拖曳；滾輪縮放。<br>選取：左鍵點選或框選；右鍵移動／採集／攻擊。<br>M：顯示／隱藏小地圖。Esc：取消命令或開關選單。<br>下方操作列：拖上緣可拉高拉低，雙擊還原。</p><div class="audio-settings"><label for="music-volume">背景音樂 <output id="music-volume-value"></output></label><input id="music-volume" type="range" min="0" max="100" aria-label="背景音樂音量"><label for="sfx-volume">戰鬥音效 <output id="sfx-volume-value"></output></label><input id="sfx-volume" type="range" min="0" max="100" aria-label="戰鬥音效音量"></div><button id="preview-naval-audio" class="gold-button" type="button">試聽海戰音效（開炮與命中）</button><div class="checkpoint-actions"><button id="save-checkpoint" class="gold-button">儲存戰局</button><button id="load-checkpoint" class="gold-button">載入戰局</button><button id="export-replay" class="gold-button">匯出重播</button><button id="choose-replay" class="gold-button">載入重播</button><input id="replay-file" class="hidden" type="file" accept="application/json,.json"></div><button id="reconnect" class="gold-button hidden">重新連線並還原戰局</button><button id="surrender" class="gold-button surrender-button">投降</button><button id="resume" class="gold-button">返回戰場</button><button id="leave-match" class="gold-button secondary-button">結束戰局並返回主畫面</button></div></div>
 </div>
   <div id="challenge-prompt" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="challenge-title" aria-describedby="challenge-copy"><div class="result-card challenge-card"><span>公開邀請</span><h2 id="challenge-title">有人應邀挑戰</h2><p id="challenge-copy"></p><p>為了公平，選擇應戰後會結束目前 AI 戰局，並從全新 1 對 1 戰局開始；對話框開啟時 AI 戰局不會暫停，請儘快決定。</p><div class="result-actions"><button id="accept-challenge" class="gold-button" title="應戰：結束目前 AI 戰局（未儲存進度遺失），鎖定房間並下架公開邀請，重新開始公平 1 對 1 真人對戰">結束 AI 戰局，開始真人對戰</button><button id="decline-challenge" class="gold-button secondary-button" title="婉拒：繼續目前 AI 戰局，公開邀請保持開啟；這位應邀玩家會被請離，想再應戰需重新從邀請加入">繼續和 AI 玩，邀請保持開啟</button></div></div></div>`
 const introPanel=document.querySelector<HTMLElement>('.intro-panel')!
@@ -6161,7 +6161,7 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   window.addEventListener('resize',()=>window.setTimeout(syncBottomHudInfo,0))
   syncLayoutInfo()
   if((minimapToggleEl||bottomHudResizeEl)&&pauseHelp&&!pauseHelp.textContent?.includes('小地圖與操作列資訊')){
-    pauseHelp.textContent+='小地圖與操作列資訊：上方「地圖開／關」與小地圖左邊三角形停留時會寫目前顯示或收起、三角形轉 180 度、按 M 也可切換，選擇會記住；下方操作列上緣把手停留時會寫目前高度與可調整範圍，上下拖曳拉高拉低、方向鍵每次微調 14 像素、雙擊還原預設，高度會記住。'
+    pauseHelp.textContent+='小地圖與操作列資訊：上方「地圖開／關」與小地圖左邊三角形停留時會寫目前顯示或收起、三角形轉 180 度、按 M 也可切換，選擇會記住；下方操作列上緣把手停留時會寫目前高度與可調整範圍，上下拖曳調整拉低、方向鍵每次微調 14 像素、雙擊還原預設，高度會記住。'
   }
 }
 
@@ -7767,7 +7767,7 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
     const topHud118=document.getElementById('top-hud')
     setRegion118(topHud118,`上方操作列區塊資訊：${state118(topHud118)}，由左到右是遊戲標誌、資源欄、人口與上方操作按鈕（閒置拓荒者、速度、戰況、公開邀請、聲音、地圖、全螢幕、選單）。資源與人口數字停留時有各自說明，這一列不會下達部隊命令。`)
     const bottomHud118=document.getElementById('bottom-hud')
-    setRegion118(bottomHud118,`下方操作列區塊資訊：${state118(bottomHud118)}，由左到右是目前選取、指令分頁與戰況三個面板，上緣可上下拖曳拉高或拉低、雙擊還原預設。螢幕很小時文字維持可讀大小，面板內容可捲動，不會被工作列擋住。`)
+    setRegion118(bottomHud118,`下方操作列區塊資訊：${state118(bottomHud118)}，由左到右是目前選取、指令分頁與戰況三個面板，上緣可上下拖曳調整或拉低、雙擊還原預設。螢幕很小時文字維持可讀大小，面板內容可捲動，不會被工作列擋住。`)
     const selection118=text118('#selection-name')
     setRegion118(document.querySelector('.selection-panel'),`目前選取面板區塊資訊：${selection118?`現在選取「${selection118}」`:'現在尚未選取'}，這一格有選取特寫、名稱、明細、耐久條與行為按鈕（攻擊／防禦／巡邏／拆除）。左鍵點單位或建築選取，拖曳框選多個，點空地或 Esc 取消選取不會下達移動命令。`)
     const activeTab118=text118('.command-tabs .tab.active')
@@ -9200,7 +9200,7 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
 // 一開始就在最高、往上拉不會再變高，看起來像拉不了。
 // 本輪修復：把手改到操作列「裡面」上緣（top:0），
 // 整條上緣 30px 都能拖，金色橫條加寬到 220px、
-// 加高到 20px 並寫明「↕ 拖曳拉高／拉低」，置於三個
+// 加高到 20px 並寫明「↕ 拖曳調整／拉低」，置於三個
 // 面板上方中央，z-index 999 且移到操作列最後一個
 // 子元素，不被 overflow／zoom／面板裁掉或遮住；
 // 熱區只佔上緣 30px（分頁在 35px 以下），不擋按鈕
@@ -9221,7 +9221,7 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
     handle139.classList.remove('hidden')
     handle139.setAttribute('role','separator')
     handle139.setAttribute('aria-orientation','horizontal')
-    handle139.setAttribute('aria-label','下方操作列高度：上下拖曳金色橫條調整，雙擊還原預設')
+    handle139.setAttribute('aria-label','下方操作列高度：拖曳操作列上緣調整，雙擊還原預設')
     handle139.setAttribute('title','上下拖曳調整下方操作列高度，雙擊還原')
     if(!handle139.hasAttribute('tabindex'))handle139.tabIndex=0
     hud139.appendChild(handle139)
@@ -16102,4 +16102,116 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
     css350('selector(div ::after)'))
   root350.dataset.childAfterPseudoElementSelectorSupport=sup350(
     css350('selector(div > ::after)'))
+}
+
+// 第 351 輪優先修復（使用者 2027-01-02 09:06 截圖要求，
+// 取代先前戰場選單保持原樣與金色把手樣子）：
+// 戰場選單操作說明字太多，大幅縮短成簡潔幾行，
+// 只留最常用操作；選單其他控制項（音樂／音效／
+// 平移速度滑桿、相機按鍵下拉、介面大小、試聽按鈕）
+// 保留，不新增按鈕。下方操作列金色按鈕會擋到字，
+// 使用者希望不要有這個按鈕：移除可見金色按鈕／標籤
+// （style.css 同步改為上緣細條拖曳區、不可見），
+// 保留上緣拖曳調整拉低、雙擊還原、方向鍵微調與
+// 記住高度。此區塊在所有舊說明附加之後執行，
+// 直接覆寫說明全文，確保選單只剩簡潔幾行。
+{
+  const pauseHelp351=document.querySelector('#pause .pause-card>p') as HTMLElement|null
+  if(pauseHelp351){
+    pauseHelp351.style.whiteSpace='pre-line'
+    pauseHelp351.textContent="移動視角：方向鍵／W、S、Q、D，或按住右鍵拖曳；滾輪縮放。\n選取：左鍵點選或框選；右鍵移動／採集／攻擊。\nM：顯示／隱藏小地圖。Esc：取消命令或開關選單。\n下方操作列：拖上緣可拉高拉低，雙擊還原。"
+  }
+  const handle351=document.getElementById('bottom-hud-resize')
+  if(handle351){
+    handle351.textContent=''
+    handle351.setAttribute('aria-label','下方操作列高度：拖曳操作列上緣調整，雙擊還原預設')
+    handle351.setAttribute('title','拖曳操作列上緣調整高度，雙擊還原')
+  }
+}
+
+// 第 352 輪：相鄰兄弟後置偽元素、一般兄弟後置偽元素、
+// 萬用後代後置偽元素、萬用子元素後置偽元素與
+// 萬用相鄰兄弟後置偽元素選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。
+// 原本在不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 後置偽元素組合子選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 下方操作列不要金色拖曳按鈕擋字（使用者 2027-01-02
+// 規則）：上緣細條拖曳保留，本輪不動；
+// 戰場選單說明已縮短保持簡潔，本輪不加長、不動 #pause；
+// ⚔️ 線上對戰入口與小地圖三角形開關不變，
+// 不改版面、平衡與同步格式；不支援時自動略過。
+{
+  const root352=document.documentElement
+  const sup352=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css352=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root352.dataset.adjacentSiblingAfterPseudoElementSelectorSupport=sup352(
+    css352('selector(div + ::after)'))
+  root352.dataset.generalSiblingAfterPseudoElementSelectorSupport=sup352(
+    css352('selector(div ~ ::after)'))
+  root352.dataset.universalDescendantAfterPseudoElementSelectorSupport=sup352(
+    css352('selector(* ::after)'))
+  root352.dataset.universalChildAfterPseudoElementSelectorSupport=sup352(
+    css352('selector(* > ::after)'))
+  root352.dataset.universalAdjacentSiblingAfterPseudoElementSelectorSupport=sup352(
+    css352('selector(* + ::after)'))
+}
+
+// 第 352 輪追加（使用者 2027-01-02 09:09 截圖要求）：
+// 左下角小地圖往右移（layout.ts 桌面 x 22→64、
+// 小螢幕 x 同步右移），左邊三角形按鈕完全在地圖
+// 左邊外側、不擋地圖內容；顯示／隱藏、三角形旋轉、
+// M 鍵與地圖開關保留不變。
+{
+  const place352=()=>{
+    const btn=document.getElementById('minimap-collapse') as HTMLElement|null
+    if(!btn)return
+    const mapX=innerWidth>600&&innerHeight>520?64:Math.max(52,Math.min(64,innerWidth*.04+42))
+    btn.style.left=`${Math.max(4,mapX-(innerWidth<=600?42:38))}px`
+  }
+  place352()
+  window.addEventListener('resize',place352)
+}
+
+// 第 352 輪追加（使用者 2027-01-02 09:11 截圖要求）：
+// 主畫面不要「⚔️ 線上對戰」按鈕，也不要「房間只有
+// 一套」說明行；顯示原本的多人房間區（建立真人房間／
+// 加入／公開邀請）。非 polik18 網域點建立／加入／
+// 重新整理／公開邀請，直接開共用房間畫面（polik18
+// iframe）才能兩邊同房；#join= 自動開共用畫面保留。
+{
+  document.getElementById('shared-online-open')?.remove()
+  document.querySelector('.shared-online-note')?.remove()
+  if(location.hostname!=='polik18.github.io'){
+    let overlay352=document.getElementById('shared-online') as HTMLElement|null
+    if(!overlay352){
+      overlay352=document.createElement('div')
+      overlay352.id='shared-online'
+      overlay352.className='shared-online hidden'
+      overlay352.setAttribute('role','dialog')
+      overlay352.setAttribute('aria-modal','true')
+      overlay352.setAttribute('aria-label','共用線上對戰')
+      overlay352.innerHTML='<div class="shared-online-bar"><strong>多人房間</strong><button id="shared-online-close" class="gold-button secondary-button" type="button">回到我的改進版</button></div><iframe id="shared-online-frame" title="南海爭霸線上對戰（共用房間）" allow="fullscreen"></iframe>'
+      document.body.append(overlay352)
+    }
+    const frame352=overlay352.querySelector('iframe') as HTMLIFrameElement
+    const open352=()=>{
+      const join=location.hash.match(/#join=[A-Za-z0-9]+/)?.[0]??''
+      frame352.src=`https://polik18.github.io/nanhai-academy-empire/${join}`
+      overlay352!.classList.remove('hidden')
+    }
+    overlay352.querySelector('#shared-online-close')?.addEventListener('click',()=>{
+      overlay352!.classList.add('hidden');frame352.src='about:blank'
+    })
+    for(const id of ['create-room','join-room-open','refresh-invites','matchmaking-toggle']){
+      document.getElementById(id)?.addEventListener('click',event=>{
+        event.preventDefault();event.stopImmediatePropagation();open352()
+      },true)
+    }
+    if(/#join=[A-Za-z0-9]+/.test(location.hash))open352()
+  }
 }
