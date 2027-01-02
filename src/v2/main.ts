@@ -20570,3 +20570,301 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root502.dataset.universalAdjacentSiblingMozAutofillPseudoClassSelectorSupport=sup502(
     css502('selector(* + :-moz-autofill)'))
 }
+
+// 第 503 輪：萬用一般兄弟 Firefox 自動填入＋後代／
+// 子元素／相鄰／一般兄弟 Firefox 處理器封鎖偽類
+// 選擇器能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下
+// 兩按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root503=document.documentElement
+  const sup503=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css503=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root503.dataset.universalGeneralSiblingMozAutofillPseudoClassSelectorSupport=sup503(
+    css503('selector(* ~ :-moz-autofill)'))
+  root503.dataset.descendantMozHandlerBlockedPseudoClassSelectorSupport=sup503(
+    css503('selector(div :-moz-handler-blocked)'))
+  root503.dataset.childMozHandlerBlockedPseudoClassSelectorSupport=sup503(
+    css503('selector(div > :-moz-handler-blocked)'))
+  root503.dataset.adjacentSiblingMozHandlerBlockedPseudoClassSelectorSupport=sup503(
+    css503('selector(div + :-moz-handler-blocked)'))
+  root503.dataset.generalSiblingMozHandlerBlockedPseudoClassSelectorSupport=sup503(
+    css503('selector(div ~ :-moz-handler-blocked)'))
+}
+
+// 第 504 輪：萬用後代／子元素／相鄰／一般兄弟
+// Firefox 處理器封鎖＋後代 Firefox 處理器當機偽類
+// 選擇器能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下
+// 兩按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root504=document.documentElement
+  const sup504=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css504=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root504.dataset.universalDescendantMozHandlerBlockedPseudoClassSelectorSupport=sup504(
+    css504('selector(* :-moz-handler-blocked)'))
+  root504.dataset.universalChildMozHandlerBlockedPseudoClassSelectorSupport=sup504(
+    css504('selector(* > :-moz-handler-blocked)'))
+  root504.dataset.universalAdjacentSiblingMozHandlerBlockedPseudoClassSelectorSupport=sup504(
+    css504('selector(* + :-moz-handler-blocked)'))
+  root504.dataset.universalGeneralSiblingMozHandlerBlockedPseudoClassSelectorSupport=sup504(
+    css504('selector(* ~ :-moz-handler-blocked)'))
+  root504.dataset.descendantMozHandlerCrashedPseudoClassSelectorSupport=sup504(
+    css504('selector(div :-moz-handler-crashed)'))
+}
+
+// 第 505 輪：子元素／相鄰／一般兄弟／萬用後代／
+// 子元素 Firefox 處理器當機偽類
+// 選擇器能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下
+// 兩按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root505=document.documentElement
+  const sup505=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css505=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root505.dataset.childMozHandlerCrashedPseudoClassSelectorSupport=sup505(
+    css505('selector(div > :-moz-handler-crashed)'))
+  root505.dataset.adjacentSiblingMozHandlerCrashedPseudoClassSelectorSupport=sup505(
+    css505('selector(div + :-moz-handler-crashed)'))
+  root505.dataset.generalSiblingMozHandlerCrashedPseudoClassSelectorSupport=sup505(
+    css505('selector(div ~ :-moz-handler-crashed)'))
+  root505.dataset.universalDescendantMozHandlerCrashedPseudoClassSelectorSupport=sup505(
+    css505('selector(* :-moz-handler-crashed)'))
+  root505.dataset.universalChildMozHandlerCrashedPseudoClassSelectorSupport=sup505(
+    css505('selector(* > :-moz-handler-crashed)'))
+}
+
+// 第 506 輪：萬用相鄰／一般兄弟 Firefox 處理器當機＋
+// 後代／子元素／相鄰 Firefox 破損偽類
+// 選擇器能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下
+// 兩按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root506=document.documentElement
+  const sup506=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css506=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root506.dataset.universalAdjacentSiblingMozHandlerCrashedPseudoClassSelectorSupport=sup506(
+    css506('selector(* + :-moz-handler-crashed)'))
+  root506.dataset.universalGeneralSiblingMozHandlerCrashedPseudoClassSelectorSupport=sup506(
+    css506('selector(* ~ :-moz-handler-crashed)'))
+  root506.dataset.descendantMozBrokenPseudoClassSelectorSupport=sup506(
+    css506('selector(div :-moz-broken)'))
+  root506.dataset.childMozBrokenPseudoClassSelectorSupport=sup506(
+    css506('selector(div > :-moz-broken)'))
+  root506.dataset.adjacentSiblingMozBrokenPseudoClassSelectorSupport=sup506(
+    css506('selector(div + :-moz-broken)'))
+}
+
+// 第 507 輪：一般兄弟／萬用後代／子元素／相鄰／
+// 一般兄弟 Firefox 破損偽類
+// 選擇器能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下
+// 兩按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root507=document.documentElement
+  const sup507=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css507=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root507.dataset.generalSiblingMozBrokenPseudoClassSelectorSupport=sup507(
+    css507('selector(div ~ :-moz-broken)'))
+  root507.dataset.universalDescendantMozBrokenPseudoClassSelectorSupport=sup507(
+    css507('selector(* :-moz-broken)'))
+  root507.dataset.universalChildMozBrokenPseudoClassSelectorSupport=sup507(
+    css507('selector(* > :-moz-broken)'))
+  root507.dataset.universalAdjacentSiblingMozBrokenPseudoClassSelectorSupport=sup507(
+    css507('selector(* + :-moz-broken)'))
+  root507.dataset.universalGeneralSiblingMozBrokenPseudoClassSelectorSupport=sup507(
+    css507('selector(* ~ :-moz-broken)'))
+}
+
+// 第 508 輪：後代／子元素／相鄰／一般兄弟／
+// 萬用後代 Firefox 載入中偽類
+// 選擇器能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下
+// 兩按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root508=document.documentElement
+  const sup508=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css508=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root508.dataset.descendantMozLoadingPseudoClassSelectorSupport=sup508(
+    css508('selector(div :-moz-loading)'))
+  root508.dataset.childMozLoadingPseudoClassSelectorSupport=sup508(
+    css508('selector(div > :-moz-loading)'))
+  root508.dataset.adjacentSiblingMozLoadingPseudoClassSelectorSupport=sup508(
+    css508('selector(div + :-moz-loading)'))
+  root508.dataset.generalSiblingMozLoadingPseudoClassSelectorSupport=sup508(
+    css508('selector(div ~ :-moz-loading)'))
+  root508.dataset.universalDescendantMozLoadingPseudoClassSelectorSupport=sup508(
+    css508('selector(* :-moz-loading)'))
+}
+
+// 第 509 輪：萬用子元素／相鄰／一般兄弟
+// Firefox 載入中＋後代／子元素 Firefox
+// 抑制偽類選擇器能力狀態（只改 main.ts，
+// 不新增按鈕）。戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，原版房間區
+// 直接建立／加入進共用房間；左下兩按鈕
+// 深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root509=document.documentElement
+  const sup509=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css509=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root509.dataset.universalChildMozLoadingPseudoClassSelectorSupport=sup509(
+    css509('selector(* > :-moz-loading)'))
+  root509.dataset.universalAdjacentSiblingMozLoadingPseudoClassSelectorSupport=sup509(
+    css509('selector(* + :-moz-loading)'))
+  root509.dataset.universalGeneralSiblingMozLoadingPseudoClassSelectorSupport=sup509(
+    css509('selector(* ~ :-moz-loading)'))
+  root509.dataset.descendantMozSuppressedPseudoClassSelectorSupport=sup509(
+    css509('selector(div :-moz-suppressed)'))
+  root509.dataset.childMozSuppressedPseudoClassSelectorSupport=sup509(
+    css509('selector(div > :-moz-suppressed)'))
+}
+
+// 第 510 輪：相鄰／一般兄弟／萬用後代／
+// 子元素／相鄰 Firefox 抑制偽類選擇器
+// 能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列
+// 無金色按鈕、上緣拖曳保留；小地圖已
+// 右移、三角形在地圖外；主畫面無線上
+// 對戰按鈕與房間說明行，原版房間區
+// 直接建立／加入進共用房間；左下兩
+// 按鈕深藍金配色保留，實驗室連使用者
+// 自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root510=document.documentElement
+  const sup510=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css510=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root510.dataset.adjacentSiblingMozSuppressedPseudoClassSelectorSupport=sup510(
+    css510('selector(div + :-moz-suppressed)'))
+  root510.dataset.generalSiblingMozSuppressedPseudoClassSelectorSupport=sup510(
+    css510('selector(div ~ :-moz-suppressed)'))
+  root510.dataset.universalDescendantMozSuppressedPseudoClassSelectorSupport=sup510(
+    css510('selector(* :-moz-suppressed)'))
+  root510.dataset.universalChildMozSuppressedPseudoClassSelectorSupport=sup510(
+    css510('selector(* > :-moz-suppressed)'))
+  root510.dataset.universalAdjacentSiblingMozSuppressedPseudoClassSelectorSupport=sup510(
+    css510('selector(* + :-moz-suppressed)'))
+}
+
+// 第 511 輪：萬用一般兄弟 Firefox 抑制＋
+// 後代／子元素／相鄰／一般兄弟 Firefox
+// 送出無效偽類選擇器能力狀態（只改
+// main.ts，不新增按鈕）。戰場選單說明
+// 簡潔不加長；下方操作列無金色按鈕、
+// 上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建立／
+// 加入進共用房間；左下兩按鈕深藍金
+// 配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root511=document.documentElement
+  const sup511=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css511=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root511.dataset.universalGeneralSiblingMozSuppressedPseudoClassSelectorSupport=sup511(
+    css511('selector(* ~ :-moz-suppressed)'))
+  root511.dataset.descendantMozSubmitInvalidPseudoClassSelectorSupport=sup511(
+    css511('selector(div :-moz-submit-invalid)'))
+  root511.dataset.childMozSubmitInvalidPseudoClassSelectorSupport=sup511(
+    css511('selector(div > :-moz-submit-invalid)'))
+  root511.dataset.adjacentSiblingMozSubmitInvalidPseudoClassSelectorSupport=sup511(
+    css511('selector(div + :-moz-submit-invalid)'))
+  root511.dataset.generalSiblingMozSubmitInvalidPseudoClassSelectorSupport=sup511(
+    css511('selector(div ~ :-moz-submit-invalid)'))
+}
+
+// 第 512 輪：萬用後代／子元素／相鄰／
+// 一般兄弟 Firefox 送出無效＋後代
+// Firefox 介面無效偽類選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場
+// 選單說明簡潔不加長；下方操作列無
+// 金色按鈕、上緣拖曳保留；小地圖已
+// 右移、三角形在地圖外；主畫面無線
+// 上對戰按鈕與房間說明行，原版房間
+// 區直接建立／加入進共用房間；左下
+// 兩按鈕深藍金配色保留，實驗室連使
+// 用者自己的 experiments.html；不改
+// 平衡與同步格式。
+{
+  const root512=document.documentElement
+  const sup512=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css512=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root512.dataset.universalDescendantMozSubmitInvalidPseudoClassSelectorSupport=sup512(
+    css512('selector(* :-moz-submit-invalid)'))
+  root512.dataset.universalChildMozSubmitInvalidPseudoClassSelectorSupport=sup512(
+    css512('selector(* > :-moz-submit-invalid)'))
+  root512.dataset.universalAdjacentSiblingMozSubmitInvalidPseudoClassSelectorSupport=sup512(
+    css512('selector(* + :-moz-submit-invalid)'))
+  root512.dataset.universalGeneralSiblingMozSubmitInvalidPseudoClassSelectorSupport=sup512(
+    css512('selector(* ~ :-moz-submit-invalid)'))
+  root512.dataset.descendantMozUiInvalidPseudoClassSelectorSupport=sup512(
+    css512('selector(div :-moz-ui-invalid)'))
+}
