@@ -17546,3 +17546,147 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root397.dataset.universalGeneralSiblingViewTransitionPseudoElementSelectorSupport=sup397(
     css397('selector(* ~ ::view-transition)'))
 }
+
+// 第 398 輪：後代／子元素／相鄰／一般兄弟／
+// 萬用後代檢視轉換群組偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root398=document.documentElement
+  const sup398=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css398=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root398.dataset.descendantViewTransitionGroupPseudoElementSelectorSupport=sup398(
+    css398('selector(div ::view-transition-group(root))'))
+  root398.dataset.childViewTransitionGroupPseudoElementSelectorSupport=sup398(
+    css398('selector(div > ::view-transition-group(root))'))
+  root398.dataset.adjacentSiblingViewTransitionGroupPseudoElementSelectorSupport=sup398(
+    css398('selector(div + ::view-transition-group(root))'))
+  root398.dataset.generalSiblingViewTransitionGroupPseudoElementSelectorSupport=sup398(
+    css398('selector(div ~ ::view-transition-group(root))'))
+  root398.dataset.universalDescendantViewTransitionGroupPseudoElementSelectorSupport=sup398(
+    css398('selector(* ::view-transition-group(root))'))
+}
+
+// 第 399 輪：萬用子元素／相鄰／一般兄弟檢視轉換
+// 群組＋後代／子元素檢視轉換影像對偽元素選擇器
+// 能力狀態（只改 main.ts，不新增按鈕）。戰場選單
+// 說明簡潔不加長；下方操作列無金色按鈕、上緣拖
+// 曳保留；小地圖已右移、三角形在地圖外；主畫面
+// 無線上對戰按鈕與房間說明行，原版房間區直接建
+// 立／加入進共用房間；左下兩按鈕深藍金配色保
+// 留，實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root399=document.documentElement
+  const sup399=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css399=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root399.dataset.universalChildViewTransitionGroupPseudoElementSelectorSupport=sup399(
+    css399('selector(* > ::view-transition-group(root))'))
+  root399.dataset.universalAdjacentSiblingViewTransitionGroupPseudoElementSelectorSupport=sup399(
+    css399('selector(* + ::view-transition-group(root))'))
+  root399.dataset.universalGeneralSiblingViewTransitionGroupPseudoElementSelectorSupport=sup399(
+    css399('selector(* ~ ::view-transition-group(root))'))
+  root399.dataset.descendantViewTransitionImagePairPseudoElementSelectorSupport=sup399(
+    css399('selector(div ::view-transition-image-pair(root))'))
+  root399.dataset.childViewTransitionImagePairPseudoElementSelectorSupport=sup399(
+    css399('selector(div > ::view-transition-image-pair(root))'))
+}
+
+// 第 400 輪：相鄰／一般兄弟／萬用後代／子元素／
+// 相鄰檢視轉換影像對偽元素選擇器能力狀態（只改
+// main.ts，不新增按鈕）。戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣拖曳保留；小地圖已
+// 右移、三角形在地圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建立／加入進共用房
+// 間；左下兩按鈕深藍金配色保留，實驗室連使用者
+// 自己的 experiments.html；不改平衡與同步格式。
+{
+  const root400=document.documentElement
+  const sup400=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css400=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root400.dataset.adjacentSiblingViewTransitionImagePairPseudoElementSelectorSupport=sup400(
+    css400('selector(div + ::view-transition-image-pair(root))'))
+  root400.dataset.generalSiblingViewTransitionImagePairPseudoElementSelectorSupport=sup400(
+    css400('selector(div ~ ::view-transition-image-pair(root))'))
+  root400.dataset.universalDescendantViewTransitionImagePairPseudoElementSelectorSupport=sup400(
+    css400('selector(* ::view-transition-image-pair(root))'))
+  root400.dataset.universalChildViewTransitionImagePairPseudoElementSelectorSupport=sup400(
+    css400('selector(* > ::view-transition-image-pair(root))'))
+  root400.dataset.universalAdjacentSiblingViewTransitionImagePairPseudoElementSelectorSupport=sup400(
+    css400('selector(* + ::view-transition-image-pair(root))'))
+}
+
+// 第 401 輪：萬用一般兄弟檢視轉換影像對＋後代／
+// 子元素／相鄰／一般兄弟檢視轉換舊畫面偽元素選擇
+// 器能力狀態（只改 main.ts，不新增按鈕）。戰場選
+// 單說明簡潔不加長；下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、三角形在地圖外；主畫
+// 面無線上對戰按鈕與房間說明行，原版房間區直接
+// 建立／加入進共用房間；左下兩按鈕深藍金配色保
+// 留，實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root401=document.documentElement
+  const sup401=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css401=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root401.dataset.universalGeneralSiblingViewTransitionImagePairPseudoElementSelectorSupport=sup401(
+    css401('selector(* ~ ::view-transition-image-pair(root))'))
+  root401.dataset.descendantViewTransitionOldPseudoElementSelectorSupport=sup401(
+    css401('selector(div ::view-transition-old(root))'))
+  root401.dataset.childViewTransitionOldPseudoElementSelectorSupport=sup401(
+    css401('selector(div > ::view-transition-old(root))'))
+  root401.dataset.adjacentSiblingViewTransitionOldPseudoElementSelectorSupport=sup401(
+    css401('selector(div + ::view-transition-old(root))'))
+  root401.dataset.generalSiblingViewTransitionOldPseudoElementSelectorSupport=sup401(
+    css401('selector(div ~ ::view-transition-old(root))'))
+}
+
+// 第 402 輪：萬用後代／子元素／相鄰／一般兄弟檢
+// 視轉換舊畫面＋後代檢視轉換新畫面偽元素選擇器能
+// 力狀態（只改 main.ts，不新增按鈕）。戰場選單說
+// 明簡潔不加長；下方操作列無金色按鈕、上緣拖曳
+// 保留；小地圖已右移、三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，原版房間區直接建立
+// ／加入進共用房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；不改平
+// 衡與同步格式。
+{
+  const root402=document.documentElement
+  const sup402=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css402=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root402.dataset.universalDescendantViewTransitionOldPseudoElementSelectorSupport=sup402(
+    css402('selector(* ::view-transition-old(root))'))
+  root402.dataset.universalChildViewTransitionOldPseudoElementSelectorSupport=sup402(
+    css402('selector(* > ::view-transition-old(root))'))
+  root402.dataset.universalAdjacentSiblingViewTransitionOldPseudoElementSelectorSupport=sup402(
+    css402('selector(* + ::view-transition-old(root))'))
+  root402.dataset.universalGeneralSiblingViewTransitionOldPseudoElementSelectorSupport=sup402(
+    css402('selector(* ~ ::view-transition-old(root))'))
+  root402.dataset.descendantViewTransitionNewPseudoElementSelectorSupport=sup402(
+    css402('selector(div ::view-transition-new(root))'))
+}
