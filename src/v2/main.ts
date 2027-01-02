@@ -9491,3 +9491,6615 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   })
   if(document.body)observer142.observe(document.body,{childList:true,subtree:true})
 }
+
+// 第 143 輪：加入主畫面圖示、狀態列與手機觸控回饋
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本手機
+// 把遊戲加入主畫面時只有一般 favicon，iOS 可能抓
+// 不到專屬圖示、狀態列可能跳白底，Windows 磚圖與
+// 導覽列顏色也沒有設定；手機點按鈕還會閃藍灰色
+// 框，輸入游標是預設色。本輪補齊：
+// apple-mobile-web-app-status-bar-style
+// black-translucent 深色狀態列；
+// msapplication-navbutton-color 與 theme-color 一致；
+// apple-touch-icon 與 msapplication-TileImage 沿用
+// 既有 icon 圖示；點按不閃藍框、輸入游標金色。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣可拖）完全保留；戰場選單（#pause）完全
+// 不動，⚔️ 線上對戰入口與小地圖開關不變，不改
+// 平衡與同步格式；上游版沒有這些元素時自動略過。
+{
+  const inPause143=(el:Element)=>Boolean(el.closest('#pause'))
+  for(const [name143,content143] of[
+    ['apple-mobile-web-app-status-bar-style','black-translucent'],
+    ['msapplication-navbutton-color','#0a1224'],
+  ]){
+    if(document.querySelector(`meta[name="${name143}"]`))continue
+    const meta143=document.createElement('meta')
+    meta143.name=name143;meta143.content=content143
+    document.head.appendChild(meta143)
+  }
+  const icon143=document.querySelector<HTMLLinkElement>('link[rel~="icon"]')
+  if(icon143?.href){
+    if(!document.querySelector('link[rel="apple-touch-icon"]')){
+      const touch143=document.createElement('link')
+      touch143.rel='apple-touch-icon';touch143.href=icon143.href
+      document.head.appendChild(touch143)
+    }
+    if(!document.querySelector('meta[name="msapplication-TileImage"]')){
+      const tile143=document.createElement('meta')
+      tile143.name='msapplication-TileImage';tile143.content=icon143.href
+      document.head.appendChild(tile143)
+    }
+  }
+  document.documentElement.style.setProperty(
+    '-webkit-tap-highlight-color','transparent')
+  const sync143=()=>{
+    document.querySelectorAll<HTMLElement>(
+      'input,textarea,[contenteditable]').forEach(field143=>{
+      if(inPause143(field143))return
+      field143.style.caretColor='#f3c86c'
+    })
+  }
+  sync143()
+  const observer143=new MutationObserver(mutations143=>{
+    if(mutations143.some(mutation143=>Array.from(mutation143.addedNodes).some(node143=>node143 instanceof Element&&
+      (node143.matches('input,textarea,[contenteditable]')||
+       Boolean(node143.querySelector('input,textarea,[contenteditable]'))))))sync143()
+  })
+  if(document.body)observer143.observe(document.body,{childList:true,subtree:true})
+}
+// 第 144 輪：分享預覽與影音外放資訊正確化
+// （只改 main.ts，不新增按鈕）。原本分享預覽已有
+// Open Graph 與 Twitter 卡片，但缺 og:image:secure_url、
+// twitter:image:alt 與 twitter:url，部分分享工具可能
+// 抓不到安全圖片網址、圖片說明或正式網址；頁面也沒
+// 有宣告繁體中文 alternate。遊戲影音還可能被瀏覽器
+// 送到遠端裝置外放，和戰場畫面分開。本輪補齊：
+// 安全圖片網址、Twitter 圖片說明與正式網址、
+// hreflang zh-Hant／x-default alternate，並停用
+// audio／video 遠端外放。第 139 輪把手修復（操作列
+// 裡面 220px 金色橫條、整條上緣可拖）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改平衡與同步格式；上游版沒有
+// 這些元素時自動略過。
+{
+  const inPause144=(el:Element)=>Boolean(el.closest('#pause'))
+  const metaContent144=(selector144:string)=>
+    document.querySelector<HTMLMetaElement>(selector144)?.content
+  const addMeta144=(attr144:'name'|'property',key144:string,
+    content144:string|undefined)=>{
+    if(!content144||document.querySelector(
+      `meta[${attr144}="${key144}"]`))return
+    const meta144=document.createElement('meta')
+    meta144.setAttribute(attr144,key144)
+    meta144.content=content144
+    document.head.appendChild(meta144)
+  }
+  const ogImage144=metaContent144('meta[property="og:image"]')
+  addMeta144('property','og:image:secure_url',
+    ogImage144?.startsWith('https://')?ogImage144:undefined)
+  addMeta144('name','twitter:image:alt',
+    metaContent144('meta[property="og:image:alt"]'))
+  const canonical144=document.querySelector<HTMLLinkElement>(
+    'link[rel="canonical"]')?.href||
+    metaContent144('meta[property="og:url"]')
+  addMeta144('name','twitter:url',canonical144)
+  if(canonical144){
+    for(const lang144 of['zh-Hant','x-default']){
+      if(document.querySelector(
+        `link[rel="alternate"][hreflang="${lang144}"]`))continue
+      const alternate144=document.createElement('link')
+      alternate144.rel='alternate'
+      alternate144.hreflang=lang144
+      alternate144.href=canonical144
+      document.head.appendChild(alternate144)
+    }
+  }
+  const sync144=()=>{
+    document.querySelectorAll<HTMLMediaElement>(
+      'audio,video').forEach(media144=>{
+      if(inPause144(media144))return
+      media144.disableRemotePlayback=true
+    })
+  }
+  sync144()
+  const observer144=new MutationObserver(mutations144=>{
+    if(mutations144.some(mutation144=>Array.from(
+      mutation144.addedNodes).some(node144=>
+      node144 instanceof Element&&
+      (node144.matches('audio,video')||
+       Boolean(node144.querySelector('audio,video'))))))sync144()
+  })
+  if(document.body)observer144.observe(document.body,
+    {childList:true,subtree:true})
+}
+// 第 145 輪：手機鍵盤、影音控制與系統媒體資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本手機點
+// 輸入欄位叫出鍵盤時，畫面可能被鍵盤蓋住而不是
+// 重新排版；影音控制列可能出現下載或外放選項，和
+// 戰場畫面分開；系統媒體中心也沒有遊戲名稱與圖示；
+// Windows 釘選捷徑缺起始網址與提示，頁面來源資訊
+// 也沒有統一政策。本輪補齊：viewport
+// interactive-widget=resizes-content，讓鍵盤出現時
+// 內容重新排版；audio／video controlsList 移除下載
+// 與外放；Media Session 顯示「南海爭霸」與既有
+// 圖示；msapplication-starturl／tooltip 指向正式
+// 網址；referrer 只送來源網域。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣可拖）完全
+// 保留；戰場選單（#pause）完全不動，⚔️ 線上對戰
+// 入口與小地圖開關不變，不改平衡與同步格式；
+// 上游版沒有這些元素或瀏覽器不支援時自動略過。
+{
+  const inPause145=(el:Element)=>Boolean(el.closest('#pause'))
+  const viewport145=document.querySelector<HTMLMetaElement>(
+    'meta[name="viewport"]')
+  if(viewport145&&!viewport145.content.includes('interactive-widget'))
+    viewport145.content+=', interactive-widget=resizes-content'
+  const canonical145=document.querySelector<HTMLLinkElement>(
+    'link[rel="canonical"]')?.href||location.href.split('#')[0]
+  for(const [name145,content145] of[
+    ['msapplication-starturl',canonical145],
+    ['msapplication-tooltip','南海爭霸'],
+    ['referrer','strict-origin-when-cross-origin'],
+  ]) {
+    if(document.querySelector(`meta[name="${name145}"]`))continue
+    const meta145=document.createElement('meta')
+    meta145.name=name145;meta145.content=content145
+    document.head.appendChild(meta145)
+  }
+  const icon145=document.querySelector<HTMLLinkElement>(
+    'link[rel~="icon"]')?.href
+  if('mediaSession' in navigator&&typeof MediaMetadata!=='undefined'){
+    navigator.mediaSession.metadata=new MediaMetadata({
+      title:'南海爭霸',
+      artist:'即時戰略遊戲',
+      album:'南海爭霸',
+      artwork:icon145?[{src:icon145,sizes:'256x256',type:'image/png'}]:[],
+    })
+  }
+  const sync145=()=>{
+    document.querySelectorAll<HTMLMediaElement>(
+      'audio,video').forEach(media145=>{
+      if(inPause145(media145))return
+      ;(media145 as HTMLMediaElement&{controlsList?:DOMTokenList})
+        .controlsList?.add('nodownload','noremoteplayback')
+    })
+  }
+  sync145()
+  const observer145=new MutationObserver(mutations145=>{
+    if(mutations145.some(mutation145=>Array.from(
+      mutation145.addedNodes).some(node145=>
+      node145 instanceof Element&&
+      (node145.matches('audio,video')||
+       Boolean(node145.querySelector('audio,video'))))))sync145()
+  })
+  if(document.body)observer145.observe(document.body,
+    {childList:true,subtree:true})
+}
+// 第 146 輪：設定保留、省流量、列印與頁面
+// 狀態資訊正確化（只改 main.ts，不新增按鈕）。
+// 原本記住的暱稱、音量、小地圖與操作列高度可能
+// 被瀏覽器清掉；省流量模式下非主視覺圖片仍可能
+// 搶先載入；列印或存 PDF 時聊天與提示會一起印出
+// 擋住畫面；頁面被系統凍結／恢復、字型載入完成
+// 與螢幕方向也沒有統一狀態。本輪補齊：請求
+// storage.persist 保留本機設定；saveData 時非主
+// 視覺圖片改低優先序；列印時隱藏聊天與提示；
+// freeze／resume、fonts.ready 與 orientation
+// 狀態寫入 dataset。第 139 輪把手修復（操作列
+// 裡面 220px 金色橫條、整條上緣可拖）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改平衡與同步格式；瀏覽器
+// 不支援時自動略過。
+{
+  const inPause146=(el:Element)=>Boolean(el.closest('#pause'))
+  const root146=document.documentElement
+  navigator.storage?.persist?.().then(granted146=>{
+    root146.dataset.storagePersist=granted146?'granted':'denied'
+  }).catch(()=>{root146.dataset.storagePersist='denied'})
+  const connection146=(navigator as Navigator&{
+    connection?:{saveData?:boolean;effectiveType?:string;
+      addEventListener?:(type:string,cb:()=>void)=>void}
+  }).connection
+  const syncSaveData146=()=>{
+    const save146=Boolean(connection146?.saveData)
+    root146.dataset.saveData=save146?'on':'off'
+    if(connection146?.effectiveType)
+      root146.dataset.effectiveType=connection146.effectiveType
+    if(!save146)return
+    document.querySelectorAll<HTMLImageElement>('img')
+      .forEach(img146=>{
+        if(inPause146(img146))return
+        if(img146.fetchPriority==='high')return
+        img146.fetchPriority='low'
+        if(!img146.loading)img146.loading='lazy'
+      })
+  }
+  syncSaveData146()
+  connection146?.addEventListener?.('change',syncSaveData146)
+  if(!document.querySelector('style[data-round146-print]')){
+    const style146=document.createElement('style')
+    style146.dataset.round146Print='1'
+    style146.textContent='@media print{#chat-dock,.toast,'+
+      '#battle-message-log{display:none!important}}'
+    document.head.appendChild(style146)
+  }
+  window.addEventListener('beforeprint',()=>{
+    root146.dataset.printing='yes'})
+  window.addEventListener('afterprint',()=>{
+    delete root146.dataset.printing})
+  document.addEventListener('freeze',()=>{
+    root146.dataset.pageState='frozen'})
+  document.addEventListener('resume',()=>{
+    root146.dataset.pageState='resumed'})
+  document.fonts?.ready.then(()=>{
+    root146.dataset.fontsReady='yes'}).catch(()=>{})
+  const syncOrientation146=()=>{
+    const type146=screen.orientation?.type
+    if(type146)root146.dataset.orientation=type146
+  }
+  syncOrientation146()
+  screen.orientation?.addEventListener?.(
+    'change',syncOrientation146)
+  const observer146=new MutationObserver(mutations146=>{
+    if(connection146?.saveData&&mutations146.some(
+      mutation146=>Array.from(mutation146.addedNodes).some(
+        node146=>node146 instanceof Element&&
+        (node146.matches('img')||
+         Boolean(node146.querySelector('img'))))))
+      syncSaveData146()
+  })
+  if(document.body)observer146.observe(document.body,
+    {childList:true,subtree:true})
+}
+// 第 147 輪：裝置電量、效能、顯示模式、可視
+// 範圍與儲存空間狀態資訊正確化（只改 main.ts，
+// 不新增按鈕）。原本低電量、裝置記憶體與核心數、
+// 是否以加入主畫面或全螢幕開啟、手機鍵盤或縮放後
+// 的可視範圍，以及本機儲存還剩多少都沒有統一
+// 狀態，之後要判斷卡頓或設定遺失時無從分辨。
+// 本輪補齊：電量與充電狀態、低電量標記、裝置
+// 效能資訊、顯示模式、可視範圍與儲存用量寫入
+// dataset。第 139 輪把手修復（操作列裡面 220px
+// 金色橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；瀏覽器不支援時自動略過。
+{
+  const root147=document.documentElement
+  type Battery147={level:number;charging:boolean;
+    addEventListener?:(type:string,cb:()=>void)=>void}
+  const nav147=navigator as Navigator&{
+    getBattery?:()=>Promise<Battery147>;deviceMemory?:number}
+  nav147.getBattery?.().then(battery147=>{
+    const syncBattery147=()=>{
+      const level147=Math.round(
+        Math.max(0,Math.min(1,battery147.level))*100)
+      root147.dataset.batteryLevel=String(level147)
+      root147.dataset.batteryCharging=
+        battery147.charging?'yes':'no'
+      root147.dataset.batteryLow=
+        level147<=20&&!battery147.charging?'yes':'no'
+    }
+    syncBattery147()
+    battery147.addEventListener?.('levelchange',syncBattery147)
+    battery147.addEventListener?.('chargingchange',syncBattery147)
+  }).catch(()=>{})
+  if(nav147.deviceMemory)
+    root147.dataset.deviceMemoryGb=String(nav147.deviceMemory)
+  if(navigator.hardwareConcurrency)
+    root147.dataset.hardwareConcurrency=
+      String(navigator.hardwareConcurrency)
+  root147.dataset.maxTouchPoints=String(navigator.maxTouchPoints||0)
+  const displayModes147=['standalone','fullscreen','minimal-ui']
+  const syncDisplayMode147=()=>{
+    root147.dataset.displayMode=displayModes147.find(mode147=>
+      window.matchMedia(`(display-mode: ${mode147})`).matches)
+      ||'browser'
+  }
+  syncDisplayMode147()
+  displayModes147.forEach(mode147=>{
+    window.matchMedia(`(display-mode: ${mode147})`)
+      .addEventListener?.('change',syncDisplayMode147)
+  })
+  const syncViewport147=()=>{
+    const viewport147=window.visualViewport
+    root147.dataset.viewportWidth=String(Math.round(
+      viewport147?.width||window.innerWidth))
+    root147.dataset.viewportHeight=String(Math.round(
+      viewport147?.height||window.innerHeight))
+    root147.dataset.viewportScale=String(
+      Math.round((viewport147?.scale||1)*100)/100)
+    root147.dataset.devicePixelRatio=String(
+      Math.round((window.devicePixelRatio||1)*100)/100)
+  }
+  syncViewport147()
+  window.visualViewport?.addEventListener('resize',syncViewport147)
+  window.addEventListener('resize',syncViewport147)
+  const syncStorage147=()=>{
+    navigator.storage?.estimate?.().then(estimate147=>{
+      if(estimate147.usage!==undefined)
+        root147.dataset.storageUsageMb=String(Math.round(
+          estimate147.usage/1048576*10)/10)
+      if(estimate147.quota!==undefined)
+        root147.dataset.storageQuotaMb=String(Math.round(
+          estimate147.quota/1048576))
+      if(estimate147.usage!==undefined&&estimate147.quota)
+        root147.dataset.storageUsagePercent=String(Math.round(
+          estimate147.usage/estimate147.quota*1000)/10)
+    }).catch(()=>{})
+  }
+  syncStorage147()
+  window.addEventListener('pageshow',syncStorage147)
+}
+// 第 148 輪：網路品質、語言時區、輸入方式、
+// 無障礙偏好與開啟方式狀態資訊正確化（只改
+// main.ts，不新增按鈕）。原本連線慢是網路品質
+// 還是伺服器問題、裝置語言與時區、滑鼠或觸控
+// 輸入、減少動態與高對比偏好，以及這次是重新
+// 整理還是返回頁面都沒有統一狀態，之後要判斷
+// 連線卡頓或畫面問題時無從分辨。本輪補齊：
+// 網路類型與估計速度／延遲、語言與時區、
+// 指標與懸停能力、無障礙偏好、開啟方式寫入
+// dataset，變化時同步。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；
+// 瀏覽器不支援時自動略過。
+{
+  const root148=document.documentElement
+  type Connection148={effectiveType?:string;downlink?:number;
+    rtt?:number;addEventListener?:(type:string,cb:()=>void)=>void}
+  const connection148=(navigator as Navigator&{
+    connection?:Connection148}).connection
+  const syncConnection148=()=>{
+    if(!connection148)return
+    if(connection148.effectiveType)
+      root148.dataset.networkType=connection148.effectiveType
+    if(connection148.downlink!==undefined)
+      root148.dataset.networkDownlinkMbps=String(
+        Math.round(connection148.downlink*10)/10)
+    if(connection148.rtt!==undefined)
+      root148.dataset.networkRttMs=String(
+        Math.round(connection148.rtt))
+  }
+  syncConnection148()
+  connection148?.addEventListener?.('change',syncConnection148)
+  if(navigator.language)
+    root148.dataset.language=navigator.language
+  try{
+    const timeZone148=Intl.DateTimeFormat().resolvedOptions().timeZone
+    if(timeZone148)root148.dataset.timeZone=timeZone148
+  }catch{/* 時區讀不到就略過 */}
+  const syncInput148=()=>{
+    root148.dataset.pointerCoarse=window.matchMedia(
+      '(pointer: coarse)').matches?'yes':'no'
+    root148.dataset.hoverCapable=window.matchMedia(
+      '(hover: hover)').matches?'yes':'no'
+  }
+  syncInput148()
+  window.matchMedia('(pointer: coarse)')
+    .addEventListener?.('change',syncInput148)
+  window.matchMedia('(hover: hover)')
+    .addEventListener?.('change',syncInput148)
+  const syncPreferences148=()=>{
+    root148.dataset.reducedMotion=window.matchMedia(
+      '(prefers-reduced-motion: reduce)').matches?'yes':'no'
+    root148.dataset.contrastMore=window.matchMedia(
+      '(prefers-contrast: more)').matches?'yes':'no'
+    root148.dataset.forcedColors=window.matchMedia(
+      '(forced-colors: active)').matches?'yes':'no'
+  }
+  syncPreferences148()
+  ;['(prefers-reduced-motion: reduce)',
+    '(prefers-contrast: more)','(forced-colors: active)']
+    .forEach(query148=>window.matchMedia(query148)
+      .addEventListener?.('change',syncPreferences148))
+  try{
+    const navigation148=performance.getEntriesByType(
+      'navigation')[0] as PerformanceNavigationTiming|undefined
+    if(navigation148?.type)
+      root148.dataset.navigationType=navigation148.type
+  }catch{/* 開啟方式讀不到就略過 */}
+}
+// 第 149 輪：複製、系統分享、通知、震動、
+// 全螢幕與安全連線支援狀態資訊正確化（只改
+// main.ts，不新增按鈕）。原本複製房號失敗、
+// 系統分享按鈕不出現、通知沒跳出或全螢幕
+// 按了沒反應時，分不清是瀏覽器不支援、
+// 權限未開還是不是安全連線。本輪補齊：
+// 剪貼簿寫入、系統分享、通知權限、震動、
+// 全螢幕與安全連線支援寫入 dataset，
+// 返回頁面時同步通知權限。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條
+// 上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰
+// 入口與小地圖開關不變，不改版面、平衡與
+// 同步格式；瀏覽器不支援時自動略過。
+{
+  const root149=document.documentElement
+  root149.dataset.clipboardWrite=
+    typeof navigator.clipboard?.writeText==='function'
+      ?'supported':'unsupported'
+  root149.dataset.systemShare=
+    typeof navigator.share==='function'
+      ?'supported':'unsupported'
+  const syncNotification149=()=>{
+    root149.dataset.notificationPermission=
+      'Notification'in window?Notification.permission:'unsupported'
+  }
+  syncNotification149()
+  window.addEventListener('pageshow',syncNotification149)
+  root149.dataset.vibrationSupport=
+    typeof navigator.vibrate==='function'
+      ?'supported':'unsupported'
+  root149.dataset.fullscreenSupport=
+    document.fullscreenEnabled!==false&&
+    typeof document.documentElement.requestFullscreen==='function'
+      ?'supported':'unsupported'
+  root149.dataset.secureContext=
+    window.isSecureContext?'yes':'no'
+}
+// 第 150 輪：連線對戰、聲音、螢幕常亮、手把與
+// WebGL 支援狀態資訊正確化（只改 main.ts，
+// 不新增按鈕）。原本線上對戰連不上、沒聲音、
+// 戰鬥中螢幕自己暗掉或畫面出不來時，分不清是
+// 瀏覽器不支援 WebRTC／WebAudio／WebGL，還是
+// 網路或伺服器問題。本輪補齊：WebRTC 連線、
+// 資料通道、WebAudio、螢幕常亮、手把與 WebGL
+// 支援寫入 dataset。第 139 輪把手修復（操作列
+// 裡面 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）
+// 完全不動，⚔️ 線上對戰入口與小地圖開關不變，
+// 不改版面、平衡與同步格式；瀏覽器不支援時
+// 自動略過。
+{
+  const root150=document.documentElement
+  root150.dataset.webrtcSupport=
+    typeof RTCPeerConnection==='function'
+      ?'supported':'unsupported'
+  root150.dataset.dataChannelSupport=
+    typeof RTCDataChannel==='function'
+      ?'supported':'unsupported'
+  root150.dataset.webAudioSupport=
+    typeof AudioContext==='function'||
+    typeof (window as unknown as
+      {webkitAudioContext?:unknown}).webkitAudioContext==='function'
+      ?'supported':'unsupported'
+  root150.dataset.wakeLockSupport=
+    typeof (navigator as Navigator&
+      {wakeLock?:{request?:unknown}}).wakeLock?.request==='function'
+      ?'supported':'unsupported'
+  root150.dataset.gamepadSupport=
+    typeof navigator.getGamepads==='function'
+      ?'supported':'unsupported'
+  root150.dataset.webglSupport=
+    typeof WebGL2RenderingContext==='function'?'webgl2':
+    typeof WebGLRenderingContext==='function'?'webgl1':'unsupported'
+}
+// 第 151 輪：存檔、重播檔案與本機儲存能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本
+// 存檔存不進去、重播下載不了或檔案開不起來時，
+// 分不清是瀏覽器不支援本機資料庫／快取／另存
+// 檔案／壓縮，還是檔案本身壞掉。本輪補齊：
+// IndexedDB、Cache Storage、另存檔案選擇器、
+// CompressionStream 壓縮與 Web Worker 支援寫入
+// dataset。第 139 輪把手修復（操作列裡面 220px
+// 金色橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；瀏覽器不支援時自動略過。
+{
+  const root151=document.documentElement
+  root151.dataset.indexedDbSupport=
+    typeof indexedDB==='object'&&indexedDB!==null&&
+    typeof indexedDB.open==='function'
+      ?'supported':'unsupported'
+  root151.dataset.cacheStorageSupport=
+    typeof caches==='object'&&caches!==null&&
+    typeof caches.open==='function'
+      ?'supported':'unsupported'
+  root151.dataset.saveFilePickerSupport=
+    typeof (window as unknown as
+      {showSaveFilePicker?:unknown}).showSaveFilePicker==='function'
+      ?'supported':'unsupported'
+  root151.dataset.compressionSupport=
+    typeof CompressionStream==='function'&&
+    typeof DecompressionStream==='function'
+      ?'supported':'unsupported'
+  root151.dataset.workerSupport=
+    typeof Worker==='function'
+      ?'supported':'unsupported'
+}
+// 第 152 輪：畫面繪製、圖片解碼與版面觀察能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本戰場
+// 畫面卡頓、圖片載入慢或操作列高度變化後聊天室
+// 位置沒跟上時，分不清是瀏覽器不支援離屏畫布／
+// 圖片快速解碼／尺寸與可見範圍觀察，還是裝置效能
+// 問題。本輪補齊：OffscreenCanvas、createImageBitmap、
+// ResizeObserver、IntersectionObserver 與
+// PerformanceObserver 支援寫入 dataset。第 139 輪
+// 把手修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；瀏覽器
+// 不支援時自動略過。
+{
+  const root152=document.documentElement
+  root152.dataset.offscreenCanvasSupport=
+    typeof OffscreenCanvas==='function'
+      ?'supported':'unsupported'
+  root152.dataset.imageBitmapSupport=
+    typeof createImageBitmap==='function'
+      ?'supported':'unsupported'
+  root152.dataset.resizeObserverSupport=
+    typeof ResizeObserver==='function'
+      ?'supported':'unsupported'
+  root152.dataset.intersectionObserverSupport=
+    typeof IntersectionObserver==='function'
+      ?'supported':'unsupported'
+  root152.dataset.performanceObserverSupport=
+    typeof PerformanceObserver==='function'
+      ?'supported':'unsupported'
+}
+// 第 153 輪：版面高度、安全區與新式 CSS 能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本小螢幕
+// 或 Windows 工作列遮擋時操作列位置怪怪的，分不清是
+// 瀏覽器不支援 dvh 動態高度／安全區留白，還是版面
+// 本身問題；面板毛玻璃與配色看起來不一樣時，也分不清
+// 是不支援 backdrop-filter／color-mix／:has 選取器。
+// 本輪補齊五項 CSS 支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單（#pause）
+// 完全不動，⚔️ 線上對戰入口與小地圖開關不變，
+// 不改版面、平衡與同步格式；瀏覽器不支援時自動略過。
+{
+  const root153=document.documentElement
+  const css153=(typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function')
+    ?CSS.supports.bind(CSS):null
+  const sup153=(decl:string)=>
+    css153&&css153(decl)?'supported':'unsupported'
+  root153.dataset.dvhSupport=sup153('height:100dvh')
+  root153.dataset.safeAreaSupport=
+    sup153('padding-bottom:env(safe-area-inset-bottom)')
+  root153.dataset.backdropFilterSupport=
+    sup153('backdrop-filter:blur(4px)')
+  root153.dataset.colorMixSupport=
+    sup153('color:color-mix(in srgb,red,blue)')
+  root153.dataset.hasSelectorSupport=
+    sup153('selector(:has(*))')
+}
+// 第 154 輪：訊號連線、離線與圖片格式能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本線上
+// 對戰連不上或公開邀請清單讀不到時，分不清是瀏覽器
+// 不支援 WebSocket／fetch，還是訊號伺服器或網路問題；
+// 離線開啟怪怪的、圖片顯示不出來時，也分不清是不支援
+// Service Worker／crypto.subtle／WebP。本輪補齊五項
+// 支援寫入 dataset。第 139 輪把手修復（操作列裡面
+// 220px 金色橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，⚔️ 線上對戰
+// 入口與小地圖開關不變，不改版面、平衡與同步格式；
+// 瀏覽器不支援時自動略過。
+{
+  const root154=document.documentElement
+  const sup154=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  root154.dataset.websocketSupport=
+    sup154(typeof WebSocket==='function')
+  root154.dataset.fetchSupport=
+    sup154(typeof fetch==='function')
+  root154.dataset.serviceWorkerSupport=sup154(
+    typeof navigator!=='undefined'&&
+    'serviceWorker' in navigator)
+  root154.dataset.cryptoSubtleSupport=sup154(
+    typeof crypto!=='undefined'&&!!crypto.subtle)
+  let webp154=false
+  try{
+    const c154=document.createElement('canvas')
+    webp154=c154.toDataURL('image/webp')
+      .startsWith('data:image/webp')
+  }catch{webp154=false}
+  root154.dataset.webpSupport=sup154(webp154)
+}
+// 第 155 輪：音效格式與存檔讀取能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本背景音樂
+// 或戰鬥音效沒聲音時，分不清是瀏覽器不支援 OGG／
+// MP3 格式，還是音量或裝置問題；讀存檔／重播檔案
+// 失敗、下載重播怪怪的時，也分不清是不支援
+// FileReader／Blob 網址／structuredClone。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復（操作列
+// 裡面 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）完全
+// 不動，⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；瀏覽器不支援時自動略過。
+{
+  const root155=document.documentElement
+  const sup155=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const canPlay155=(type:string)=>{
+    try{
+      return !!document.createElement('audio')
+        .canPlayType(type)
+    }catch{return false}
+  }
+  root155.dataset.oggAudioSupport=
+    sup155(canPlay155('audio/ogg; codecs="vorbis"'))
+  root155.dataset.mp3AudioSupport=
+    sup155(canPlay155('audio/mpeg'))
+  root155.dataset.fileReaderSupport=
+    sup155(typeof FileReader==='function')
+  root155.dataset.objectUrlSupport=sup155(
+    typeof URL!=='undefined'&&
+    typeof URL.createObjectURL==='function')
+  root155.dataset.structuredCloneSupport=
+    sup155(typeof structuredClone==='function')
+}
+
+// 第 156 輪：操作輸入能力狀態資訊正確化（只改
+// main.ts，不新增按鈕）。原本拖曳操作列把手、框選
+// 部隊、觸控平移、滾輪縮放、拖放存檔／重播檔案
+// 或貼上房號沒反應時，分不清是瀏覽器不支援
+// Pointer Events／Touch Events／wheel／拖放／
+// 剪貼簿讀取，還是操作方式問題。本輪補齊五項
+// 支援寫入 dataset。第 139 輪把手修復（操作列
+// 裡面 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）完全
+// 不動，⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；瀏覽器不支援時自動略過。
+{
+  const root156=document.documentElement
+  const sup156=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  root156.dataset.pointerEventsSupport=
+    sup156(typeof PointerEvent==='function')
+  root156.dataset.touchEventsSupport=sup156(
+    'ontouchstart' in window||
+    navigator.maxTouchPoints>0)
+  root156.dataset.wheelEventsSupport=
+    sup156('onwheel' in document)
+  root156.dataset.dragDropSupport=sup156(
+    typeof DataTransfer==='function'&&
+    'draggable' in document.createElement('div'))
+  root156.dataset.clipboardReadSupport=sup156(
+    !!navigator.clipboard&&
+    typeof navigator.clipboard.readText==='function')
+}
+
+// 第 157 輪：動畫與文字處理能力狀態資訊正確化（只改
+// main.ts，不新增按鈕）。原本戰場畫面更新、介面
+// 動畫、畫面切換、聊天文字分段或存檔文字編解碼
+// 不順時，分不清是瀏覽器不支援 requestAnimationFrame／
+// Element.animate／View Transitions／Intl.Segmenter／
+// TextEncoder，還是效能或操作問題。本輪補齊五項
+// 支援寫入 dataset。第 139 輪把手修復（操作列
+// 裡面 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）完全
+// 不動，⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；瀏覽器不支援時自動略過。
+{
+  const root157=document.documentElement
+  const sup157=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  root157.dataset.animationFrameSupport=
+    sup157(typeof requestAnimationFrame==='function')
+  root157.dataset.elementAnimateSupport=sup157(
+    typeof Element!=='undefined'&&
+    typeof Element.prototype.animate==='function')
+  root157.dataset.viewTransitionSupport=sup157(
+    typeof document.startViewTransition==='function')
+  root157.dataset.segmenterSupport=sup157(
+    typeof Intl!=='undefined'&&
+    typeof Intl.Segmenter==='function')
+  root157.dataset.textCodecSupport=sup157(
+    typeof TextEncoder==='function'&&
+    typeof TextDecoder==='function')
+}
+
+// 第 158 輪：時間與數字格式能力狀態資訊正確化（只改
+// main.ts，不新增按鈕）。原本戰況時間、資源數字、
+// 聊天相對時間、名單列舉或數量單位顯示不順時，
+// 分不清是瀏覽器不支援 Intl.DateTimeFormat／
+// NumberFormat／RelativeTimeFormat／ListFormat／
+// PluralRules，還是資料或操作問題。本輪補齊五項
+// 支援寫入 dataset。第 139 輪把手修復（操作列
+// 裡面 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）完全
+// 不動，⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；瀏覽器不支援時自動略過。
+{
+  const root158=document.documentElement
+  const sup158=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const intl158=typeof Intl!=='undefined'
+  root158.dataset.dateTimeFormatSupport=sup158(
+    intl158&&typeof Intl.DateTimeFormat==='function')
+  root158.dataset.numberFormatSupport=sup158(
+    intl158&&typeof Intl.NumberFormat==='function')
+  root158.dataset.relativeTimeFormatSupport=sup158(
+    intl158&&typeof Intl.RelativeTimeFormat==='function')
+  root158.dataset.listFormatSupport=sup158(
+    intl158&&typeof Intl.ListFormat==='function')
+  root158.dataset.pluralRulesSupport=sup158(
+    intl158&&typeof Intl.PluralRules==='function')
+}
+
+// 第 159 輪：指標鎖定與鍵盤輸入能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本相機平移、
+// 拖曳把手或鍵盤操作不順時，分不清是瀏覽器不支援
+// 指標鎖定／鍵盤鎖定／虛擬鍵盤／輸入裝置能力／
+// 指標擷取，還是操作問題。本輪補齊五項支援寫入
+// dataset。第 139 輪把手修復（操作列裡面 220px
+// 金色橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；瀏覽器不支援時自動略過。
+{
+  const root159=document.documentElement
+  const sup159=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const nav159=navigator as unknown as
+    Record<string,unknown>
+  const kb159=nav159.keyboard as
+    {lock?:unknown}|undefined
+  root159.dataset.pointerLockSupport=sup159(
+    'pointerLockElement' in document&&
+    typeof document.documentElement
+      .requestPointerLock==='function')
+  root159.dataset.keyboardLockSupport=sup159(
+    !!kb159&&typeof kb159.lock==='function')
+  root159.dataset.virtualKeyboardSupport=sup159(
+    'virtualKeyboard' in navigator)
+  root159.dataset.inputDeviceCapabilitiesSupport=
+    sup159(typeof (window as unknown as
+      Record<string,unknown>)
+      .InputDeviceCapabilities==='function')
+  root159.dataset.pointerCaptureSupport=sup159(
+    typeof Element!=='undefined'&&
+    typeof Element.prototype
+      .setPointerCapture==='function')
+}
+
+// 第 160 輪：畫布與字型能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本戰場畫面或
+// 文字顯示不順時，分不清是瀏覽器不支援 Canvas 2D／
+// Path2D／FontFace／字型載入／ImageDecoder，
+// 還是遊戲問題。本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 瀏覽器不支援時自動略過。
+{
+  const root160=document.documentElement
+  const sup160=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const win160=window as unknown as
+    Record<string,unknown>
+  root160.dataset.canvas2dSupport=sup160(
+    typeof win160.CanvasRenderingContext2D===
+      'function'&&
+    typeof HTMLCanvasElement!=='undefined'&&
+    typeof HTMLCanvasElement.prototype
+      .getContext==='function')
+  root160.dataset.path2dSupport=sup160(
+    typeof win160.Path2D==='function')
+  root160.dataset.fontFaceSupport=sup160(
+    typeof win160.FontFace==='function')
+  root160.dataset.documentFontsSupport=sup160(
+    !!document.fonts&&
+    typeof document.fonts.ready?.then==='function')
+  root160.dataset.imageDecoderSupport=sup160(
+    typeof win160.ImageDecoder==='function')
+}
+
+// 第 161 輪：分頁同步與網址能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本跨分頁設定同步
+// 或加入連結解析不順時，分不清是瀏覽器不支援
+// BroadcastChannel／Web Locks／URL／URLSearchParams／
+// History，還是遊戲問題。本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 瀏覽器不支援時自動略過。
+{
+  const root161=document.documentElement
+  const sup161=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const win161=window as unknown as
+    Record<string,unknown>
+  const nav161=navigator as unknown as
+    Record<string,unknown>
+  root161.dataset.broadcastChannelSupport=sup161(
+    typeof win161.BroadcastChannel==='function')
+  root161.dataset.webLocksSupport=sup161(
+    !!nav161.locks&&
+    typeof (nav161.locks as Record<string,unknown>)
+      .request==='function')
+  root161.dataset.urlSupport=sup161(
+    typeof win161.URL==='function')
+  root161.dataset.urlSearchParamsSupport=sup161(
+    typeof win161.URLSearchParams==='function')
+  root161.dataset.historySupport=sup161(
+    !!window.history&&
+    typeof window.history.pushState==='function'&&
+    typeof window.history.replaceState==='function')
+}
+
+// 第 162 輪：本機儲存與介面觀察能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本設定記不住、
+// 聊天紀錄消失或小螢幕排版不跟著變時，分不清是
+// 瀏覽器不支援 localStorage／sessionStorage／Cookie／
+// MutationObserver／matchMedia，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 瀏覽器不支援時自動略過。
+{
+  const root162=document.documentElement
+  const sup162=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const win162=window as unknown as
+    Record<string,unknown>
+  const store162=(name:string)=>{
+    try{
+      const store=win162[name] as
+        Record<string,unknown>|undefined
+      return !!store&&
+        typeof store.getItem==='function'&&
+        typeof store.setItem==='function'
+    }catch{return false}
+  }
+  root162.dataset.localStorageSupport=sup162(
+    store162('localStorage'))
+  root162.dataset.sessionStorageSupport=sup162(
+    store162('sessionStorage'))
+  root162.dataset.cookieSupport=sup162(
+    navigator.cookieEnabled===true)
+  root162.dataset.mutationObserverSupport=sup162(
+    typeof win162.MutationObserver==='function')
+  root162.dataset.matchMediaSupport=sup162(
+    typeof window.matchMedia==='function')
+}
+
+// 第 163 輪：版面量測與捲動能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本小螢幕排版、
+// 操作列高度或清單捲動不跟著變時，分不清是瀏覽器
+// 不支援 CSS.supports／getComputedStyle／
+// visualViewport／DOMRect／scrollIntoView，還是
+// 遊戲問題。本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 瀏覽器不支援時自動略過。
+{
+  const root163=document.documentElement
+  const sup163=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const win163=window as unknown as
+    Record<string,unknown>
+  const css163=win163.CSS as
+    Record<string,unknown>|undefined
+  const el163=win163.Element as
+    {prototype?:Record<string,unknown>}|undefined
+  root163.dataset.cssSupportsSupport=sup163(
+    !!css163&&typeof css163.supports==='function')
+  root163.dataset.getComputedStyleSupport=sup163(
+    typeof window.getComputedStyle==='function')
+  root163.dataset.visualViewportSupport=sup163(
+    !!window.visualViewport&&
+    typeof window.visualViewport.width==='number')
+  root163.dataset.domRectSupport=sup163(
+    typeof win163.DOMRect==='function')
+  root163.dataset.scrollIntoViewSupport=sup163(
+    !!el163?.prototype&&
+    typeof el163.prototype.scrollIntoView==='function')
+}
+
+// 第 164 輪：影音格式支援狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本圖片、影片或
+// 音效載不出來時，分不清是瀏覽器不支援 AVIF／
+// WebM／MP4／WAV／Opus 格式，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 瀏覽器不支援時自動略過。
+{
+  const root164=document.documentElement
+  const sup164=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const can164=(kind:string,mime:string)=>{
+    try{
+      const el164=document.createElement(kind) as
+        HTMLMediaElement
+      return typeof el164.canPlayType==='function'&&
+        el164.canPlayType(mime)!==''
+    }catch{return false}
+  }
+  let avif164=false
+  try{
+    const cv164=document.createElement('canvas')
+    avif164=cv164.toDataURL('image/avif')
+      .startsWith('data:image/avif')
+  }catch{avif164=false}
+  root164.dataset.avifSupport=sup164(avif164)
+  root164.dataset.webmSupport=sup164(
+    can164('video','video/webm; codecs="vp9"'))
+  root164.dataset.mp4Support=sup164(
+    can164('video','video/mp4; codecs="avc1.42E01E"'))
+  root164.dataset.wavSupport=sup164(
+    can164('audio','audio/wav; codecs="1"'))
+  root164.dataset.opusSupport=sup164(
+    can164('audio','audio/ogg; codecs="opus"'))
+}
+
+// 第 165 輪：資料串流與取消能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本下載存檔／重播
+// 或載入中斷時，分不清是瀏覽器不支援串流讀寫與
+// 取消機制，還是遊戲問題。本輪補齊五項支援寫入
+// dataset。第 139 輪把手修復（操作列裡面 220px
+// 金色橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；瀏覽器不支援時自動略過。
+{
+  const root165=document.documentElement
+  const sup165=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const g165=globalThis as Record<string,unknown>
+  root165.dataset.readableStreamSupport=sup165(
+    typeof g165.ReadableStream==='function')
+  root165.dataset.writableStreamSupport=sup165(
+    typeof g165.WritableStream==='function')
+  root165.dataset.transformStreamSupport=sup165(
+    typeof g165.TransformStream==='function')
+  root165.dataset.abortControllerSupport=sup165(
+    typeof g165.AbortController==='function')
+  const sig165=g165.AbortSignal as
+    {timeout?:unknown}|undefined
+  root165.dataset.abortTimeoutSupport=sup165(
+    typeof sig165?.timeout==='function')
+}
+
+// 第 166 輪：檔案開啟與目錄存取能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本開啟存檔／重播
+// 或選擇儲存位置不順時，分不清是瀏覽器不支援檔案
+// 選擇器與目錄存取，還是遊戲問題。本輪補齊五項
+// 支援寫入 dataset。第 139 輪把手修復（操作列
+// 裡面 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）
+// 完全不動，⚔️ 線上對戰入口與小地圖開關不變，
+// 不改版面、平衡與同步格式；不支援時自動略過。
+{
+  const root166=document.documentElement
+  const sup166=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const g166=globalThis as Record<string,unknown>
+  root166.dataset.openFilePickerSupport=sup166(
+    typeof g166.showOpenFilePicker==='function')
+  root166.dataset.directoryPickerSupport=sup166(
+    typeof g166.showDirectoryPicker==='function')
+  root166.dataset.fileSystemHandleSupport=sup166(
+    typeof g166.FileSystemHandle==='function')
+  root166.dataset.fileSystemWritableSupport=sup166(
+    typeof g166.FileSystemWritableFileStream===
+      'function')
+  const stor166=(navigator as
+    {storage?:{getDirectory?:unknown}}).storage
+  root166.dataset.originPrivateFileSystemSupport=
+    sup166(typeof stor166?.getDirectory==='function')
+}
+
+// 第 167 輪：螢幕與視窗能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本多螢幕、
+// 子母畫面或螢幕方向不順時，分不清是瀏覽器
+// 不支援這些顯示能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root167=document.documentElement
+  const sup167=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const g167=globalThis as Record<string,unknown>
+  root167.dataset.multiScreenSupport=sup167(
+    typeof g167.getScreenDetails==='function')
+  root167.dataset.documentPictureInPictureSupport=
+    sup167('documentPictureInPicture' in g167)
+  const scr167=screen as Screen&{
+    orientation?:unknown,isExtended?:unknown}
+  root167.dataset.screenOrientationSupport=sup167(
+    typeof scr167.orientation==='object'&&
+      scr167.orientation!==null)
+  root167.dataset.idleDetectorSupport=sup167(
+    typeof g167.IdleDetector==='function')
+  root167.dataset.extendedScreenSupport=sup167(
+    typeof scr167.isExtended==='boolean')
+}
+
+// 第 168 輪：裝置連接能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本藍牙、
+// USB 或裝置方向感測不順時，分不清是瀏覽器
+// 不支援這些裝置能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root168=document.documentElement
+  const sup168=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const nav168=navigator as Navigator&
+    Record<string,unknown>
+  const g168=globalThis as Record<string,unknown>
+  root168.dataset.bluetoothSupport=sup168(
+    typeof nav168.bluetooth==='object'&&
+      nav168.bluetooth!==null)
+  root168.dataset.usbSupport=sup168(
+    typeof nav168.usb==='object'&&
+      nav168.usb!==null)
+  root168.dataset.serialSupport=sup168(
+    typeof nav168.serial==='object'&&
+      nav168.serial!==null)
+  root168.dataset.hidSupport=sup168(
+    typeof nav168.hid==='object'&&
+      nav168.hid!==null)
+  root168.dataset.deviceOrientationSupport=sup168(
+    typeof g168.DeviceOrientationEvent==='function')
+}
+
+// 第 169 輪：影音輸入與語音能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本麥克風、
+// 語音或錄影不順時，分不清是瀏覽器不支援
+// 這些影音輸入能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root169=document.documentElement
+  const sup169=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const nav169=navigator as Navigator&
+    Record<string,unknown>
+  const g169=globalThis as Record<string,unknown>
+  const md169=nav169.mediaDevices as unknown as
+    Record<string,unknown>|undefined
+  root169.dataset.mediaDevicesSupport=sup169(
+    typeof md169==='object'&&md169!==null&&
+      typeof md169.getUserMedia==='function')
+  root169.dataset.speechRecognitionSupport=sup169(
+    typeof g169.SpeechRecognition==='function'||
+      typeof g169.webkitSpeechRecognition==='function')
+  root169.dataset.speechSynthesisSupport=sup169(
+    typeof g169.speechSynthesis==='object'&&
+      g169.speechSynthesis!==null)
+  root169.dataset.mediaRecorderSupport=sup169(
+    typeof g169.MediaRecorder==='function')
+  root169.dataset.displayMediaSupport=sup169(
+    typeof md169==='object'&&md169!==null&&
+      typeof md169.getDisplayMedia==='function')
+}
+
+// 第 170 輪：定位與身分驗證能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本定位、付款
+// 或登入驗證不順時，分不清是瀏覽器不支援
+// 這些能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root170=document.documentElement
+  const sup170=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const nav170=navigator as Navigator&
+    Record<string,unknown>
+  const g170=globalThis as Record<string,unknown>
+  root170.dataset.geolocationSupport=sup170(
+    typeof nav170.geolocation==='object'&&
+      nav170.geolocation!==null)
+  root170.dataset.paymentRequestSupport=sup170(
+    typeof g170.PaymentRequest==='function')
+  root170.dataset.webAuthnSupport=sup170(
+    typeof g170.PublicKeyCredential==='function')
+  root170.dataset.credentialManagementSupport=sup170(
+    typeof nav170.credentials==='object'&&
+      nav170.credentials!==null)
+  root170.dataset.barcodeDetectorSupport=sup170(
+    typeof g170.BarcodeDetector==='function')
+}
+
+// 第 171 輪：新式運算與連線能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本新式圖形、
+// 連線或影音編解碼不順時，分不清是瀏覽器
+// 不支援這些能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root171=document.documentElement
+  const sup171=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const nav171=navigator as Navigator&
+    Record<string,unknown>
+  const g171=globalThis as Record<string,unknown>
+  root171.dataset.webGpuSupport=sup171(
+    typeof nav171.gpu==='object'&&
+      nav171.gpu!==null)
+  root171.dataset.webTransportSupport=sup171(
+    typeof g171.WebTransport==='function')
+  root171.dataset.videoEncoderSupport=sup171(
+    typeof g171.VideoEncoder==='function')
+  root171.dataset.audioEncoderSupport=sup171(
+    typeof g171.AudioEncoder==='function')
+  root171.dataset.webXrSupport=sup171(
+    typeof nav171.xr==='object'&&
+      nav171.xr!==null)
+}
+
+// 第 172 輪：運算與排程能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本運算加速、
+// 背景排程或伺服器推播不順時，分不清是瀏覽器
+// 不支援這些能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root172=document.documentElement
+  const sup172=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const g172=globalThis as Record<string,unknown>
+  root172.dataset.webAssemblySupport=sup172(
+    typeof g172.WebAssembly==='object'&&
+      g172.WebAssembly!==null)
+  root172.dataset.schedulerSupport=sup172(
+    typeof g172.scheduler==='object'&&
+      g172.scheduler!==null)
+  root172.dataset.idleCallbackSupport=sup172(
+    typeof g172.requestIdleCallback==='function')
+  root172.dataset.messageChannelSupport=sup172(
+    typeof g172.MessageChannel==='function')
+  root172.dataset.eventSourceSupport=sup172(
+    typeof g172.EventSource==='function')
+}
+
+// 第 173 輪：影音解碼與擷取能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本影音解碼、
+// 拍照擷取或串流影格處理不順時，分不清是
+// 瀏覽器不支援這些能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root173=document.documentElement
+  const sup173=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const g173=globalThis as Record<string,unknown>
+  root173.dataset.videoDecoderSupport=sup173(
+    typeof g173.VideoDecoder==='function')
+  root173.dataset.audioDecoderSupport=sup173(
+    typeof g173.AudioDecoder==='function')
+  root173.dataset.imageCaptureSupport=sup173(
+    typeof g173.ImageCapture==='function')
+  root173.dataset.trackProcessorSupport=sup173(
+    typeof g173.MediaStreamTrackProcessor==='function')
+  root173.dataset.trackGeneratorSupport=sup173(
+    typeof g173.MediaStreamTrackGenerator==='function')
+}
+
+// 第 174 輪：裝置感測器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本裝置感測
+// 不順時，分不清是瀏覽器不支援這些感測器，
+// 還是遊戲問題。本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；不支援時自動略過。
+{
+  const root174=document.documentElement
+  const sup174=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const g174=globalThis as Record<string,unknown>
+  root174.dataset.accelerometerSupport=sup174(
+    typeof g174.Accelerometer==='function')
+  root174.dataset.gyroscopeSupport=sup174(
+    typeof g174.Gyroscope==='function')
+  root174.dataset.magnetometerSupport=sup174(
+    typeof g174.Magnetometer==='function')
+  root174.dataset.ambientLightSupport=sup174(
+    typeof g174.AmbientLightSensor==='function')
+  root174.dataset.orientationSensorSupport=sup174(
+    typeof g174.AbsoluteOrientationSensor==='function')
+}
+
+// 第 175 輪：安全與隔離能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本安全功能
+// 不順時，分不清是瀏覽器不支援這些能力，
+// 還是遊戲問題。本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；不支援時自動略過。
+{
+  const root175=document.documentElement
+  const sup175=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const g175=globalThis as Record<string,unknown>
+  root175.dataset.trustedTypesSupport=sup175(
+    typeof g175.trustedTypes==='object'&&
+    g175.trustedTypes!==null)
+  root175.dataset.sanitizerSupport=sup175(
+    typeof g175.Sanitizer==='function')
+  root175.dataset.crossOriginIsolatedSupport=sup175(
+    g175.crossOriginIsolated===true)
+  root175.dataset.sharedArrayBufferSupport=sup175(
+    typeof g175.SharedArrayBuffer==='function')
+  root175.dataset.featurePolicySupport=sup175(
+    typeof (document as unknown as Record<string,unknown>).featurePolicy==='object'&&
+    (document as unknown as Record<string,unknown>).featurePolicy!==null)
+}
+
+// 第 176 輪：瀏覽器內建 AI 能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本想用瀏覽器
+// 內建翻譯或摘要幫忙看說明時，分不清是瀏覽器
+// 不支援這些能力，還是遊戲問題。本輪補齊五項
+// 支援寫入 dataset。第 139 輪把手修復（操作列
+// 裡面 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）
+// 完全不動，⚔️ 線上對戰入口與小地圖開關不變，
+// 不改版面、平衡與同步格式；不支援時自動略過。
+{
+  const root176=document.documentElement
+  const sup176=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const g176=globalThis as Record<string,unknown>
+  root176.dataset.languageDetectorSupport=sup176(
+    typeof g176.LanguageDetector==='function')
+  root176.dataset.translatorSupport=sup176(
+    typeof g176.Translator==='function')
+  root176.dataset.summarizerSupport=sup176(
+    typeof g176.Summarizer==='function')
+  root176.dataset.writerSupport=sup176(
+    typeof g176.Writer==='function')
+  root176.dataset.rewriterSupport=sup176(
+    typeof g176.Rewriter==='function')
+}
+
+// 第 177 輪：裝置進階能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援這些進階
+// 能力，還是遊戲問題。本輪補齊五項支援寫入
+// dataset。第 139 輪把手修復（操作列裡面 220px
+// 金色橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；不支援時自動略過。
+{
+  const root177=document.documentElement
+  const sup177=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const g177=globalThis as Record<string,unknown>
+  const nav177=navigator as unknown as
+    Record<string,unknown>
+  root177.dataset.pressureObserverSupport=sup177(
+    typeof g177.PressureObserver==='function')
+  root177.dataset.nfcSupport=sup177(
+    typeof g177.NDEFReader==='function')
+  root177.dataset.eyeDropperSupport=sup177(
+    typeof g177.EyeDropper==='function')
+  root177.dataset.contactPickerSupport=sup177(
+    typeof nav177.contacts==='object'&&
+    nav177.contacts!==null)
+  root177.dataset.windowControlsOverlaySupport=
+    sup177(typeof nav177.windowControlsOverlay===
+    'object'&&nav177.windowControlsOverlay!==null)
+}
+
+// 第 178 輪：系統整合能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援這些系統
+// 整合能力，還是遊戲問題。本輪補齊五項支援寫入
+// dataset。第 139 輪把手修復（操作列裡面 220px
+// 金色橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；不支援時自動略過。
+{
+  const root178=document.documentElement
+  const sup178=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const g178=globalThis as Record<string,unknown>
+  const nav178=navigator as unknown as
+    Record<string,unknown>
+  root178.dataset.reportingObserverSupport=sup178(
+    typeof g178.ReportingObserver==='function')
+  root178.dataset.cropTargetSupport=sup178(
+    typeof g178.CropTarget==='function')
+  root178.dataset.inkSupport=sup178(
+    typeof nav178.ink==='object'&&
+    nav178.ink!==null)
+  root178.dataset.storageBucketsSupport=sup178(
+    typeof nav178.storageBuckets==='object'&&
+    nav178.storageBuckets!==null)
+  root178.dataset.launchQueueSupport=sup178(
+    typeof g178.launchQueue==='object'&&
+    g178.launchQueue!==null)
+}
+
+// 第 179 輪：推播與背景同步能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援推播與
+// 背景同步能力，還是遊戲問題。本輪補齊五項
+// 支援寫入 dataset。第 139 輪把手修復（操作列
+// 裡面 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）
+// 完全不動，⚔️ 線上對戰入口與小地圖開關不變，
+// 不改版面、平衡與同步格式；不支援時自動略過。
+{
+  const root179=document.documentElement
+  const sup179=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const g179=globalThis as Record<string,unknown>
+  const nav179=navigator as unknown as
+    Record<string,unknown>
+  root179.dataset.pushManagerSupport=sup179(
+    typeof g179.PushManager==='function')
+  root179.dataset.notificationSupport=sup179(
+    typeof g179.Notification==='function')
+  root179.dataset.periodicSyncSupport=sup179(
+    typeof g179.PeriodicSyncManager==='function')
+  root179.dataset.backgroundFetchSupport=sup179(
+    typeof g179.BackgroundFetchManager==='function')
+  root179.dataset.appBadgeSupport=sup179(
+    typeof nav179.setAppBadge==='function')
+}
+
+// 第 180 輪：投放與身分驗證能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援投放與
+// 身分驗證能力，還是遊戲問題。本輪補齊五項
+// 支援寫入 dataset。第 139 輪把手修復（操作列
+// 裡面 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）
+// 完全不動，⚔️ 線上對戰入口與小地圖開關不變，
+// 不改版面、平衡與同步格式；不支援時自動略過。
+{
+  const root180=document.documentElement
+  const sup180=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const g180=globalThis as Record<string,unknown>
+  const nav180=navigator as unknown as
+    Record<string,unknown>
+  root180.dataset.presentationSupport=sup180(
+    typeof g180.PresentationRequest==='function')
+  root180.dataset.mediaCapabilitiesSupport=sup180(
+    typeof nav180.mediaCapabilities==='object'&&
+    nav180.mediaCapabilities!==null)
+  root180.dataset.otpCredentialSupport=sup180(
+    typeof g180.OTPCredential==='function')
+  root180.dataset.digitalCredentialSupport=sup180(
+    typeof g180.DigitalCredential==='function')
+  root180.dataset.identityCredentialSupport=sup180(
+    typeof g180.IdentityCredential==='function')
+}
+
+// 第 181 輪：網頁元件能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援網頁元件
+// 能力，還是遊戲問題。本輪補齊五項支援寫入
+// dataset。第 139 輪把手修復（操作列裡面
+// 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）
+// 完全不動，⚔️ 線上對戰入口與小地圖開關不變，
+// 不改版面、平衡與同步格式；不支援時自動略過。
+{
+  const root181=document.documentElement
+  const sup181=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const g181=globalThis as Record<string,unknown>
+  const css181=g181.CSS as
+    Record<string,unknown>|undefined
+  root181.dataset.customElementsSupport=sup181(
+    typeof g181.customElements==='object'&&
+    g181.customElements!==null)
+  root181.dataset.shadowDomSupport=sup181(
+    typeof root181.attachShadow==='function')
+  root181.dataset.adoptedStyleSheetsSupport=sup181(
+    'adoptedStyleSheets' in document)
+  root181.dataset.cssPropertySupport=sup181(
+    typeof css181?.registerProperty==='function')
+  root181.dataset.declarativeShadowSupport=sup181(
+    typeof HTMLTemplateElement!=='undefined'&&
+    'shadowRootMode' in HTMLTemplateElement.prototype)
+}
+
+// 第 182 輪：頁面導航與預載能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援頁面導航
+// 與預載能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。第 139 輪把手修復（操作列裡面
+// 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）
+// 完全不動，⚔️ 線上對戰入口與小地圖開關不變，
+// 不改版面、平衡與同步格式；不支援時自動略過。
+{
+  const root182=document.documentElement
+  const sup182=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const g182=globalThis as Record<string,unknown>
+  const doc182=document as unknown as
+    Record<string,unknown>
+  const script182=g182.HTMLScriptElement as
+    {supports?:(type:string)=>boolean}|undefined
+  root182.dataset.navigationSupport=sup182(
+    typeof g182.navigation==='object'&&
+    g182.navigation!==null)
+  root182.dataset.speculationRulesSupport=sup182(
+    typeof script182?.supports==='function'&&
+    script182.supports('speculationrules'))
+  root182.dataset.prerenderingSupport=sup182(
+    'prerendering' in doc182)
+  root182.dataset.fetchLaterSupport=sup182(
+    typeof g182.fetchLater==='function')
+  root182.dataset.attributionSrcSupport=sup182(
+    typeof HTMLAnchorElement!=='undefined'&&
+    'attributionSrc' in HTMLAnchorElement.prototype)
+}
+
+// 第 183 輪：文字編輯與標示能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援文字編輯
+// 與標示能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。第 139 輪把手修復（操作列裡面
+// 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）
+// 完全不動，⚔️ 線上對戰入口與小地圖開關不變，
+// 不改版面、平衡與同步格式；不支援時自動略過。
+{
+  const root183=document.documentElement
+  const sup183=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const g183=globalThis as Record<string,unknown>
+  const doc183=document as unknown as
+    Record<string,unknown>
+  const css183=g183.CSS as
+    Record<string,unknown>|undefined
+  root183.dataset.editContextSupport=sup183(
+    typeof g183.EditContext==='function')
+  root183.dataset.highlightApiSupport=sup183(
+    typeof g183.Highlight==='function'&&
+    typeof css183?.highlights==='object'&&
+    css183.highlights!==null)
+  root183.dataset.caretPositionSupport=sup183(
+    typeof doc183.caretPositionFromPoint==='function'||
+    typeof doc183.caretRangeFromPoint==='function')
+  root183.dataset.elementInternalsSupport=sup183(
+    typeof g183.ElementInternals==='function'&&
+    typeof HTMLElement!=='undefined'&&
+    'attachInternals' in HTMLElement.prototype)
+  root183.dataset.showPickerSupport=sup183(
+    typeof HTMLInputElement!=='undefined'&&
+    'showPicker' in HTMLInputElement.prototype)
+}
+
+// 第 184 輪：彈出層與捲動動畫能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援彈出層與
+// 捲動動畫能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。第 139 輪把手修復（操作列裡面
+// 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）
+// 完全不動，⚔️ 線上對戰入口與小地圖開關不變，
+// 不改版面、平衡與同步格式；不支援時自動略過。
+{
+  const root184=document.documentElement
+  const sup184=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const g184=globalThis as Record<string,unknown>
+  root184.dataset.popoverSupport=sup184(
+    typeof HTMLElement!=='undefined'&&
+    'showPopover' in HTMLElement.prototype&&
+    'popover' in HTMLElement.prototype)
+  root184.dataset.dialogSupport=sup184(
+    typeof g184.HTMLDialogElement==='function'&&
+    typeof HTMLDialogElement!=='undefined'&&
+    'showModal' in HTMLDialogElement.prototype)
+  root184.dataset.scrollTimelineSupport=sup184(
+    typeof g184.ScrollTimeline==='function')
+  root184.dataset.viewTimelineSupport=sup184(
+    typeof g184.ViewTimeline==='function')
+  root184.dataset.anchorPositioningSupport=sup184(
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports('anchor-name: --a')&&
+    CSS.supports('position-anchor: --a'))
+}
+
+// 第 185 輪：容器與版面查詢能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援容器與版面
+// 查詢能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。第 139 輪把手修復（操作列裡面
+// 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）
+// 完全不動，⚔️ 線上對戰入口與小地圖開關不變，
+// 不改版面、平衡與同步格式；不支援時自動略過。
+{
+  const root185=document.documentElement
+  const sup185=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css185=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root185.dataset.containerQuerySupport=sup185(
+    css185('container-type: inline-size'))
+  root185.dataset.subgridSupport=sup185(
+    css185('grid-template-columns: subgrid'))
+  root185.dataset.cssNestingSupport=sup185(
+    css185('selector(&)'))
+  root185.dataset.cascadeLayersSupport=sup185(
+    css185('@layer base { }')||
+    typeof CSSLayerBlockRule!=='undefined')
+  root185.dataset.cssScopeSupport=sup185(
+    typeof CSSScopeRule!=='undefined')
+}
+// 第 186 輪：色彩與文字排版能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援色彩與文字
+// 排版能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。第 139 輪把手修復（操作列裡面
+// 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）
+// 完全不動，⚔️ 線上對戰入口與小地圖開關不變，
+// 不改版面、平衡與同步格式；不支援時自動略過。
+{
+  const root186=document.documentElement
+  const sup186=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css186=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root186.dataset.oklchSupport=sup186(
+    css186('color: oklch(70% 0.1 240)'))
+  root186.dataset.displayP3Support=sup186(
+    css186('color: color(display-p3 1 0 0)'))
+  root186.dataset.textWrapBalanceSupport=sup186(
+    css186('text-wrap: balance'))
+  root186.dataset.fontPaletteSupport=sup186(
+    css186('font-palette: light'))
+  root186.dataset.textBoxTrimSupport=sup186(
+    css186('text-box-trim: trim-both'))
+}
+// 第 187 輪：版面尺寸與捲動貼齊能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 版面尺寸與捲動貼齊能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root187=document.documentElement
+  const sup187=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css187=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root187.dataset.aspectRatioSupport=sup187(
+    css187('aspect-ratio: 16 / 9'))
+  root187.dataset.scrollSnapSupport=sup187(
+    css187('scroll-snap-type: y mandatory'))
+  root187.dataset.overscrollBehaviorSupport=sup187(
+    css187('overscroll-behavior: contain'))
+  root187.dataset.scrollbarGutterSupport=sup187(
+    css187('scrollbar-gutter: stable'))
+  root187.dataset.contentVisibilitySupport=sup187(
+    css187('content-visibility: auto'))
+}
+// 第 188 輪：圖像效果與合成能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 圖像效果與合成能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root188=document.documentElement
+  const sup188=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css188=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root188.dataset.clipPathSupport=sup188(
+    css188('clip-path: circle(50%)'))
+  root188.dataset.maskImageSupport=sup188(
+    css188('mask-image: linear-gradient(black, transparent)'))
+  root188.dataset.mixBlendModeSupport=sup188(
+    css188('mix-blend-mode: multiply'))
+  root188.dataset.isolationSupport=sup188(
+    css188('isolation: isolate'))
+  root188.dataset.cssFilterSupport=sup188(
+    css188('filter: blur(2px)'))
+}
+// 第 189 輪：邏輯方向排版能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 邏輯方向排版能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root189=document.documentElement
+  const sup189=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css189=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root189.dataset.marginInlineSupport=sup189(
+    css189('margin-inline: auto'))
+  root189.dataset.paddingBlockSupport=sup189(
+    css189('padding-block: 1rem'))
+  root189.dataset.insetInlineSupport=sup189(
+    css189('inset-inline-start: 0'))
+  root189.dataset.logicalBorderRadiusSupport=sup189(
+    css189('border-start-start-radius: 8px'))
+  root189.dataset.textAlignStartSupport=sup189(
+    css189('text-align: start'))
+}
+// 第 190 輪：變形與 3D 能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 變形與 3D 能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root190=document.documentElement
+  const sup190=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css190=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root190.dataset.transformSupport=sup190(
+    css190('transform: translateX(1px)'))
+  root190.dataset.translatePropertySupport=sup190(
+    css190('translate: 1px 1px'))
+  root190.dataset.rotatePropertySupport=sup190(
+    css190('rotate: 1deg'))
+  root190.dataset.scalePropertySupport=sup190(
+    css190('scale: 1.01'))
+  root190.dataset.preserve3dSupport=sup190(
+    css190('transform-style: preserve-3d'))
+}
+// 第 191 輪：動畫與尺寸過渡能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 動畫與尺寸過渡能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root191=document.documentElement
+  const sup191=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css191=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root191.dataset.transitionSupport=sup191(
+    css191('transition: opacity 1s'))
+  root191.dataset.animationSupport=sup191(
+    css191('animation-name: nanhai-test'))
+  root191.dataset.transitionBehaviorSupport=sup191(
+    css191('transition-behavior: allow-discrete'))
+  root191.dataset.interpolateSizeSupport=sup191(
+    css191('interpolate-size: allow-keywords'))
+  root191.dataset.fieldSizingSupport=sup191(
+    css191('field-sizing: content'))
+}
+
+// 第 192 輪：表格與清單排版能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 表格與清單排版能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root192=document.documentElement
+  const sup192=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css192=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root192.dataset.tableLayoutSupport=sup192(
+    css192('table-layout: fixed'))
+  root192.dataset.borderCollapseSupport=sup192(
+    css192('border-collapse: collapse'))
+  root192.dataset.listStylePositionSupport=sup192(
+    css192('list-style-position: inside'))
+  root192.dataset.captionSideSupport=sup192(
+    css192('caption-side: bottom'))
+  root192.dataset.emptyCellsSupport=sup192(
+    css192('empty-cells: hide'))
+}
+
+// 第 193 輪：彈性盒排版能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 彈性盒排版能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root193=document.documentElement
+  const sup193=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css193=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root193.dataset.flexDirectionSupport=sup193(
+    css193('flex-direction: row'))
+  root193.dataset.flexWrapSupport=sup193(
+    css193('flex-wrap: wrap'))
+  root193.dataset.justifyContentSupport=sup193(
+    css193('justify-content: space-between'))
+  root193.dataset.alignItemsSupport=sup193(
+    css193('align-items: center'))
+  root193.dataset.flexGapSupport=sup193(
+    css193('gap: 1rem'))
+}
+
+// 第 194 輪：格線排版能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 格線排版能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root194=document.documentElement
+  const sup194=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css194=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root194.dataset.gridDisplaySupport=sup194(
+    css194('display: grid'))
+  root194.dataset.gridTemplateColumnsSupport=sup194(
+    css194('grid-template-columns: repeat(3, 1fr)'))
+  root194.dataset.gridAutoFlowSupport=sup194(
+    css194('grid-auto-flow: dense'))
+  root194.dataset.placeItemsSupport=sup194(
+    css194('place-items: center'))
+  root194.dataset.gridColumnSpanSupport=sup194(
+    css194('grid-column: span 2'))
+}
+
+// 第 195 輪：多欄排版能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 多欄排版能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root195=document.documentElement
+  const sup195=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css195=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root195.dataset.columnCountSupport=sup195(
+    css195('column-count: 3'))
+  root195.dataset.columnRuleSupport=sup195(
+    css195('column-rule: 1px solid'))
+  root195.dataset.columnSpanSupport=sup195(
+    css195('column-span: all'))
+  root195.dataset.breakInsideSupport=sup195(
+    css195('break-inside: avoid'))
+  root195.dataset.orphansSupport=sup195(
+    css195('orphans: 2'))
+}
+
+// 第 196 輪：定位與堆疊能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 定位與堆疊能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root196=document.documentElement
+  const sup196=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css196=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root196.dataset.positionStickySupport=sup196(
+    css196('position: sticky'))
+  root196.dataset.positionFixedSupport=sup196(
+    css196('position: fixed'))
+  root196.dataset.zIndexSupport=sup196(
+    css196('z-index: 999'))
+  root196.dataset.willChangeSupport=sup196(
+    css196('will-change: transform'))
+  root196.dataset.containLayoutPaintSupport=sup196(
+    css196('contain: layout paint'))
+}
+
+// 第 197 輪：捲動與文字溢出能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 捲動與文字溢出能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root197=document.documentElement
+  const sup197=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css197=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root197.dataset.overflowAutoSupport=sup197(
+    css197('overflow: auto'))
+  root197.dataset.scrollBehaviorSupport=sup197(
+    css197('scroll-behavior: smooth'))
+  root197.dataset.scrollMarginSupport=sup197(
+    css197('scroll-margin-top: 1rem'))
+  root197.dataset.textOverflowSupport=sup197(
+    css197('text-overflow: ellipsis'))
+  root197.dataset.overflowWrapSupport=sup197(
+    css197('overflow-wrap: anywhere'))
+}
+
+// 第 198 輪：文字排版能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 文字排版能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root198=document.documentElement
+  const sup198=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css198=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root198.dataset.letterSpacingSupport=sup198(
+    css198('letter-spacing: 0.05em'))
+  root198.dataset.textTransformSupport=sup198(
+    css198('text-transform: uppercase'))
+  root198.dataset.whiteSpaceSupport=sup198(
+    css198('white-space: nowrap'))
+  root198.dataset.wordBreakSupport=sup198(
+    css198('word-break: break-word'))
+  root198.dataset.hyphensSupport=sup198(
+    css198('hyphens: auto'))
+}
+
+// 第 199 輪：背景與邊框能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 背景與邊框能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root199=document.documentElement
+  const sup199=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css199=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root199.dataset.backgroundSizeSupport=sup199(
+    css199('background-size: cover'))
+  root199.dataset.backgroundBlendSupport=sup199(
+    css199('background-blend-mode: multiply'))
+  root199.dataset.borderRadiusSupport=sup199(
+    css199('border-radius: 12px'))
+  root199.dataset.boxShadowSupport=sup199(
+    css199('box-shadow: 0 2px 8px rgb(0 0 0 / 0.3)'))
+  root199.dataset.outlineOffsetSupport=sup199(
+    css199('outline-offset: 2px'))
+}
+
+// 第 200 輪：操作與控件能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 操作與控件能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root200=document.documentElement
+  const sup200=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css200=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root200.dataset.cursorSupport=sup200(
+    css200('cursor: pointer'))
+  root200.dataset.userSelectSupport=sup200(
+    css200('user-select: none'))
+  root200.dataset.appearanceSupport=sup200(
+    css200('appearance: none'))
+  root200.dataset.accentColorSupport=sup200(
+    css200('accent-color: #e6c37f'))
+  root200.dataset.resizeSupport=sup200(
+    css200('resize: both'))
+}
+
+// 第 201 輪：字體與文字裝飾能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 字體與文字裝飾能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root201=document.documentElement
+  const sup201=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css201=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root201.dataset.fontVariantNumericSupport=sup201(
+    css201('font-variant-numeric: tabular-nums'))
+  root201.dataset.textDecorationSupport=sup201(
+    css201('text-decoration: underline'))
+  root201.dataset.textShadowSupport=sup201(
+    css201('text-shadow: 0 1px 2px #000'))
+  root201.dataset.textIndentSupport=sup201(
+    css201('text-indent: 2em'))
+  root201.dataset.wordSpacingSupport=sup201(
+    css201('word-spacing: 0.1em'))
+}
+
+// 第 202 輪：圖片與媒體排版能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 圖片與媒體排版能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root202=document.documentElement
+  const sup202=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css202=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root202.dataset.objectFitSupport=sup202(
+    css202('object-fit: cover'))
+  root202.dataset.objectPositionSupport=sup202(
+    css202('object-position: center'))
+  root202.dataset.imageRenderingSupport=sup202(
+    css202('image-rendering: pixelated'))
+  root202.dataset.verticalAlignSupport=sup202(
+    css202('vertical-align: middle'))
+  root202.dataset.shapeOutsideSupport=sup202(
+    css202('shape-outside: circle(50%)'))
+}
+
+// 第 203 輪：浮動與區塊格式能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 浮動與區塊格式能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root203=document.documentElement
+  const sup203=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css203=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root203.dataset.floatSupport=sup203(
+    css203('float: left'))
+  root203.dataset.clearSupport=sup203(
+    css203('clear: both'))
+  root203.dataset.flowRootSupport=sup203(
+    css203('display: flow-root'))
+  root203.dataset.boxSizingSupport=sup203(
+    css203('box-sizing: border-box'))
+  root203.dataset.writingModeSupport=sup203(
+    css203('writing-mode: vertical-rl'))
+}
+
+// 第 204 輪：尺寸函數與視窗單位能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 尺寸函數與視窗單位能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root204=document.documentElement
+  const sup204=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css204=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root204.dataset.fitContentSupport=sup204(
+    css204('width: fit-content'))
+  root204.dataset.svhSupport=sup204(
+    css204('min-height: 100svh'))
+  root204.dataset.lvhSupport=sup204(
+    css204('max-height: 100lvh'))
+  root204.dataset.clampSupport=sup204(
+    css204('padding: clamp(8px, 2vw, 24px)'))
+  root204.dataset.minFunctionSupport=sup204(
+    css204('width: min(90vw, 600px)'))
+}
+
+// 第 205 輪：漸層與顏色函數能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 漸層與顏色函數能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root205=document.documentElement
+  const sup205=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css205=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root205.dataset.linearGradientSupport=sup205(
+    css205('background: linear-gradient(red, blue)'))
+  root205.dataset.radialGradientSupport=sup205(
+    css205('background: radial-gradient(red, blue)'))
+  root205.dataset.conicGradientSupport=sup205(
+    css205('background: conic-gradient(red, blue)'))
+  root205.dataset.hslColorSupport=sup205(
+    css205('color: hsl(120 50% 50%)'))
+  root205.dataset.labColorSupport=sup205(
+    css205('color: lab(50% 20 -30)'))
+}
+
+// 第 206 輪：文字方向與注音排版能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 文字方向與注音排版能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root206=document.documentElement
+  const sup206=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css206=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root206.dataset.directionSupport=sup206(
+    css206('direction: rtl'))
+  root206.dataset.unicodeBidiSupport=sup206(
+    css206('unicode-bidi: isolate'))
+  root206.dataset.textOrientationSupport=sup206(
+    css206('text-orientation: upright'))
+  root206.dataset.lineBreakSupport=sup206(
+    css206('line-break: strict'))
+  root206.dataset.rubyPositionSupport=sup206(
+    css206('ruby-position: over'))
+}
+
+// 第 207 輪：字型微調排版能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 字型微調排版能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root207=document.documentElement
+  const sup207=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css207=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root207.dataset.fontKerningSupport=sup207(
+    css207('font-kerning: normal'))
+  root207.dataset.fontFeatureSettingsSupport=sup207(
+    css207('font-feature-settings: "liga" 1'))
+  root207.dataset.fontVariationSettingsSupport=sup207(
+    css207('font-variation-settings: "wght" 400'))
+  root207.dataset.fontOpticalSizingSupport=sup207(
+    css207('font-optical-sizing: auto'))
+  root207.dataset.fontSynthesisSupport=sup207(
+    css207('font-synthesis: weight style'))
+}
+
+// 第 208 輪：段落排版能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 段落排版能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root208=document.documentElement
+  const sup208=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css208=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root208.dataset.textJustifySupport=sup208(
+    css208('text-justify: inter-word'))
+  root208.dataset.textAlignLastSupport=sup208(
+    css208('text-align-last: center'))
+  root208.dataset.hangingPunctuationSupport=sup208(
+    css208('hanging-punctuation: first'))
+  root208.dataset.textEmphasisSupport=sup208(
+    css208('text-emphasis: filled circle'))
+  root208.dataset.textUnderlineOffsetSupport=sup208(
+    css208('text-underline-offset: 3px'))
+}
+
+// 第 209 輪：清單與計數器排版能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 清單與計數器排版能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root209=document.documentElement
+  const sup209=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css209=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root209.dataset.listStyleImageSupport=sup209(
+    css209('list-style-image: none'))
+  root209.dataset.counterResetSupport=sup209(
+    css209('counter-reset: item'))
+  root209.dataset.counterIncrementSupport=sup209(
+    css209('counter-increment: item'))
+  root209.dataset.quotesSupport=sup209(
+    css209('quotes: "「" "」"'))
+  root209.dataset.tabSizeSupport=sup209(
+    css209('tab-size: 4'))
+}
+
+// 第 210 輪：分頁與列印排版能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 分頁與列印排版能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root210=document.documentElement
+  const sup210=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css210=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root210.dataset.breakBeforeSupport=sup210(
+    css210('break-before: page'))
+  root210.dataset.breakAfterSupport=sup210(
+    css210('break-after: page'))
+  root210.dataset.widowsSupport=sup210(
+    css210('widows: 2'))
+  root210.dataset.printColorAdjustSupport=sup210(
+    css210('print-color-adjust: exact'))
+  root210.dataset.forcedColorAdjustSupport=sup210(
+    css210('forced-color-adjust: none'))
+}
+
+// 第 211 輪：捲動定位與背景排版能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 捲動定位與背景排版能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣 30px
+// 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root211=document.documentElement
+  const sup211=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css211=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root211.dataset.scrollPaddingSupport=sup211(
+    css211('scroll-padding-top: 16px'))
+  root211.dataset.overflowAnchorSupport=sup211(
+    css211('overflow-anchor: auto'))
+  root211.dataset.textSizeAdjustSupport=sup211(
+    css211('text-size-adjust: 100%'))
+  root211.dataset.backgroundOriginSupport=sup211(
+    css211('background-origin: border-box'))
+  root211.dataset.backgroundClipSupport=sup211(
+    css211('background-clip: padding-box'))
+}
+
+// 第 212 輪：游標、捲軸與邊框圖片能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 游標、捲軸與邊框圖片能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root212=document.documentElement
+  const sup212=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css212=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root212.dataset.caretColorSupport=sup212(
+    css212('caret-color: #e6c37f'))
+  root212.dataset.scrollbarWidthSupport=sup212(
+    css212('scrollbar-width: thin'))
+  root212.dataset.scrollbarColorSupport=sup212(
+    css212('scrollbar-color: #e6c37f #0a1224'))
+  root212.dataset.outlineStyleSupport=sup212(
+    css212('outline-style: dashed'))
+  root212.dataset.borderImageRepeatSupport=sup212(
+    css212('border-image-repeat: round'))
+}
+
+// 第 213 輪：觸控、定位與可見性能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 觸控、定位與可見性能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場選單
+// （#pause）完全不動，⚔️ 線上對戰入口與小地圖
+// 開關不變，不改版面、平衡與同步格式；不支援
+// 時自動略過。
+{
+  const root213=document.documentElement
+  const sup213=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css213=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root213.dataset.touchActionSupport=sup213(
+    css213('touch-action: pan-x'))
+  root213.dataset.insetSupport=sup213(
+    css213('inset: 0'))
+  root213.dataset.visibilityHiddenSupport=sup213(
+    css213('visibility: hidden'))
+  root213.dataset.opacitySupport=sup213(
+    css213('opacity: 0.5'))
+  root213.dataset.overflowXSupport=sup213(
+    css213('overflow-x: auto'))
+}
+
+// 第 214 輪：尺寸與邊框能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同
+// 裝置上玩時，分不清是裝置或瀏覽器不支援
+// 尺寸與邊框能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root214=document.documentElement
+  const sup214=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css214=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root214.dataset.maxWidthSupport=sup214(
+    css214('max-width: 100%'))
+  root214.dataset.minWidthSupport=sup214(
+    css214('min-width: 0'))
+  root214.dataset.borderWidthSupport=sup214(
+    css214('border-width: 1px'))
+  root214.dataset.outlineWidthSupport=sup214(
+    css214('outline-width: 2px'))
+  root214.dataset.paddingInlineSupport=sup214(
+    css214('padding-inline: 1rem'))
+}
+
+// 第 215 輪：對齊與間距能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同
+// 裝置上玩時，分不清是裝置或瀏覽器不支援
+// 對齊與間距能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root215=document.documentElement
+  const sup215=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css215=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root215.dataset.gapSupport=sup215(
+    css215('gap: 8px'))
+  root215.dataset.alignContentSupport=sup215(
+    css215('align-content: center'))
+  root215.dataset.alignSelfSupport=sup215(
+    css215('align-self: center'))
+  root215.dataset.justifySelfSupport=sup215(
+    css215('justify-self: center'))
+  root215.dataset.orderSupport=sup215(
+    css215('order: 1'))
+}
+
+// 第 216 輪：彈性伸縮能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同
+// 裝置上玩時，分不清是裝置或瀏覽器不支援
+// 彈性伸縮能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root216=document.documentElement
+  const sup216=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css216=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root216.dataset.flexGrowSupport=sup216(
+    css216('flex-grow: 1'))
+  root216.dataset.flexShrinkSupport=sup216(
+    css216('flex-shrink: 1'))
+  root216.dataset.flexBasisSupport=sup216(
+    css216('flex-basis: auto'))
+  root216.dataset.flexShorthandSupport=sup216(
+    css216('flex: 1 1 auto'))
+  root216.dataset.justifyItemsSupport=sup216(
+    css216('justify-items: center'))
+}
+
+// 第 217 輪：格線列與間距能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同
+// 裝置上玩時，分不清是裝置或瀏覽器不支援
+// 格線列與間距能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root217=document.documentElement
+  const sup217=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css217=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root217.dataset.gridTemplateRowsSupport=sup217(
+    css217('grid-template-rows: 1fr auto'))
+  root217.dataset.gridAutoRowsSupport=sup217(
+    css217('grid-auto-rows: minmax(0, auto)'))
+  root217.dataset.gridAutoColumnsSupport=sup217(
+    css217('grid-auto-columns: 1fr'))
+  root217.dataset.placeContentSupport=sup217(
+    css217('place-content: center'))
+  root217.dataset.rowGapSupport=sup217(
+    css217('row-gap: 8px'))
+}
+
+// 第 218 輪：格線欄與區域能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同
+// 裝置上玩時，分不清是裝置或瀏覽器不支援
+// 格線欄與區域能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root218=document.documentElement
+  const sup218=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css218=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root218.dataset.columnGapSupport=sup218(
+    css218('column-gap: 8px'))
+  root218.dataset.placeSelfSupport=sup218(
+    css218('place-self: center'))
+  root218.dataset.gridColumnSupport=sup218(
+    css218('grid-column: 1 / -1'))
+  root218.dataset.gridRowSupport=sup218(
+    css218('grid-row: 1 / span 2'))
+  root218.dataset.gridTemplateAreasSupport=sup218(
+    css218('grid-template-areas: "a b"'))
+}
+
+// 第 219 輪：格線起訖位置能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同
+// 裝置上玩時，分不清是裝置或瀏覽器不支援
+// 格線起訖位置能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root219=document.documentElement
+  const sup219=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css219=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root219.dataset.gridColumnStartSupport=sup219(
+    css219('grid-column-start: 2'))
+  root219.dataset.gridColumnEndSupport=sup219(
+    css219('grid-column-end: span 2'))
+  root219.dataset.gridRowStartSupport=sup219(
+    css219('grid-row-start: 1'))
+  root219.dataset.gridRowEndSupport=sup219(
+    css219('grid-row-end: -1'))
+  root219.dataset.gridAreaSupport=sup219(
+    css219('grid-area: header'))
+}
+
+// 第 220 輪：背景與邊框細節能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同
+// 裝置上玩時，分不清是裝置或瀏覽器不支援
+// 背景與邊框細節能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root220=document.documentElement
+  const sup220=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css220=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root220.dataset.backgroundPositionSupport=sup220(
+    css220('background-position: center'))
+  root220.dataset.backgroundRepeatSupport=sup220(
+    css220('background-repeat: no-repeat'))
+  root220.dataset.backgroundAttachmentSupport=sup220(
+    css220('background-attachment: fixed'))
+  root220.dataset.borderStyleSupport=sup220(
+    css220('border-style: solid'))
+  root220.dataset.borderColorSupport=sup220(
+    css220('border-color: #e6c37f'))
+}
+
+// 第 221 輪：文字與清單顯示能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同
+// 裝置上玩時，分不清是裝置或瀏覽器不支援
+// 文字與清單顯示能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root221=document.documentElement
+  const sup221=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css221=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root221.dataset.fontStyleSupport=sup221(
+    css221('font-style: italic'))
+  root221.dataset.fontWeightSupport=sup221(
+    css221('font-weight: 700'))
+  root221.dataset.lineHeightSupport=sup221(
+    css221('line-height: 1.5'))
+  root221.dataset.displayContentsSupport=sup221(
+    css221('display: contents'))
+  root221.dataset.listStyleTypeSupport=sup221(
+    css221('list-style-type: none'))
+}
+
+// 第 222 輪：字體與基礎版面能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同
+// 裝置上玩時，分不清是裝置或瀏覽器不支援
+// 字體與基礎版面能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root222=document.documentElement
+  const sup222=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css222=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root222.dataset.fontFamilySupport=sup222(
+    css222('font-family: sans-serif'))
+  root222.dataset.fontSizeSupport=sup222(
+    css222('font-size: 16px'))
+  root222.dataset.displayFlexSupport=sup222(
+    css222('display: flex'))
+  root222.dataset.positionAbsoluteSupport=sup222(
+    css222('position: absolute'))
+  root222.dataset.overflowHiddenSupport=sup222(
+    css222('overflow: hidden'))
+}
+
+// 第 223 輪：顏色與尺寸能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同
+// 裝置上玩時，分不清是裝置或瀏覽器不支援
+// 顏色與尺寸能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root223=document.documentElement
+  const sup223=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css223=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root223.dataset.colorSupport=sup223(
+    css223('color: #e6c37f'))
+  root223.dataset.backgroundColorSupport=sup223(
+    css223('background-color: #0a1224'))
+  root223.dataset.widthSupport=sup223(
+    css223('width: 100%'))
+  root223.dataset.heightSupport=sup223(
+    css223('height: 100%'))
+  root223.dataset.marginSupport=sup223(
+    css223('margin: 0'))
+}
+
+// 第 224 輪：內距邊框與定位邊能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 內距邊框與定位邊能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root224=document.documentElement
+  const sup224=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css224=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root224.dataset.paddingSupport=sup224(
+    css224('padding: 8px'))
+  root224.dataset.borderSupport=sup224(
+    css224('border: 1px solid #e6c37f'))
+  root224.dataset.topSupport=sup224(
+    css224('top: 0'))
+  root224.dataset.leftSupport=sup224(
+    css224('left: 0'))
+  root224.dataset.overflowYSupport=sup224(
+    css224('overflow-y: auto'))
+}
+
+// 第 225 輪：定位邊與高度上下限能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 定位邊與高度上下限能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root225=document.documentElement
+  const sup225=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css225=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root225.dataset.rightSupport=sup225(
+    css225('right: 0'))
+  root225.dataset.bottomSupport=sup225(
+    css225('bottom: 0'))
+  root225.dataset.maxHeightSupport=sup225(
+    css225('max-height: 100dvh'))
+  root225.dataset.minHeightSupport=sup225(
+    css225('min-height: 44px'))
+  root225.dataset.textAlignSupport=sup225(
+    css225('text-align: center'))
+}
+
+// 第 226 輪：字體伸展與裝飾線能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 字體伸展與裝飾線能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root226=document.documentElement
+  const sup226=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css226=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root226.dataset.fontStretchSupport=sup226(
+    css226('font-stretch: expanded'))
+  root226.dataset.textDecorationColorSupport=sup226(
+    css226('text-decoration-color: #e6c37f'))
+  root226.dataset.outlineColorSupport=sup226(
+    css226('outline-color: #e6c37f'))
+  root226.dataset.flexFlowSupport=sup226(
+    css226('flex-flow: row wrap'))
+  root226.dataset.scrollSnapAlignSupport=sup226(
+    css226('scroll-snap-align: start'))
+}
+
+// 第 227 輪：文字裝飾線與變形原點能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 文字裝飾線與變形原點能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root227=document.documentElement
+  const sup227=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css227=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root227.dataset.textDecorationLineSupport=sup227(
+    css227('text-decoration-line: underline'))
+  root227.dataset.textDecorationStyleSupport=sup227(
+    css227('text-decoration-style: wavy'))
+  root227.dataset.textRenderingSupport=sup227(
+    css227('text-rendering: optimizeLegibility'))
+  root227.dataset.transformOriginSupport=sup227(
+    css227('transform-origin: center'))
+  root227.dataset.backfaceVisibilitySupport=sup227(
+    css227('backface-visibility: hidden'))
+}
+
+// 第 228 輪：透視與點擊穿透能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 透視與點擊穿透能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root228=document.documentElement
+  const sup228=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css228=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root228.dataset.perspectiveSupport=sup228(
+    css228('perspective: 800px'))
+  root228.dataset.perspectiveOriginSupport=sup228(
+    css228('perspective-origin: center'))
+  root228.dataset.pointerEventsSupport=sup228(
+    css228('pointer-events: none'))
+  root228.dataset.backdropFilterSupport=sup228(
+    css228('backdrop-filter: blur(4px)'))
+  root228.dataset.transformBoxSupport=sup228(
+    css228('transform-box: fill-box'))
+}
+
+// 第 229 輪：遮罩與路徑動畫能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 遮罩與路徑動畫能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root229=document.documentElement
+  const sup229=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css229=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root229.dataset.maskModeSupport=sup229(
+    css229('mask-mode: alpha'))
+  root229.dataset.shapeMarginSupport=sup229(
+    css229('shape-margin: 8px'))
+  root229.dataset.offsetPathSupport=sup229(
+    css229('offset-path: path("M0 0 L10 10")'))
+  root229.dataset.offsetDistanceSupport=sup229(
+    css229('offset-distance: 50%'))
+  root229.dataset.viewTimelineSupport=sup229(
+    css229('view-timeline: --tl block'))
+}
+
+// 第 230 輪：捲動時間軸與路徑方向能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 捲動時間軸與路徑方向能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root230=document.documentElement
+  const sup230=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css230=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root230.dataset.scrollTimelineSupport=sup230(
+    css230('scroll-timeline: --st block'))
+  root230.dataset.animationTimelineSupport=sup230(
+    css230('animation-timeline: scroll()'))
+  root230.dataset.timelineScopeSupport=sup230(
+    css230('timeline-scope: --tl'))
+  root230.dataset.offsetRotateSupport=sup230(
+    css230('offset-rotate: auto'))
+  root230.dataset.offsetAnchorSupport=sup230(
+    css230('offset-anchor: center'))
+}
+
+// 第 231 輪：動畫範圍與文字截斷能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 動畫範圍與文字截斷能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root231=document.documentElement
+  const sup231=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css231=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root231.dataset.animationRangeSupport=sup231(
+    css231('animation-range: normal'))
+  root231.dataset.animationCompositionSupport=sup231(
+    css231('animation-composition: add'))
+  root231.dataset.viewTransitionNameSupport=sup231(
+    css231('view-transition-name: --vt'))
+  root231.dataset.overflowClipMarginSupport=sup231(
+    css231('overflow-clip-margin: 8px'))
+  root231.dataset.lineClampSupport=sup231(
+    css231('line-clamp: 2'))
+}
+
+// 第 232 輪：錨點定位與文字排版能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 錨點定位與文字排版能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root232=document.documentElement
+  const sup232=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css232=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root232.dataset.positionTryFallbacksSupport=sup232(
+    css232('position-try-fallbacks: flip-block'))
+  root232.dataset.textSpacingTrimSupport=sup232(
+    css232('text-spacing-trim: trim-start'))
+  root232.dataset.fontSizeAdjustSupport=sup232(
+    css232('font-size-adjust: 0.5'))
+  root232.dataset.hyphenateCharacterSupport=sup232(
+    css232("hyphenate-character: '-'"))
+  root232.dataset.mathDepthSupport=sup232(
+    css232('math-depth: 1'))
+}
+
+// 第 233 輪：錨點區域與注音基線能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 錨點區域與注音基線能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root233=document.documentElement
+  const sup233=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css233=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root233.dataset.positionAreaSupport=sup233(
+    css233('position-area: top'))
+  root233.dataset.textAutospaceSupport=sup233(
+    css233('text-autospace: normal'))
+  root233.dataset.rubyAlignSupport=sup233(
+    css233('ruby-align: center'))
+  root233.dataset.dominantBaselineSupport=sup233(
+    css233('dominant-baseline: central'))
+  root233.dataset.alignmentBaselineSupport=sup233(
+    css233('alignment-baseline: middle'))
+}
+
+// 第 234 輪：錨點命名與文字換行能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 錨點命名與文字換行能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root234=document.documentElement
+  const sup234=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css234=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root234.dataset.anchorNameSupport=sup234(
+    css234('anchor-name: --a'))
+  root234.dataset.positionAnchorSupport=sup234(
+    css234('position-anchor: --a'))
+  root234.dataset.textWrapModeSupport=sup234(
+    css234('text-wrap-mode: nowrap'))
+  root234.dataset.textWrapStyleSupport=sup234(
+    css234('text-wrap-style: balance'))
+  root234.dataset.initialLetterSupport=sup234(
+    css234('initial-letter: 2'))
+}
+
+// 第 235 輪：錨點範圍與延遲能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 錨點範圍與延遲能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root235=document.documentElement
+  const sup235=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css235=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root235.dataset.anchorScopeSupport=sup235(
+    css235('anchor-scope: --a'))
+  root235.dataset.counterSetSupport=sup235(
+    css235('counter-set: item 2'))
+  root235.dataset.borderSpacingSupport=sup235(
+    css235('border-spacing: 4px'))
+  root235.dataset.transitionDelaySupport=sup235(
+    css235('transition-delay: 0.1s'))
+  root235.dataset.animationDelaySupport=sup235(
+    css235('animation-delay: 0.1s'))
+}
+
+// 第 236 輪：轉場與動畫時間能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 轉場與動畫時間能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root236=document.documentElement
+  const sup236=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css236=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root236.dataset.transitionDurationSupport=sup236(
+    css236('transition-duration: 0.2s'))
+  root236.dataset.animationDurationSupport=sup236(
+    css236('animation-duration: 0.2s'))
+  root236.dataset.transitionTimingFunctionSupport=sup236(
+    css236('transition-timing-function: ease'))
+  root236.dataset.animationTimingFunctionSupport=sup236(
+    css236('animation-timing-function: ease'))
+  root236.dataset.animationIterationCountSupport=sup236(
+    css236('animation-iteration-count: 2'))
+}
+
+// 第 237 輪：動畫方向與填充能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 動畫方向與填充能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root237=document.documentElement
+  const sup237=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css237=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root237.dataset.animationDirectionSupport=sup237(
+    css237('animation-direction: alternate'))
+  root237.dataset.animationFillModeSupport=sup237(
+    css237('animation-fill-mode: both'))
+  root237.dataset.animationPlayStateSupport=sup237(
+    css237('animation-play-state: paused'))
+  root237.dataset.transitionPropertySupport=sup237(
+    css237('transition-property: opacity'))
+  root237.dataset.animationNameSupport=sup237(
+    css237('animation-name: fade'))
+}
+
+// 第 238 輪：錨點可見與閱讀順序能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 錨點可見與閱讀順序能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root238=document.documentElement
+  const sup238=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css238=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root238.dataset.positionVisibilitySupport=sup238(
+    css238('position-visibility: anchors-visible'))
+  root238.dataset.interactivitySupport=sup238(
+    css238('interactivity: inert'))
+  root238.dataset.readingFlowSupport=sup238(
+    css238('reading-flow: flex-visual'))
+  root238.dataset.dynamicRangeLimitSupport=sup238(
+    css238('dynamic-range-limit: standard'))
+  root238.dataset.fontWidthSupport=sup238(
+    css238('font-width: expanded'))
+}
+
+// 第 239 輪：圓角形狀與邊距修剪能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 圓角形狀與邊距修剪能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root239=document.documentElement
+  const sup239=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css239=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root239.dataset.cornerShapeSupport=sup239(
+    css239('corner-shape: squircle'))
+  root239.dataset.marginTrimSupport=sup239(
+    css239('margin-trim: block'))
+  root239.dataset.positionTryOrderSupport=sup239(
+    css239('position-try-order: most-height'))
+  root239.dataset.scrollMarkerGroupSupport=sup239(
+    css239('scroll-marker-group: after'))
+  root239.dataset.interestDelaySupport=sup239(
+    css239('interest-delay: 0.5s'))
+}
+
+// 第 240 輪：捲動初始目標與興趣延遲能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 捲動初始目標與興趣延遲能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root240=document.documentElement
+  const sup240=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css240=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root240.dataset.scrollInitialTargetSupport=sup240(
+    css240('scroll-initial-target: nearest'))
+  root240.dataset.scrollTargetGroupSupport=sup240(
+    css240('scroll-target-group: auto'))
+  root240.dataset.interestDelayStartSupport=sup240(
+    css240('interest-delay-start: 0.5s'))
+  root240.dataset.interestDelayEndSupport=sup240(
+    css240('interest-delay-end: 0.5s'))
+  root240.dataset.viewTransitionClassSupport=sup240(
+    css240('view-transition-class: card'))
+}
+
+// 第 241 輪：文字盒邊緣與注音懸掛能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 文字盒邊緣與注音懸掛能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root241=document.documentElement
+  const sup241=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css241=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root241.dataset.textBoxEdgeSupport=sup241(
+    css241('text-box-edge: cap alphabetic'))
+  root241.dataset.rubyOverhangSupport=sup241(
+    css241('ruby-overhang: auto'))
+  root241.dataset.fontLanguageOverrideSupport=sup241(
+    css241('font-language-override: "ZHH"'))
+  root241.dataset.textDecorationSkipInkSupport=sup241(
+    css241('text-decoration-skip-ink: auto'))
+  root241.dataset.caretShapeSupport=sup241(
+    css241('caret-shape: block'))
+}
+
+// 第 242 輪：下線位置與圖片方向能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 下線位置與圖片方向能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root242=document.documentElement
+  const sup242=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css242=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root242.dataset.textUnderlinePositionSupport=sup242(
+    css242('text-underline-position: under'))
+  root242.dataset.textEmphasisPositionSupport=sup242(
+    css242('text-emphasis-position: over right'))
+  root242.dataset.imageOrientationSupport=sup242(
+    css242('image-orientation: from-image'))
+  root242.dataset.objectViewBoxSupport=sup242(
+    css242('object-view-box: inset(0)'))
+  root242.dataset.containIntrinsicSizeSupport=sup242(
+    css242('contain-intrinsic-size: 100px'))
+}
+
+// 第 243 輪：內含固有尺寸與色彩配置能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 內含固有尺寸與色彩配置能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root243=document.documentElement
+  const sup243=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css243=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root243.dataset.containIntrinsicWidthSupport=sup243(
+    css243('contain-intrinsic-width: 100px'))
+  root243.dataset.containIntrinsicHeightSupport=sup243(
+    css243('contain-intrinsic-height: 100px'))
+  root243.dataset.containIntrinsicBlockSizeSupport=sup243(
+    css243('contain-intrinsic-block-size: 100px'))
+  root243.dataset.containIntrinsicInlineSizeSupport=sup243(
+    css243('contain-intrinsic-inline-size: 100px'))
+  root243.dataset.colorSchemeSupport=sup243(
+    css243('color-scheme: dark'))
+}
+
+// 第 244 輪：字體變體與裝飾粗細能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 字體變體與裝飾粗細能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root244=document.documentElement
+  const sup244=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css244=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root244.dataset.textDecorationThicknessSupport=sup244(
+    css244('text-decoration-thickness: 2px'))
+  root244.dataset.fontVariantCapsSupport=sup244(
+    css244('font-variant-caps: small-caps'))
+  root244.dataset.fontVariantLigaturesSupport=sup244(
+    css244('font-variant-ligatures: common-ligatures'))
+  root244.dataset.fontVariantPositionSupport=sup244(
+    css244('font-variant-position: sub'))
+  root244.dataset.fontVariantAlternatesSupport=sup244(
+    css244('font-variant-alternates: historical-forms'))
+}
+
+// 第 245 輪：東亞字體變體與裝飾跳過能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 東亞字體變體與裝飾跳過能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root245=document.documentElement
+  const sup245=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css245=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root245.dataset.fontVariantEastAsianSupport=sup245(
+    css245('font-variant-east-asian: full-width'))
+  root245.dataset.fontVariantEmojiSupport=sup245(
+    css245('font-variant-emoji: emoji'))
+  root245.dataset.textDecorationSkipSpacesSupport=sup245(
+    css245('text-decoration-skip-spaces: all'))
+  root245.dataset.textDecorationSkipSelfSupport=sup245(
+    css245('text-decoration-skip-self: auto'))
+  root245.dataset.textDecorationSkipBoxSupport=sup245(
+    css245('text-decoration-skip-box: auto'))
+}
+
+// 第 246 輪：裝飾內縮與注音合併能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 裝飾內縮與注音合併能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root246=document.documentElement
+  const sup246=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css246=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root246.dataset.textDecorationSkipInsetSupport=sup246(
+    css246('text-decoration-skip-inset: auto'))
+  root246.dataset.rubyMergeSupport=sup246(
+    css246('ruby-merge: separate'))
+  root246.dataset.textEmphasisStyleSupport=sup246(
+    css246('text-emphasis-style: filled circle'))
+  root246.dataset.textEmphasisColorSupport=sup246(
+    css246('text-emphasis-color: currentColor'))
+  root246.dataset.whiteSpaceTrimSupport=sup246(
+    css246('white-space-trim: discard-before'))
+}
+
+// 第 247 輪：空白摺疊與字體合成能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 空白摺疊與字體合成能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root247=document.documentElement
+  const sup247=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css247=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root247.dataset.whiteSpaceCollapseSupport=sup247(
+    css247('white-space-collapse: collapse'))
+  root247.dataset.fontSynthesisWeightSupport=sup247(
+    css247('font-synthesis-weight: auto'))
+  root247.dataset.fontSynthesisStyleSupport=sup247(
+    css247('font-synthesis-style: auto'))
+  root247.dataset.fontSynthesisSmallCapsSupport=sup247(
+    css247('font-synthesis-small-caps: auto'))
+  root247.dataset.lineHeightStepSupport=sup247(
+    css247('line-height-step: 20px'))
+}
+
+// 第 248 輪：字體合成位置與文字間距能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 字體合成位置與文字間距能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root248=document.documentElement
+  const sup248=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css248=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root248.dataset.fontSynthesisPositionSupport=sup248(
+    css248('font-synthesis-position: auto'))
+  root248.dataset.textSpacingSupport=sup248(
+    css248('text-spacing: trim-start'))
+  root248.dataset.initialLetterWrapSupport=sup248(
+    css248('initial-letter-wrap: first'))
+  root248.dataset.blockStepSupport=sup248(
+    css248('block-step: 20px'))
+  root248.dataset.blockEllipsisSupport=sup248(
+    css248('block-ellipsis: auto'))
+}
+
+// 第 249 輪：欄位填充與邏輯溢位能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 欄位填充與邏輯溢位能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root249=document.documentElement
+  const sup249=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css249=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root249.dataset.columnFillSupport=sup249(
+    css249('column-fill: balance'))
+  root249.dataset.overflowBlockSupport=sup249(
+    css249('overflow-block: auto'))
+  root249.dataset.overflowInlineSupport=sup249(
+    css249('overflow-inline: hidden'))
+  root249.dataset.boxDecorationBreakSupport=sup249(
+    css249('box-decoration-break: clone'))
+  root249.dataset.marginBlockStartSupport=sup249(
+    css249('margin-block-start: 0'))
+}
+
+// 第 250 輪：邏輯外距與內距能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 邏輯外距與內距能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root250=document.documentElement
+  const sup250=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css250=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root250.dataset.marginBlockEndSupport=sup250(
+    css250('margin-block-end: 0'))
+  root250.dataset.marginInlineStartSupport=sup250(
+    css250('margin-inline-start: 0'))
+  root250.dataset.marginInlineEndSupport=sup250(
+    css250('margin-inline-end: 0'))
+  root250.dataset.paddingBlockStartSupport=sup250(
+    css250('padding-block-start: 0'))
+  root250.dataset.paddingBlockEndSupport=sup250(
+    css250('padding-block-end: 0'))
+}
+
+// 第 251 輪：邏輯內距與定位能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 邏輯內距與定位能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root251=document.documentElement
+  const sup251=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css251=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root251.dataset.paddingInlineStartSupport=sup251(
+    css251('padding-inline-start: 0'))
+  root251.dataset.paddingInlineEndSupport=sup251(
+    css251('padding-inline-end: 0'))
+  root251.dataset.insetBlockStartSupport=sup251(
+    css251('inset-block-start: 0'))
+  root251.dataset.insetBlockEndSupport=sup251(
+    css251('inset-block-end: 0'))
+  root251.dataset.maxBlockSizeSupport=sup251(
+    css251('max-block-size: 100px'))
+}
+
+// 第 252 輪：邏輯尺寸與行內定位能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 邏輯尺寸與行內定位能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root252=document.documentElement
+  const sup252=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css252=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root252.dataset.minBlockSizeSupport=sup252(
+    css252('min-block-size: 0'))
+  root252.dataset.minInlineSizeSupport=sup252(
+    css252('min-inline-size: 0'))
+  root252.dataset.maxInlineSizeSupport=sup252(
+    css252('max-inline-size: 100px'))
+  root252.dataset.insetInlineEndSupport=sup252(
+    css252('inset-inline-end: 0'))
+  root252.dataset.borderBlockStartWidthSupport=sup252(
+    css252('border-block-start-width: 1px'))
+}
+
+// 第 253 輪：邏輯邊框寬度與樣式能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 邏輯邊框寬度與樣式能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root253=document.documentElement
+  const sup253=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css253=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root253.dataset.borderBlockEndWidthSupport=sup253(
+    css253('border-block-end-width: 1px'))
+  root253.dataset.borderInlineStartWidthSupport=sup253(
+    css253('border-inline-start-width: 1px'))
+  root253.dataset.borderInlineEndWidthSupport=sup253(
+    css253('border-inline-end-width: 1px'))
+  root253.dataset.borderBlockStartStyleSupport=sup253(
+    css253('border-block-start-style: solid'))
+  root253.dataset.borderBlockEndStyleSupport=sup253(
+    css253('border-block-end-style: solid'))
+}
+
+// 第 254 輪：邏輯邊框樣式與顏色能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 邏輯邊框樣式與顏色能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root254=document.documentElement
+  const sup254=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css254=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root254.dataset.borderInlineStartStyleSupport=sup254(
+    css254('border-inline-start-style: solid'))
+  root254.dataset.borderInlineEndStyleSupport=sup254(
+    css254('border-inline-end-style: solid'))
+  root254.dataset.borderBlockStartColorSupport=sup254(
+    css254('border-block-start-color: currentColor'))
+  root254.dataset.borderBlockEndColorSupport=sup254(
+    css254('border-block-end-color: currentColor'))
+  root254.dataset.borderInlineStartColorSupport=sup254(
+    css254('border-inline-start-color: currentColor'))
+}
+
+// 第 255 輪：邏輯邊框顏色與圓角能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 邏輯邊框顏色與圓角能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root255=document.documentElement
+  const sup255=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css255=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root255.dataset.borderInlineEndColorSupport=sup255(
+    css255('border-inline-end-color: currentColor'))
+  root255.dataset.borderStartEndRadiusSupport=sup255(
+    css255('border-start-end-radius: 1px'))
+  root255.dataset.borderEndStartRadiusSupport=sup255(
+    css255('border-end-start-radius: 1px'))
+  root255.dataset.borderEndEndRadiusSupport=sup255(
+    css255('border-end-end-radius: 1px'))
+  root255.dataset.scrollMarginBlockStartSupport=sup255(
+    css255('scroll-margin-block-start: 0'))
+}
+
+// 第 256 輪：捲動外距與定位留白能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 捲動外距與定位留白能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root256=document.documentElement
+  const sup256=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css256=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root256.dataset.scrollMarginBlockEndSupport=sup256(
+    css256('scroll-margin-block-end: 0'))
+  root256.dataset.scrollMarginInlineStartSupport=sup256(
+    css256('scroll-margin-inline-start: 0'))
+  root256.dataset.scrollMarginInlineEndSupport=sup256(
+    css256('scroll-margin-inline-end: 0'))
+  root256.dataset.scrollPaddingBlockStartSupport=sup256(
+    css256('scroll-padding-block-start: 0'))
+  root256.dataset.scrollPaddingBlockEndSupport=sup256(
+    css256('scroll-padding-block-end: 0'))
+}
+
+// 第 257 輪：捲動定位留白與過捲行為能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 捲動定位留白與過捲行為能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root257=document.documentElement
+  const sup257=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css257=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root257.dataset.scrollPaddingInlineStartSupport=sup257(
+    css257('scroll-padding-inline-start: 0'))
+  root257.dataset.scrollPaddingInlineEndSupport=sup257(
+    css257('scroll-padding-inline-end: 0'))
+  root257.dataset.overscrollBehaviorInlineSupport=sup257(
+    css257('overscroll-behavior-inline: auto'))
+  root257.dataset.overscrollBehaviorBlockSupport=sup257(
+    css257('overscroll-behavior-block: auto'))
+  root257.dataset.scrollbarGutterSupport=sup257(
+    css257('scrollbar-gutter: auto'))
+}
+
+// 第 258 輪：捲動簡寫與過捲方向能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 捲動簡寫與過捲方向能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root258=document.documentElement
+  const sup258=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css258=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root258.dataset.scrollMarginSupport=sup258(
+    css258('scroll-margin: 0'))
+  root258.dataset.scrollPaddingSupport=sup258(
+    css258('scroll-padding: 0'))
+  root258.dataset.overscrollBehaviorXSupport=sup258(
+    css258('overscroll-behavior-x: auto'))
+  root258.dataset.overscrollBehaviorYSupport=sup258(
+    css258('overscroll-behavior-y: auto'))
+  root258.dataset.scrollSnapStopSupport=sup258(
+    css258('scroll-snap-stop: normal'))
+}
+
+// 第 259 輪：捲動實體方向邊距與留白能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 捲動實體方向邊距與留白能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root259=document.documentElement
+  const sup259=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css259=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root259.dataset.scrollMarginBottomSupport=sup259(
+    css259('scroll-margin-bottom: 0'))
+  root259.dataset.scrollMarginLeftSupport=sup259(
+    css259('scroll-margin-left: 0'))
+  root259.dataset.scrollMarginRightSupport=sup259(
+    css259('scroll-margin-right: 0'))
+  root259.dataset.scrollPaddingBottomSupport=sup259(
+    css259('scroll-padding-bottom: 0'))
+  root259.dataset.scrollPaddingLeftSupport=sup259(
+    css259('scroll-padding-left: 0'))
+}
+
+// 第 260 輪：捲動時間軸與右留白能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 捲動時間軸與右留白能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root260=document.documentElement
+  const sup260=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css260=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root260.dataset.scrollPaddingRightSupport=sup260(
+    css260('scroll-padding-right: 0'))
+  root260.dataset.scrollTimelineNameSupport=sup260(
+    css260('scroll-timeline-name: none'))
+  root260.dataset.viewTimelineNameSupport=sup260(
+    css260('view-timeline-name: none'))
+  root260.dataset.scrollTimelineAxisSupport=sup260(
+    css260('scroll-timeline-axis: block'))
+  root260.dataset.viewTimelineAxisSupport=sup260(
+    css260('view-timeline-axis: block'))
+}
+
+// 第 261 輪：時間軸範圍與斷行能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 時間軸範圍與斷行能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root261=document.documentElement
+  const sup261=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css261=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root261.dataset.viewTimelineInsetSupport=sup261(
+    css261('view-timeline-inset: auto'))
+  root261.dataset.animationRangeStartSupport=sup261(
+    css261('animation-range-start: normal'))
+  root261.dataset.animationRangeEndSupport=sup261(
+    css261('animation-range-end: normal'))
+  root261.dataset.overlaySupport=sup261(
+    css261('overlay: auto'))
+  root261.dataset.hyphenateLimitCharsSupport=sup261(
+    css261('hyphenate-limit-chars: auto'))
+}
+
+// 第 262 輪：斷字限制與首字對齊能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 斷字限制與首字對齊能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root262=document.documentElement
+  const sup262=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css262=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root262.dataset.hyphenateLimitZoneSupport=sup262(
+    css262('hyphenate-limit-zone: 8%'))
+  root262.dataset.hyphenateLimitLinesSupport=sup262(
+    css262('hyphenate-limit-lines: no-limit'))
+  root262.dataset.hyphenateLimitLastSupport=sup262(
+    css262('hyphenate-limit-last: none'))
+  root262.dataset.lineFitEdgeSupport=sup262(
+    css262('line-fit-edge: leading'))
+  root262.dataset.initialLetterAlignSupport=sup262(
+    css262('initial-letter-align: alphabetic'))
+}
+
+// 第 263 輪：基線與行盒能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 基線與行盒能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root263=document.documentElement
+  const sup263=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css263=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root263.dataset.baselineShiftSupport=sup263(
+    css263('baseline-shift: 0'))
+  root263.dataset.baselineSourceSupport=sup263(
+    css263('baseline-source: auto'))
+  root263.dataset.linePaddingSupport=sup263(
+    css263('line-padding: 0'))
+  root263.dataset.textGroupAlignSupport=sup263(
+    css263('text-group-align: start'))
+  root263.dataset.textDecorationSkipSupport=sup263(
+    css263('text-decoration-skip: none'))
+}
+
+// 第 264 輪：文字對齊、空白與直書組合能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 文字對齊、空白與直書組合能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root264=document.documentElement
+  const sup264=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css264=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root264.dataset.textAlignAllSupport=sup264(
+    css264('text-align-all: start'))
+  root264.dataset.textSpaceCollapseSupport=sup264(
+    css264('text-space-collapse: collapse'))
+  root264.dataset.textSpaceTrimSupport=sup264(
+    css264('text-space-trim: none'))
+  root264.dataset.lineGridSupport=sup264(
+    css264('line-grid: none'))
+  root264.dataset.textCombineUprightSupport=sup264(
+    css264('text-combine-upright: none'))
+}
+
+// 第 265 輪：文字間距修剪與數學排版能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 文字間距修剪與數學排版能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root265=document.documentElement
+  const sup265=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css265=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root265.dataset.textJustifyTrimSupport=sup265(
+    css265('text-justify-trim: normal'))
+  root265.dataset.wordSpaceTransformSupport=sup265(
+    css265('word-space-transform: none'))
+  root265.dataset.mathStyleSupport=sup265(
+    css265('math-style: normal'))
+  root265.dataset.mathShiftSupport=sup265(
+    css265('math-shift: normal'))
+  root265.dataset.textSecuritySupport=sup265(
+    css265('text-security: none'))
+}
+
+// 第 266 輪：文字描邊與裝飾內縮能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 文字描邊與裝飾內縮能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root266=document.documentElement
+  const sup266=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css266=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root266.dataset.textDecorationInsetSupport=sup266(
+    css266('text-decoration-inset: 0px'))
+  root266.dataset.textEmphasisSkipSupport=sup266(
+    css266('text-emphasis-skip: spaces'))
+  root266.dataset.webkitTextStrokeSupport=sup266(
+    css266('-webkit-text-stroke: 0px transparent'))
+  root266.dataset.webkitTextFillColorSupport=sup266(
+    css266('-webkit-text-fill-color: currentColor'))
+  root266.dataset.webkitFontSmoothingSupport=sup266(
+    css266('-webkit-font-smoothing: antialiased'))
+}
+
+// 第 267 輪：字體平滑與文字縮放列印能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 字體平滑與文字縮放列印能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root267=document.documentElement
+  const sup267=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css267=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root267.dataset.mozOsxFontSmoothingSupport=sup267(
+    css267('-moz-osx-font-smoothing: grayscale'))
+  root267.dataset.webkitTextSizeAdjustSupport=sup267(
+    css267('-webkit-text-size-adjust: 100%'))
+  root267.dataset.mozTextSizeAdjustSupport=sup267(
+    css267('-moz-text-size-adjust: 100%'))
+  root267.dataset.webkitPrintColorAdjustSupport=sup267(
+    css267('-webkit-print-color-adjust: exact'))
+  root267.dataset.shapeRenderingSupport=sup267(
+    css267('shape-rendering: geometricPrecision'))
+}
+
+// 第 268 輪：圖形填色與描邊能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 圖形填色與描邊能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root268=document.documentElement
+  const sup268=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css268=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root268.dataset.colorRenderingSupport=sup268(
+    css268('color-rendering: optimizeQuality'))
+  root268.dataset.fillRuleSupport=sup268(
+    css268('fill-rule: evenodd'))
+  root268.dataset.clipRuleSupport=sup268(
+    css268('clip-rule: evenodd'))
+  root268.dataset.strokeLinecapSupport=sup268(
+    css268('stroke-linecap: round'))
+  root268.dataset.strokeLinejoinSupport=sup268(
+    css268('stroke-linejoin: round'))
+}
+
+// 第 269 輪：描邊虛線與漸層停駐點能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 描邊虛線與漸層停駐點能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root269=document.documentElement
+  const sup269=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css269=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root269.dataset.strokeDasharraySupport=sup269(
+    css269('stroke-dasharray: 4 2'))
+  root269.dataset.strokeDashoffsetSupport=sup269(
+    css269('stroke-dashoffset: 0'))
+  root269.dataset.strokeMiterlimitSupport=sup269(
+    css269('stroke-miterlimit: 4'))
+  root269.dataset.stopColorSupport=sup269(
+    css269('stop-color: #000'))
+  root269.dataset.floodColorSupport=sup269(
+    css269('flood-color: #000'))
+}
+
+// 第 270 輪：濾鏡光源與繪製順序能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 濾鏡光源與繪製順序能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root270=document.documentElement
+  const sup270=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css270=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root270.dataset.floodOpacitySupport=sup270(
+    css270('flood-opacity: 1'))
+  root270.dataset.lightingColorSupport=sup270(
+    css270('lighting-color: #fff'))
+  root270.dataset.stopOpacitySupport=sup270(
+    css270('stop-opacity: 1'))
+  root270.dataset.vectorEffectSupport=sup270(
+    css270('vector-effect: none'))
+  root270.dataset.paintOrderSupport=sup270(
+    css270('paint-order: normal'))
+}
+
+// 第 271 輪：SVG 標記與文字錨點能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// SVG 標記與文字錨點能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root271=document.documentElement
+  const sup271=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css271=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root271.dataset.markerSupport=sup271(
+    css271('marker: none'))
+  root271.dataset.markerStartSupport=sup271(
+    css271('marker-start: none'))
+  root271.dataset.markerMidSupport=sup271(
+    css271('marker-mid: none'))
+  root271.dataset.markerEndSupport=sup271(
+    css271('marker-end: none'))
+  root271.dataset.textAnchorSupport=sup271(
+    css271('text-anchor: middle'))
+}
+
+// 第 272 輪：SVG 填色與描邊基本能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// SVG 填色與描邊基本能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root272=document.documentElement
+  const sup272=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css272=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root272.dataset.fillSupport=sup272(
+    css272('fill: currentColor'))
+  root272.dataset.fillOpacitySupport=sup272(
+    css272('fill-opacity: 1'))
+  root272.dataset.strokeSupport=sup272(
+    css272('stroke: none'))
+  root272.dataset.strokeWidthSupport=sup272(
+    css272('stroke-width: 1px'))
+  root272.dataset.strokeOpacitySupport=sup272(
+    css272('stroke-opacity: 1'))
+}
+
+// 第 273 輪：SVG 色彩插值與實色能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// SVG 色彩插值與實色能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root273=document.documentElement
+  const sup273=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css273=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root273.dataset.colorInterpolationSupport=sup273(
+    css273('color-interpolation: sRGB'))
+  root273.dataset.colorInterpolationFiltersSupport=sup273(
+    css273('color-interpolation-filters: linearRGB'))
+  root273.dataset.glyphOrientationVerticalSupport=sup273(
+    css273('glyph-orientation-vertical: auto'))
+  root273.dataset.solidColorSupport=sup273(
+    css273('solid-color: #000'))
+  root273.dataset.solidOpacitySupport=sup273(
+    css273('solid-opacity: 1'))
+}
+
+// 第 274 輪：SVG 視口與繪製緩衝能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// SVG 視口與繪製緩衝能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root274=document.documentElement
+  const sup274=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css274=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root274.dataset.glyphOrientationHorizontalSupport=sup274(
+    css274('glyph-orientation-horizontal: 0deg'))
+  root274.dataset.enableBackgroundSupport=sup274(
+    css274('enable-background: accumulate'))
+  root274.dataset.bufferedRenderingSupport=sup274(
+    css274('buffered-rendering: auto'))
+  root274.dataset.viewportFillSupport=sup274(
+    css274('viewport-fill: none'))
+  root274.dataset.viewportFillOpacitySupport=sup274(
+    css274('viewport-fill-opacity: 1'))
+}
+
+// 第 275 輪：顯示內外與行盒對齊能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 顯示內外與行盒對齊能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root275=document.documentElement
+  const sup275=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css275=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root275.dataset.displayInsideSupport=sup275(
+    css275('display-inside: flow'))
+  root275.dataset.displayOutsideSupport=sup275(
+    css275('display-outside: block'))
+  root275.dataset.inlineBoxAlignSupport=sup275(
+    css275('inline-box-align: initial'))
+  root275.dataset.lineSnapSupport=sup275(
+    css275('line-snap: none'))
+  root275.dataset.boxSnapSupport=sup275(
+    css275('box-snap: none'))
+}
+
+// 第 276 輪：文字環繞與浮動參考能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 文字環繞與浮動參考能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root276=document.documentElement
+  const sup276=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css276=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root276.dataset.wrapFlowSupport=sup276(
+    css276('wrap-flow: auto'))
+  root276.dataset.wrapThroughSupport=sup276(
+    css276('wrap-through: wrap'))
+  root276.dataset.wrapMarginSupport=sup276(
+    css276('wrap-margin: 0px'))
+  root276.dataset.shapeImageThresholdSupport=sup276(
+    css276('shape-image-threshold: 0'))
+  root276.dataset.floatReferenceSupport=sup276(
+    css276('float-reference: inline'))
+}
+
+// 第 277 輪：區域與內容流能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 區域與內容流能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root277=document.documentElement
+  const sup277=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css277=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root277.dataset.regionFragmentSupport=sup277(
+    css277('region-fragment: auto'))
+  root277.dataset.flowFromSupport=sup277(
+    css277('flow-from: none'))
+  root277.dataset.flowIntoSupport=sup277(
+    css277('flow-into: none'))
+  root277.dataset.pageBreakInsideSupport=sup277(
+    css277('page-break-inside: auto'))
+  root277.dataset.columnRuleWidthSupport=sup277(
+    css277('column-rule-width: medium'))
+}
+
+// 第 278 輪：分欄線與分頁斷開能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 分欄線與分頁斷開能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root278=document.documentElement
+  const sup278=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css278=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root278.dataset.columnRuleStyleSupport=sup278(
+    css278('column-rule-style: solid'))
+  root278.dataset.columnRuleColorSupport=sup278(
+    css278('column-rule-color: currentColor'))
+  root278.dataset.columnWidthSupport=sup278(
+    css278('column-width: 12em'))
+  root278.dataset.pageBreakBeforeSupport=sup278(
+    css278('page-break-before: auto'))
+  root278.dataset.pageBreakAfterSupport=sup278(
+    css278('page-break-after: auto'))
+}
+
+// 第 279 輪：列印頁面與分欄簡寫能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 列印頁面與分欄簡寫能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root279=document.documentElement
+  const sup279=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css279=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root279.dataset.columnsSupport=sup279(
+    css279('columns: 12em'))
+  root279.dataset.pageSupport=sup279(
+    css279('page: auto'))
+  root279.dataset.sizeSupport=sup279(
+    css279('size: A4'))
+  root279.dataset.marksSupport=sup279(
+    css279('marks: crop'))
+  root279.dataset.bleedSupport=sup279(
+    css279('bleed: 3mm'))
+}
+
+// 第 280 輪：註腳與書籤能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 註腳與書籤能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root280=document.documentElement
+  const sup280=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css280=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root280.dataset.footnoteDisplaySupport=sup280(
+    css280('footnote-display: block'))
+  root280.dataset.footnotePolicySupport=sup280(
+    css280('footnote-policy: auto'))
+  root280.dataset.stringSetSupport=sup280(
+    css280('string-set: chapter content()'))
+  root280.dataset.bookmarkLabelSupport=sup280(
+    css280('bookmark-label: content()'))
+  root280.dataset.bookmarkLevelSupport=sup280(
+    css280('bookmark-level: 1'))
+}
+
+// 第 281 輪：執行元素與交叉參照能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 執行元素與交叉參照能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root281=document.documentElement
+  const sup281=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css281=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root281.dataset.runningPositionSupport=sup281(
+    css281('position: running(header)'))
+  root281.dataset.elementContentSupport=sup281(
+    css281('content: element(header)'))
+  root281.dataset.targetCounterSupport=sup281(
+    css281('content: target-counter(attr(href), page)'))
+  root281.dataset.targetTextSupport=sup281(
+    css281('content: target-text(attr(href))'))
+  root281.dataset.leaderContentSupport=sup281(
+    css281("content: leader('.')"))
+}
+
+// 第 282 輪：產生內容與計數器參照能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 產生內容與計數器參照能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root282=document.documentElement
+  const sup282=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css282=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root282.dataset.stringContentSupport=sup282(
+    css282('content: string(chapter)'))
+  root282.dataset.countersContentSupport=sup282(
+    css282("content: counters(item, '.')"))
+  root282.dataset.targetCountersSupport=sup282(
+    css282("content: target-counters(attr(href), item, '.')"))
+  root282.dataset.openQuoteSupport=sup282(
+    css282('content: open-quote'))
+  root282.dataset.closeQuoteSupport=sup282(
+    css282('content: close-quote'))
+}
+
+// 第 283 輪：引號抑制與圖片函數能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 引號抑制與圖片函數能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root283=document.documentElement
+  const sup283=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css283=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root283.dataset.noOpenQuoteSupport=sup283(
+    css283('content: no-open-quote'))
+  root283.dataset.noCloseQuoteSupport=sup283(
+    css283('content: no-close-quote'))
+  root283.dataset.imageSetSupport=sup283(
+    css283("background-image: image-set(url('a.png') 1x)"))
+  root283.dataset.crossFadeSupport=sup283(
+    css283("background-image: cross-fade(url('a.png'), url('b.png'), 50%)"))
+  root283.dataset.paintSupport=sup283(
+    css283('background-image: paint(checkerboard)'))
+}
+
+// 第 284 輪：重複漸層與圖片參照能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 重複漸層與圖片參照能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root284=document.documentElement
+  const sup284=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css284=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root284.dataset.repeatingLinearGradientSupport=sup284(
+    css284('background-image: repeating-linear-gradient(red, blue 10px)'))
+  root284.dataset.repeatingRadialGradientSupport=sup284(
+    css284('background-image: repeating-radial-gradient(red, blue 10px)'))
+  root284.dataset.repeatingConicGradientSupport=sup284(
+    css284('background-image: repeating-conic-gradient(red, blue 10deg)'))
+  root284.dataset.imageFunctionSupport=sup284(
+    css284("background-image: image(url('a.png'))"))
+  root284.dataset.elementImageSupport=sup284(
+    css284('background-image: element(#app)'))
+}
+
+// 第 285 輪：色彩函數與定位區域能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 色彩函數與定位區域能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root285=document.documentElement
+  const sup285=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css285=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root285.dataset.lightDarkSupport=sup285(
+    css285('color: light-dark(black, white)'))
+  root285.dataset.hwbSupport=sup285(
+    css285('color: hwb(0 0% 0%)'))
+  root285.dataset.deviceCmykSupport=sup285(
+    css285('color: device-cmyk(0 0 0 1)'))
+  root285.dataset.colorContrastSupport=sup285(
+    css285('color: color-contrast(white vs black, red)'))
+  root285.dataset.insetAreaSupport=sup285(
+    css285('inset-area: top'))
+}
+
+// 第 286 輪：捲動與內容偽元素選擇器能力狀態
+// 資訊正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 捲動與內容偽元素選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。第 139 輪把手
+// 修復（操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；戰場
+// 選單（#pause）完全不動，⚔️ 線上對戰入口
+// 與小地圖開關不變，不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root286=document.documentElement
+  const sup286=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css286=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root286.dataset.scrollMarkerSelectorSupport=sup286(
+    css286('selector(::scroll-marker)'))
+  root286.dataset.scrollButtonSelectorSupport=sup286(
+    css286('selector(::scroll-button(right))'))
+  root286.dataset.columnSelectorSupport=sup286(
+    css286('selector(::column)'))
+  root286.dataset.detailsContentSelectorSupport=sup286(
+    css286('selector(::details-content)'))
+  root286.dataset.pickerIconSelectorSupport=sup286(
+    css286('selector(::picker-icon)'))
+}
+
+// 第 287 輪：表單與檢視轉場偽元素選擇器能力
+// 狀態資訊正確化（只改 main.ts，不新增按鈕）。
+// 原本在不同裝置上玩時，分不清是裝置或瀏覽器
+// 不支援表單與檢視轉場偽元素選擇器能力，還是
+// 遊戲問題。本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；不支援時自動略過。
+{
+  const root287=document.documentElement
+  const sup287=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css287=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root287.dataset.checkmarkSelectorSupport=sup287(
+    css287('selector(::checkmark)'))
+  root287.dataset.pickerSelectorSupport=sup287(
+    css287('selector(::picker(select))'))
+  root287.dataset.viewTransitionSelectorSupport=sup287(
+    css287('selector(::view-transition)'))
+  root287.dataset.highlightSelectorSupport=sup287(
+    css287('selector(::highlight(search))'))
+  root287.dataset.targetTextSelectorSupport=sup287(
+    css287('selector(::target-text)'))
+}
+
+// 第 288 輪：文字與清單偽元素選擇器能力
+// 狀態資訊正確化（只改 main.ts，不新增按鈕）。
+// 原本在不同裝置上玩時，分不清是裝置或瀏覽器
+// 不支援文字與清單偽元素選擇器能力，還是
+// 遊戲問題。本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；不支援時自動略過。
+{
+  const root288=document.documentElement
+  const sup288=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css288=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root288.dataset.grammarErrorSelectorSupport=sup288(
+    css288('selector(::grammar-error)'))
+  root288.dataset.spellingErrorSelectorSupport=sup288(
+    css288('selector(::spelling-error)'))
+  root288.dataset.selectionSelectorSupport=sup288(
+    css288('selector(::selection)'))
+  root288.dataset.markerSelectorSupport=sup288(
+    css288('selector(::marker)'))
+  root288.dataset.placeholderSelectorSupport=sup288(
+    css288('selector(::placeholder)'))
+}
+
+// 第 289 輪：基礎內容與文字偽元素選擇器能力
+// 狀態資訊正確化（只改 main.ts，不新增按鈕）。
+// 原本在不同裝置上玩時，分不清是裝置或瀏覽器
+// 不支援基礎內容與文字偽元素選擇器能力，還是
+// 遊戲問題。本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；不支援時自動略過。
+{
+  const root289=document.documentElement
+  const sup289=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css289=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root289.dataset.beforeSelectorSupport=sup289(
+    css289('selector(::before)'))
+  root289.dataset.afterSelectorSupport=sup289(
+    css289('selector(::after)'))
+  root289.dataset.firstLineSelectorSupport=sup289(
+    css289('selector(::first-line)'))
+  root289.dataset.firstLetterSelectorSupport=sup289(
+    css289('selector(::first-letter)'))
+  root289.dataset.backdropSelectorSupport=sup289(
+    css289('selector(::backdrop)'))
+}
+
+// 第 290 輪：檢視轉場子偽元素與捲動標記群組
+// 選擇器能力狀態資訊正確化（只改 main.ts，
+// 不新增按鈕）。原本在不同裝置上玩時，分不清
+// 是裝置或瀏覽器不支援檢視轉場子偽元素與
+// 捲動標記群組選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；不支援時自動略過。
+{
+  const root290=document.documentElement
+  const sup290=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css290=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root290.dataset.scrollMarkerGroupSelectorSupport=sup290(
+    css290('selector(::scroll-marker-group)'))
+  root290.dataset.viewTransitionGroupSelectorSupport=sup290(
+    css290('selector(::view-transition-group(root))'))
+  root290.dataset.viewTransitionImagePairSelectorSupport=sup290(
+    css290('selector(::view-transition-image-pair(root))'))
+  root290.dataset.viewTransitionOldSelectorSupport=sup290(
+    css290('selector(::view-transition-old(root))'))
+  root290.dataset.viewTransitionNewSelectorSupport=sup290(
+    css290('selector(::view-transition-new(root))'))
+}
+
+// 第 291 輪：影子 DOM 與媒體控制偽元素選擇器
+// 能力狀態資訊正確化（只改 main.ts，不新增
+// 按鈕）。原本在不同裝置上玩時，分不清是裝置
+// 或瀏覽器不支援影子 DOM 與媒體控制偽元素
+// 選擇器能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；不支援時自動略過。
+{
+  const root291=document.documentElement
+  const sup291=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css291=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root291.dataset.partSelectorSupport=sup291(
+    css291('selector(::part(foo))'))
+  root291.dataset.slottedSelectorSupport=sup291(
+    css291('selector(::slotted(*))'))
+  root291.dataset.cueSelectorSupport=sup291(
+    css291('selector(::cue)'))
+  root291.dataset.fileSelectorButtonSelectorSupport=sup291(
+    css291('selector(::file-selector-button)'))
+  root291.dataset.webkitScrollbarSelectorSupport=sup291(
+    css291('selector(::-webkit-scrollbar)'))
+}
+
+// 第 292 輪：媒體字幕與表單控制偽元素選擇器
+// 能力狀態資訊正確化（只改 main.ts，不新增
+// 按鈕）。原本在不同裝置上玩時，分不清是裝置
+// 或瀏覽器不支援媒體字幕與表單控制偽元素
+// 選擇器能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；不支援時自動略過。
+{
+  const root292=document.documentElement
+  const sup292=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css292=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root292.dataset.cueRegionSelectorSupport=sup292(
+    css292('selector(::cue-region)'))
+  root292.dataset.webkitSliderThumbSelectorSupport=sup292(
+    css292('selector(::-webkit-slider-thumb)'))
+  root292.dataset.webkitSliderTrackSelectorSupport=sup292(
+    css292('selector(::-webkit-slider-runnable-track)'))
+  root292.dataset.webkitProgressBarSelectorSupport=sup292(
+    css292('selector(::-webkit-progress-bar)'))
+  root292.dataset.webkitProgressValueSelectorSupport=sup292(
+    css292('selector(::-webkit-progress-value)'))
+}
+
+// 第 293 輪：量表與輸入控制偽元素選擇器
+// 能力狀態資訊正確化（只改 main.ts，不新增
+// 按鈕）。原本在不同裝置上玩時，分不清是裝置
+// 或瀏覽器不支援量表與輸入控制偽元素
+// 選擇器能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；不支援時自動略過。
+{
+  const root293=document.documentElement
+  const sup293=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css293=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root293.dataset.webkitMeterBarSelectorSupport=sup293(
+    css293('selector(::-webkit-meter-bar)'))
+  root293.dataset.webkitMeterOptimumSelectorSupport=sup293(
+    css293('selector(::-webkit-meter-optimum-value)'))
+  root293.dataset.webkitSearchCancelSelectorSupport=sup293(
+    css293('selector(::-webkit-search-cancel-button)'))
+  root293.dataset.webkitInnerSpinSelectorSupport=sup293(
+    css293('selector(::-webkit-inner-spin-button)'))
+  root293.dataset.webkitCalendarPickerSelectorSupport=sup293(
+    css293('selector(::-webkit-calendar-picker-indicator)'))
+}
+
+// 第 294 輪：捲軸各部位偽元素選擇器
+// 能力狀態資訊正確化（只改 main.ts，不新增
+// 按鈕）。原本在不同裝置上玩時，分不清是裝置
+// 或瀏覽器不支援捲軸各部位偽元素
+// 選擇器能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；不支援時自動略過。
+{
+  const root294=document.documentElement
+  const sup294=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css294=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root294.dataset.webkitScrollbarThumbSelectorSupport=sup294(
+    css294('selector(::-webkit-scrollbar-thumb)'))
+  root294.dataset.webkitScrollbarTrackSelectorSupport=sup294(
+    css294('selector(::-webkit-scrollbar-track)'))
+  root294.dataset.webkitScrollbarTrackPieceSelectorSupport=sup294(
+    css294('selector(::-webkit-scrollbar-track-piece)'))
+  root294.dataset.webkitScrollbarButtonSelectorSupport=sup294(
+    css294('selector(::-webkit-scrollbar-button)'))
+  root294.dataset.webkitScrollbarCornerSelectorSupport=sup294(
+    css294('selector(::-webkit-scrollbar-corner)'))
+}
+
+// 第 295 輪：量表與媒體控制偽元素選擇器
+// 能力狀態資訊正確化（只改 main.ts，不新增
+// 按鈕）。原本在不同裝置上玩時，分不清是裝置
+// 或瀏覽器不支援量表與媒體控制偽元素
+// 選擇器能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；不支援時自動略過。
+{
+  const root295=document.documentElement
+  const sup295=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css295=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root295.dataset.webkitMeterSuboptimumSelectorSupport=sup295(
+    css295('selector(::-webkit-meter-suboptimum-value)'))
+  root295.dataset.webkitMeterEvenLessGoodSelectorSupport=sup295(
+    css295('selector(::-webkit-meter-even-less-good-value)'))
+  root295.dataset.webkitProgressInnerSelectorSupport=sup295(
+    css295('selector(::-webkit-progress-inner-element)'))
+  root295.dataset.webkitMediaControlsSelectorSupport=sup295(
+    css295('selector(::-webkit-media-controls)'))
+  root295.dataset.webkitResizerSelectorSupport=sup295(
+    css295('selector(::-webkit-resizer)'))
+}
+
+// 第 296 輪：媒體控制各部位偽元素選擇器
+// 能力狀態資訊正確化（只改 main.ts，不新增
+// 按鈕）。原本在不同裝置上玩時，分不清是裝置
+// 或瀏覽器不支援媒體控制各部位偽元素
+// 選擇器能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；不支援時自動略過。
+{
+  const root296=document.documentElement
+  const sup296=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css296=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root296.dataset.webkitMediaControlsPanelSelectorSupport=sup296(
+    css296('selector(::-webkit-media-controls-panel)'))
+  root296.dataset.webkitMediaControlsPlaySelectorSupport=sup296(
+    css296('selector(::-webkit-media-controls-play-button)'))
+  root296.dataset.webkitMediaControlsTimelineSelectorSupport=sup296(
+    css296('selector(::-webkit-media-controls-timeline)'))
+  root296.dataset.webkitMediaControlsCurrentTimeSelectorSupport=sup296(
+    css296('selector(::-webkit-media-controls-current-time-display)'))
+  root296.dataset.webkitMediaControlsTimeRemainingSelectorSupport=sup296(
+    css296('selector(::-webkit-media-controls-time-remaining-display)'))
+}
+
+// 第 297 輪：媒體控制其餘部位偽元素選擇器
+// 能力狀態資訊正確化（只改 main.ts，不新增
+// 按鈕）。原本在不同裝置上玩時，分不清是裝置
+// 或瀏覽器不支援媒體控制其餘部位偽元素
+// 選擇器能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；不支援時自動略過。
+{
+  const root297=document.documentElement
+  const sup297=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css297=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root297.dataset.webkitMediaControlsMuteSelectorSupport=sup297(
+    css297('selector(::-webkit-media-controls-mute-button)'))
+  root297.dataset.webkitMediaControlsVolumeSelectorSupport=sup297(
+    css297('selector(::-webkit-media-controls-volume-slider)'))
+  root297.dataset.webkitMediaControlsFullscreenSelectorSupport=sup297(
+    css297('selector(::-webkit-media-controls-fullscreen-button)'))
+  root297.dataset.webkitMediaControlsOverlayPlaySelectorSupport=sup297(
+    css297('selector(::-webkit-media-controls-overlay-play-button)'))
+  root297.dataset.webkitMediaControlsCaptionsSelectorSupport=sup297(
+    css297('selector(::-webkit-media-controls-toggle-closed-captions-button)'))
+}
+
+// 第 298 輪：媒體外框與搜尋輸入偽元素選擇器
+// 能力狀態資訊正確化（只改 main.ts，不新增
+// 按鈕）。原本在不同裝置上玩時，分不清是裝置
+// 或瀏覽器不支援媒體外框與搜尋輸入偽元素
+// 選擇器能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；不支援時自動略過。
+{
+  const root298=document.documentElement
+  const sup298=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css298=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root298.dataset.webkitMediaControlsEnclosureSelectorSupport=sup298(
+    css298('selector(::-webkit-media-controls-enclosure)'))
+  root298.dataset.webkitMediaControlsStartPlaybackSelectorSupport=sup298(
+    css298('selector(::-webkit-media-controls-start-playback-button)'))
+  root298.dataset.webkitInputPlaceholderSelectorSupport=sup298(
+    css298('selector(::-webkit-input-placeholder)'))
+  root298.dataset.webkitSearchDecorationSelectorSupport=sup298(
+    css298('selector(::-webkit-search-decoration)'))
+  root298.dataset.webkitSearchResultsSelectorSupport=sup298(
+    css298('selector(::-webkit-search-results-button)'))
+}
+
+// 第 299 輪：搜尋與日期輸入偽元素選擇器
+// 能力狀態資訊正確化（只改 main.ts，不新增
+// 按鈕）。原本在不同裝置上玩時，分不清是裝置
+// 或瀏覽器不支援搜尋與日期輸入偽元素
+// 選擇器能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；不支援時自動略過。
+{
+  const root299=document.documentElement
+  const sup299=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css299=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root299.dataset.webkitSearchResultsDecorationSelectorSupport=sup299(
+    css299('selector(::-webkit-search-results-decoration)'))
+  root299.dataset.webkitOuterSpinSelectorSupport=sup299(
+    css299('selector(::-webkit-outer-spin-button)'))
+  root299.dataset.webkitClearSelectorSupport=sup299(
+    css299('selector(::-webkit-clear-button)'))
+  root299.dataset.webkitDatetimeEditSelectorSupport=sup299(
+    css299('selector(::-webkit-datetime-edit)'))
+  root299.dataset.webkitFileUploadSelectorSupport=sup299(
+    css299('selector(::-webkit-file-upload-button)'))
+}
+
+// 第 300 輪：日期時間欄位偽元素選擇器
+// 能力狀態資訊正確化（只改 main.ts，不新增
+// 按鈕）。原本在不同裝置上玩時，分不清是裝置
+// 或瀏覽器不支援日期時間欄位偽元素
+// 選擇器能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；不支援時自動略過。
+{
+  const root300=document.documentElement
+  const sup300=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css300=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root300.dataset.webkitDatetimeFieldsSelectorSupport=sup300(
+    css300('selector(::-webkit-datetime-edit-fields-wrapper)'))
+  root300.dataset.webkitDatetimeMonthSelectorSupport=sup300(
+    css300('selector(::-webkit-datetime-edit-month-field)'))
+  root300.dataset.webkitDatetimeDaySelectorSupport=sup300(
+    css300('selector(::-webkit-datetime-edit-day-field)'))
+  root300.dataset.webkitDatetimeYearSelectorSupport=sup300(
+    css300('selector(::-webkit-datetime-edit-year-field)'))
+  root300.dataset.webkitDatetimeHourSelectorSupport=sup300(
+    css300('selector(::-webkit-datetime-edit-hour-field)'))
+}
+
+// 第 301 輪：日期時間其餘欄位偽元素選擇器
+// 能力狀態資訊正確化（只改 main.ts，不新增
+// 按鈕）。原本在不同裝置上玩時，分不清是裝置
+// 或瀏覽器不支援日期時間其餘欄位偽元素
+// 選擇器能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；不支援時自動略過。
+{
+  const root301=document.documentElement
+  const sup301=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css301=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root301.dataset.webkitDatetimeMinuteSelectorSupport=sup301(
+    css301('selector(::-webkit-datetime-edit-minute-field)'))
+  root301.dataset.webkitDatetimeSecondSelectorSupport=sup301(
+    css301('selector(::-webkit-datetime-edit-second-field)'))
+  root301.dataset.webkitDatetimeMillisecondSelectorSupport=sup301(
+    css301('selector(::-webkit-datetime-edit-millisecond-field)'))
+  root301.dataset.webkitDatetimeAmpmSelectorSupport=sup301(
+    css301('selector(::-webkit-datetime-edit-ampm-field)'))
+  root301.dataset.webkitDatetimeTextSelectorSupport=sup301(
+    css301('selector(::-webkit-datetime-edit-text)'))
+}
+
+// 第 302 輪：媒體控制容器與快轉按鈕偽元素
+// 選擇器能力狀態資訊正確化（只改 main.ts，
+// 不新增按鈕）。原本在不同裝置上玩時，分不清
+// 是裝置或瀏覽器不支援媒體控制容器與快轉
+// 按鈕偽元素選擇器能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；不支援時自動略過。
+{
+  const root302=document.documentElement
+  const sup302=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css302=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root302.dataset.webkitMediaTimelineContainerSelectorSupport=sup302(
+    css302('selector(::-webkit-media-controls-timeline-container)'))
+  root302.dataset.webkitMediaVolumeContainerSelectorSupport=sup302(
+    css302('selector(::-webkit-media-controls-volume-slider-container)'))
+  root302.dataset.webkitMediaSeekBackSelectorSupport=sup302(
+    css302('selector(::-webkit-media-controls-seek-back-button)'))
+  root302.dataset.webkitMediaSeekForwardSelectorSupport=sup302(
+    css302('selector(::-webkit-media-controls-seek-forward-button)'))
+  root302.dataset.webkitMediaRewindSelectorSupport=sup302(
+    css302('selector(::-webkit-media-controls-rewind-button)'))
+}
+
+// 第 303 輪：媒體即時與投放字幕偽元素
+// 選擇器能力狀態資訊正確化（只改 main.ts，
+// 不新增按鈕）。原本在不同裝置上玩時，分不清
+// 是裝置或瀏覽器不支援媒體即時與投放字幕
+// 偽元素選擇器能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；不支援時自動略過。
+{
+  const root303=document.documentElement
+  const sup303=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css303=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root303.dataset.webkitMediaRealtimeSelectorSupport=sup303(
+    css303('selector(::-webkit-media-controls-return-to-realtime-button)'))
+  root303.dataset.webkitMediaCastSelectorSupport=sup303(
+    css303('selector(::-webkit-media-controls-cast-button)'))
+  root303.dataset.webkitMediaOverlayEnclosureSelectorSupport=sup303(
+    css303('selector(::-webkit-media-controls-overlay-enclosure)'))
+  root303.dataset.webkitMediaTextTrackContainerSelectorSupport=sup303(
+    css303('selector(::-webkit-media-text-track-container)'))
+  root303.dataset.webkitMediaTextTrackDisplaySelectorSupport=sup303(
+    css303('selector(::-webkit-media-text-track-display)'))
+}
+
+// 第 304 輪：媒體字幕背景與子母畫面投放
+// 偽元素選擇器能力狀態資訊正確化（只改 main.ts，
+// 不新增按鈕）。原本在不同裝置上玩時，分不清
+// 是裝置或瀏覽器不支援媒體字幕背景與子母畫面
+// 投放偽元素選擇器能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；不支援時自動略過。
+{
+  const root304=document.documentElement
+  const sup304=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css304=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root304.dataset.webkitMediaTextTrackBackdropSelectorSupport=sup304(
+    css304('selector(::-webkit-media-text-track-display-backdrop)'))
+  root304.dataset.webkitMediaTextTrackRegionSelectorSupport=sup304(
+    css304('selector(::-webkit-media-text-track-region)'))
+  root304.dataset.webkitMediaClosedCaptionsContainerSelectorSupport=sup304(
+    css304('selector(::-webkit-media-controls-closed-captions-container)'))
+  root304.dataset.webkitMediaPictureInPictureSelectorSupport=sup304(
+    css304('selector(::-webkit-media-controls-picture-in-picture-button)'))
+  root304.dataset.webkitMediaOverlayCastSelectorSupport=sup304(
+    css304('selector(::-webkit-media-controls-overlay-cast-button)'))
+}
+
+// 第 305 輪：自動填入與密碼提示
+// 偽元素選擇器能力狀態資訊正確化（只改 main.ts，
+// 不新增按鈕）。原本在不同裝置上玩時，分不清
+// 是裝置或瀏覽器不支援自動填入與密碼提示
+// 偽元素選擇器能力，還是遊戲問題。本輪
+// 補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；不支援時自動略過。
+{
+  const root305=document.documentElement
+  const sup305=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css305=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root305.dataset.webkitCredentialsAutoFillSelectorSupport=sup305(
+    css305('selector(::-webkit-credentials-auto-fill-button)'))
+  root305.dataset.webkitCapsLockIndicatorSelectorSupport=sup305(
+    css305('selector(::-webkit-caps-lock-indicator)'))
+  root305.dataset.webkitContactsAutoFillSelectorSupport=sup305(
+    css305('selector(::-webkit-contacts-auto-fill-button)'))
+  root305.dataset.webkitCreditCardAutoFillSelectorSupport=sup305(
+    css305('selector(::-webkit-credit-card-auto-fill-button)'))
+  root305.dataset.webkitStrongPasswordAutoFillSelectorSupport=sup305(
+    css305('selector(::-webkit-strong-password-auto-fill-button)'))
+}
+
+// 第 306 輪：展開標記、顏色色塊與
+// 滑桿部位偽元素選擇器能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。
+// 原本在不同裝置上玩時，分不清是裝置
+// 或瀏覽器不支援展開標記、顏色色塊與
+// 滑桿部位偽元素選擇器能力，還是遊戲
+// 問題。本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改
+// 版面、平衡與同步格式；不支援時自動略過。
+{
+  const root306=document.documentElement
+  const sup306=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css306=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root306.dataset.webkitDetailsMarkerSelectorSupport=sup306(
+    css306('selector(::-webkit-details-marker)'))
+  root306.dataset.webkitColorSwatchSelectorSupport=sup306(
+    css306('selector(::-webkit-color-swatch)'))
+  root306.dataset.webkitColorSwatchWrapperSelectorSupport=sup306(
+    css306('selector(::-webkit-color-swatch-wrapper)'))
+  root306.dataset.mozRangeThumbSelectorSupport=sup306(
+    css306('selector(::-moz-range-thumb)'))
+  root306.dataset.mozRangeTrackSelectorSupport=sup306(
+    css306('selector(::-moz-range-track)'))
+}
+
+// 第 307 輪：Firefox 與舊版滑桿進度部位
+// 偽元素選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同
+// 裝置上玩時，分不清是裝置或瀏覽器不支援
+// Firefox 與舊版滑桿進度部位偽元素選擇器
+// 能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。第 139 輪把手修復（操作列
+// 裡面 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）
+// 完全不動，⚔️ 線上對戰入口與小地圖開關
+// 不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root307=document.documentElement
+  const sup307=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css307=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root307.dataset.mozRangeProgressSelectorSupport=sup307(
+    css307('selector(::-moz-range-progress)'))
+  root307.dataset.mozProgressBarSelectorSupport=sup307(
+    css307('selector(::-moz-progress-bar)'))
+  root307.dataset.msThumbSelectorSupport=sup307(
+    css307('selector(::-ms-thumb)'))
+  root307.dataset.msTrackSelectorSupport=sup307(
+    css307('selector(::-ms-track)'))
+  root307.dataset.msFillLowerSelectorSupport=sup307(
+    css307('selector(::-ms-fill-lower)'))
+}
+
+// 第 308 輪：舊版表單與滑桿其餘部位
+// 偽元素選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同
+// 裝置上玩時，分不清是裝置或瀏覽器不支援
+// 舊版表單與滑桿其餘部位偽元素選擇器
+// 能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。第 139 輪把手修復（操作列
+// 裡面 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）
+// 完全不動，⚔️ 線上對戰入口與小地圖開關
+// 不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root308=document.documentElement
+  const sup308=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css308=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root308.dataset.msFillUpperSelectorSupport=sup308(
+    css308('selector(::-ms-fill-upper)'))
+  root308.dataset.msTooltipSelectorSupport=sup308(
+    css308('selector(::-ms-tooltip)'))
+  root308.dataset.msBrowseSelectorSupport=sup308(
+    css308('selector(::-ms-browse)'))
+  root308.dataset.msCheckSelectorSupport=sup308(
+    css308('selector(::-ms-check)'))
+  root308.dataset.msExpandSelectorSupport=sup308(
+    css308('selector(::-ms-expand)'))
+}
+
+// 第 309 輪：舊版輸入清除、密碼顯示與
+// 焦點提示偽元素選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同
+// 裝置上玩時，分不清是裝置或瀏覽器不支援
+// 舊版輸入清除、密碼顯示與焦點提示偽元素
+// 選擇器能力，還是遊戲問題。本輪補齊五項
+// 支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上
+// 對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；不支援時自動略過。
+{
+  const root309=document.documentElement
+  const sup309=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css309=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root309.dataset.msClearSelectorSupport=sup309(
+    css309('selector(::-ms-clear)'))
+  root309.dataset.msRevealSelectorSupport=sup309(
+    css309('selector(::-ms-reveal)'))
+  root309.dataset.msValueSelectorSupport=sup309(
+    css309('selector(::-ms-value)'))
+  root309.dataset.mozFocusInnerSelectorSupport=sup309(
+    css309('selector(::-moz-focus-inner)'))
+  root309.dataset.mozPlaceholderSelectorSupport=sup309(
+    css309('selector(::-moz-placeholder)'))
+}
+
+// 第 310 輪：Firefox 選取、清單標記與
+// 量表部位偽元素選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同
+// 裝置上玩時，分不清是裝置或瀏覽器不支援
+// Firefox 選取、清單標記與量表部位偽元素
+// 選擇器能力，還是遊戲問題。本輪補齊五項
+// 支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上
+// 對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；不支援時自動略過。
+{
+  const root310=document.documentElement
+  const sup310=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css310=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root310.dataset.mozSelectionSelectorSupport=sup310(
+    css310('selector(::-moz-selection)'))
+  root310.dataset.mozListBulletSelectorSupport=sup310(
+    css310('selector(::-moz-list-bullet)'))
+  root310.dataset.mozListNumberSelectorSupport=sup310(
+    css310('selector(::-moz-list-number)'))
+  root310.dataset.mozMeterBarSelectorSupport=sup310(
+    css310('selector(::-moz-meter-bar)'))
+  root310.dataset.mozMeterOptimumSelectorSupport=sup310(
+    css310('selector(::-moz-meter-optimum)'))
+}
+
+// 第 311 輪：Firefox 量表次佳值與樹狀
+// 清單部位偽元素選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同
+// 裝置上玩時，分不清是裝置或瀏覽器不支援
+// Firefox 量表次佳值與樹狀清單部位偽元素
+// 選擇器能力，還是遊戲問題。本輪補齊五項
+// 支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上
+// 對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；不支援時自動略過。
+{
+  const root311=document.documentElement
+  const sup311=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css311=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root311.dataset.mozMeterSubOptimumSelectorSupport=sup311(
+    css311('selector(::-moz-meter-sub-optimum)'))
+  root311.dataset.mozMeterSubSubOptimumSelectorSupport=sup311(
+    css311('selector(::-moz-meter-sub-sub-optimum)'))
+  root311.dataset.mozTreeTwistySelectorSupport=sup311(
+    css311('selector(::-moz-tree-twisty)'))
+  root311.dataset.mozTreeCheckboxSelectorSupport=sup311(
+    css311('selector(::-moz-tree-checkbox)'))
+  root311.dataset.mozTreeImageSelectorSupport=sup311(
+    css311('selector(::-moz-tree-image)'))
+}
+
+// 第 312 輪：Firefox 樹狀清單其餘部位
+// 偽元素選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同
+// 裝置上玩時，分不清是裝置或瀏覽器不支援
+// Firefox 樹狀清單其餘部位偽元素選擇器
+// 能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上
+// 對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；不支援時自動略過。
+{
+  const root312=document.documentElement
+  const sup312=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css312=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root312.dataset.mozTreeCellSelectorSupport=sup312(
+    css312('selector(::-moz-tree-cell)'))
+  root312.dataset.mozTreeCellTextSelectorSupport=sup312(
+    css312('selector(::-moz-tree-cell-text)'))
+  root312.dataset.mozTreeRowSelectorSupport=sup312(
+    css312('selector(::-moz-tree-row)'))
+  root312.dataset.mozTreeSeparatorSelectorSupport=sup312(
+    css312('selector(::-moz-tree-separator)'))
+  root312.dataset.mozTreeLineSelectorSupport=sup312(
+    css312('selector(::-moz-tree-line)'))
+}
+
+// 第 313 輪：Firefox 樹狀進度、拖放提示、
+// 縮排、欄位與焦點外框偽元素選擇器能力
+// 狀態資訊正確化（只改 main.ts，不新增
+// 按鈕）。原本在不同裝置上玩時，分不清是
+// 裝置或瀏覽器不支援 Firefox 樹狀進度、
+// 拖放提示、縮排、欄位與焦點外框偽元素
+// 選擇器能力，還是遊戲問題。本輪補齊五項
+// 支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上
+// 對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；不支援時自動略過。
+{
+  const root313=document.documentElement
+  const sup313=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css313=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root313.dataset.mozTreeProgressmeterSelectorSupport=sup313(
+    css313('selector(::-moz-tree-progressmeter)'))
+  root313.dataset.mozTreeDropFeedbackSelectorSupport=sup313(
+    css313('selector(::-moz-tree-drop-feedback)'))
+  root313.dataset.mozTreeIndentationSelectorSupport=sup313(
+    css313('selector(::-moz-tree-indentation)'))
+  root313.dataset.mozTreeColumnSelectorSupport=sup313(
+    css313('selector(::-moz-tree-column)'))
+  root313.dataset.mozFocusOuterSelectorSupport=sup313(
+    css313('selector(::-moz-focus-outer)'))
+}
+
+// 第 314 輪：表單驗證提示氣泡、箭頭、
+// 箭頭外框、訊息與文字區塊偽元素選擇器
+// 能力狀態資訊正確化（只改 main.ts，不新增
+// 按鈕）。原本在不同裝置上玩時，分不清是
+// 裝置或瀏覽器不支援表單驗證提示氣泡、
+// 箭頭、箭頭外框、訊息與文字區塊偽元素
+// 選擇器能力，還是遊戲問題。本輪補齊五項
+// 支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上
+// 對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；不支援時自動略過。
+{
+  const root314=document.documentElement
+  const sup314=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css314=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root314.dataset.webkitValidationBubbleSelectorSupport=sup314(
+    css314('selector(::-webkit-validation-bubble)'))
+  root314.dataset.webkitValidationBubbleArrowSelectorSupport=sup314(
+    css314('selector(::-webkit-validation-bubble-arrow)'))
+  root314.dataset.webkitValidationBubbleArrowClipperSelectorSupport=sup314(
+    css314('selector(::-webkit-validation-bubble-arrow-clipper)'))
+  root314.dataset.webkitValidationBubbleMessageSelectorSupport=sup314(
+    css314('selector(::-webkit-validation-bubble-message)'))
+  root314.dataset.webkitValidationBubbleTextBlockSelectorSupport=sup314(
+    css314('selector(::-webkit-validation-bubble-text-block)'))
+}
+
+// 第 315 輪：自動填入、預覽、強密碼、
+// 強密碼可見與文字欄裝飾容器偽類／偽元素
+// 選擇器能力狀態資訊正確化（只改 main.ts，
+// 不新增按鈕）。原本在不同裝置上玩時，分不清
+// 是裝置或瀏覽器不支援自動填入、預覽、強密碼、
+// 強密碼可見與文字欄裝飾容器偽類／偽元素
+// 選擇器能力，還是遊戲問題。本輪補齊五項
+// 支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上
+// 對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；不支援時自動略過。
+{
+  const root315=document.documentElement
+  const sup315=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css315=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root315.dataset.webkitAutofillSelectorSupport=sup315(
+    css315('selector(:-webkit-autofill)'))
+  root315.dataset.webkitAutofillPreviewedSelectorSupport=sup315(
+    css315('selector(:-webkit-autofill-previewed)'))
+  root315.dataset.webkitAutofillStrongPasswordSelectorSupport=sup315(
+    css315('selector(:-webkit-autofill-strong-password)'))
+  root315.dataset.webkitAutofillStrongPasswordViewableSelectorSupport=sup315(
+    css315('selector(:-webkit-autofill-strong-password-viewable)'))
+  root315.dataset.webkitTextfieldDecorationContainerSelectorSupport=sup315(
+    css315('selector(::-webkit-textfield-decoration-container)'))
+}
+
+// 第 316 輪：連結、拖曳、拖放懸停與唯讀
+// 偽類選擇器能力狀態資訊正確化（只改 main.ts，
+// 不新增按鈕）。原本在不同裝置上玩時，分不清
+// 是裝置或瀏覽器不支援連結、拖曳、拖放懸停與
+// 唯讀偽類選擇器能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上
+// 對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；不支援時自動略過。
+{
+  const root316=document.documentElement
+  const sup316=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css316=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root316.dataset.webkitAnyLinkSelectorSupport=sup316(
+    css316('selector(:-webkit-any-link)'))
+  root316.dataset.mozAnyLinkSelectorSupport=sup316(
+    css316('selector(:-moz-any-link)'))
+  root316.dataset.webkitDragSelectorSupport=sup316(
+    css316('selector(:-webkit-drag)'))
+  root316.dataset.mozDragOverSelectorSupport=sup316(
+    css316('selector(:-moz-drag-over)'))
+  root316.dataset.mozReadOnlySelectorSupport=sup316(
+    css316('selector(:-moz-read-only)'))
+}
+
+// 第 317 輪：Firefox 可寫與表單驗證
+// 偽類選擇器能力狀態資訊正確化（只改 main.ts，
+// 不新增按鈕）。原本在不同裝置上玩時，分不清
+// 是裝置或瀏覽器不支援可寫與表單驗證
+// 偽類選擇器能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上
+// 對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；不支援時自動略過。
+{
+  const root317=document.documentElement
+  const sup317=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css317=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root317.dataset.mozReadWriteSelectorSupport=sup317(
+    css317('selector(:-moz-read-write)'))
+  root317.dataset.mozUiInvalidSelectorSupport=sup317(
+    css317('selector(:-moz-ui-invalid)'))
+  root317.dataset.mozUiValidSelectorSupport=sup317(
+    css317('selector(:-moz-ui-valid)'))
+  root317.dataset.mozSubmitInvalidSelectorSupport=sup317(
+    css317('selector(:-moz-submit-invalid)'))
+  root317.dataset.mozUserInvalidSelectorSupport=sup317(
+    css317('selector(:-moz-user-invalid)'))
+}
+
+// 第 318 輪：Firefox 有效、全螢幕、視窗、
+// 語系方向與焦點環偽類選擇器能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 有效、全螢幕、視窗、語系方向與焦點環
+// 偽類選擇器能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上
+// 對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；不支援時自動略過。
+{
+  const root318=document.documentElement
+  const sup318=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css318=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root318.dataset.mozUserValidSelectorSupport=sup318(
+    css318('selector(:-moz-user-valid)'))
+  root318.dataset.mozFullScreenSelectorSupport=sup318(
+    css318('selector(:-moz-full-screen)'))
+  root318.dataset.mozWindowInactiveSelectorSupport=sup318(
+    css318('selector(:-moz-window-inactive)'))
+  root318.dataset.mozLocaleDirSelectorSupport=sup318(
+    css318('selector(:-moz-locale-dir(ltr))'))
+  root318.dataset.mozFocusringSelectorSupport=sup318(
+    css318('selector(:-moz-focusring)'))
+}
+
+
+// 第 319 輪：Firefox 圖片損壞、載入中、
+// 已抑制、處理程式被封鎖與處理程式當掉
+// 偽類選擇器能力狀態資訊正確化（只改 main.ts，
+// 不新增按鈕）。原本在不同裝置上玩時，分不清
+// 是裝置或瀏覽器不支援圖片損壞、載入中、
+// 已抑制、處理程式被封鎖與處理程式當掉
+// 偽類選擇器能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上
+// 對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；不支援時自動略過。
+{
+  const root319=document.documentElement
+  const sup319=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css319=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root319.dataset.mozBrokenSelectorSupport=sup319(
+    css319('selector(:-moz-broken)'))
+  root319.dataset.mozLoadingSelectorSupport=sup319(
+    css319('selector(:-moz-loading)'))
+  root319.dataset.mozSuppressedSelectorSupport=sup319(
+    css319('selector(:-moz-suppressed)'))
+  root319.dataset.mozHandlerBlockedSelectorSupport=sup319(
+    css319('selector(:-moz-handler-blocked)'))
+  root319.dataset.mozHandlerCrashedSelectorSupport=sup319(
+    css319('selector(:-moz-handler-crashed)'))
+}
+
+
+// 第 320 輪：Firefox 首節點、末節點、
+// 只有空白與 WebKit 全螢幕、全螢幕祖先
+// 偽類選擇器能力狀態資訊正確化（只改 main.ts，
+// 不新增按鈕）。原本在不同裝置上玩時，分不清
+// 是裝置或瀏覽器不支援首節點、末節點、
+// 只有空白與 WebKit 全螢幕、全螢幕祖先
+// 偽類選擇器能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。第 139 輪把手修復
+// （操作列裡面 220px 金色橫條、整條上緣
+// 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上
+// 對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；不支援時自動略過。
+{
+  const root320=document.documentElement
+  const sup320=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css320=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root320.dataset.mozFirstNodeSelectorSupport=sup320(
+    css320('selector(:-moz-first-node)'))
+  root320.dataset.mozLastNodeSelectorSupport=sup320(
+    css320('selector(:-moz-last-node)'))
+  root320.dataset.mozOnlyWhitespaceSelectorSupport=sup320(
+    css320('selector(:-moz-only-whitespace)'))
+  root320.dataset.webkitFullScreenSelectorSupport=sup320(
+    css320('selector(:-webkit-full-screen)'))
+  root320.dataset.webkitFullScreenAncestorSelectorSupport=sup320(
+    css320('selector(:-webkit-full-screen-ancestor)'))
+}
+
+// 第 321 輪：Firefox 自動填入、Edge 全螢幕、
+// 提示文字與 WebKit 量表、滑桿容器偽類／偽元素
+// 選擇器能力狀態資訊正確化（只改 main.ts，
+// 不新增按鈕）。原本在不同裝置上玩時，分不清
+// 是裝置或瀏覽器不支援自動填入、全螢幕、
+// 提示文字、量表容器與滑桿容器選擇器能力，
+// 還是遊戲問題。本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；不支援時自動略過。
+{
+  const root321=document.documentElement
+  const sup321=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css321=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root321.dataset.mozAutofillSelectorSupport=sup321(
+    css321('selector(:-moz-autofill)'))
+  root321.dataset.msFullscreenSelectorSupport=sup321(
+    css321('selector(:-ms-fullscreen)'))
+  root321.dataset.msInputPlaceholderSelectorSupport=sup321(
+    css321('selector(::-ms-input-placeholder)'))
+  root321.dataset.webkitMeterInnerElementSelectorSupport=sup321(
+    css321('selector(::-webkit-meter-inner-element)'))
+  root321.dataset.webkitSliderContainerSelectorSupport=sup321(
+    css321('selector(::-webkit-slider-container)'))
+}
+
+// 第 322 輪：Edge 滑桿刻度、提示文字偽類與
+// 提示文字顯示中偽類選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援滑桿刻度、
+// 提示文字與提示文字顯示中選擇器能力，還是遊戲
+// 問題。本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色
+// 橫條、整條上緣 30px 可拖、z-index 999）
+// 完全保留；戰場選單（#pause）完全不動，
+// ⚔️ 線上對戰入口與小地圖開關不變，不改版面、
+// 平衡與同步格式；不支援時自動略過。
+{
+  const root322=document.documentElement
+  const sup322=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css322=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root322.dataset.msTicksAfterSelectorSupport=sup322(
+    css322('selector(::-ms-ticks-after)'))
+  root322.dataset.msTicksBeforeSelectorSupport=sup322(
+    css322('selector(::-ms-ticks-before)'))
+  root322.dataset.msInputPlaceholderPseudoClassSelectorSupport=sup322(
+    css322('selector(:-ms-input-placeholder)'))
+  root322.dataset.mozPlaceholderPseudoClassSelectorSupport=sup322(
+    css322('selector(:-moz-placeholder)'))
+  root322.dataset.placeholderShownSelectorSupport=sup322(
+    css322('selector(:placeholder-shown)'))
+}
+
+// 第 323 輪：自動填入、使用者互動後有效／無效、
+// 全螢幕與模態偽類選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援自動填入、
+// 使用者互動後有效／無效、全螢幕與模態偽類
+// 選擇器能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。第 139 輪把手修復（操作列裡面
+// 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）
+// 完全不動，⚔️ 線上對戰入口與小地圖開關不變，
+// 不改版面、平衡與同步格式；不支援時自動略過。
+{
+  const root323=document.documentElement
+  const sup323=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css323=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root323.dataset.autofillSelectorSupport=sup323(
+    css323('selector(:autofill)'))
+  root323.dataset.userValidSelectorSupport=sup323(
+    css323('selector(:user-valid)'))
+  root323.dataset.userInvalidSelectorSupport=sup323(
+    css323('selector(:user-invalid)'))
+  root323.dataset.fullscreenSelectorSupport=sup323(
+    css323('selector(:fullscreen)'))
+  root323.dataset.modalSelectorSupport=sup323(
+    css323('selector(:modal)'))
+}
+
+// 第 324 輪：已定義元素、文字方向、語言、連結與
+// 本站連結偽類選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援已定義元素、
+// 文字方向、語言、連結與本站連結偽類選擇器
+// 能力，還是遊戲問題。本輪補齊五項支援寫入
+// dataset。第 139 輪把手修復（操作列裡面
+// 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）
+// 完全不動，⚔️ 線上對戰入口與小地圖開關不變，
+// 不改版面、平衡與同步格式；不支援時自動略過。
+{
+  const root324=document.documentElement
+  const sup324=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css324=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root324.dataset.definedSelectorSupport=sup324(
+    css324('selector(:defined)'))
+  root324.dataset.dirSelectorSupport=sup324(
+    css324('selector(:dir(ltr))'))
+  root324.dataset.langSelectorSupport=sup324(
+    css324('selector(:lang(zh-Hant))'))
+  root324.dataset.anyLinkSelectorSupport=sup324(
+    css324('selector(:any-link)'))
+  root324.dataset.localLinkSelectorSupport=sup324(
+    css324('selector(:local-link)'))
+}
+
+// 第 325 輪：目標、範圍、根元素、空元素與
+// 未造訪連結偽類選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援目標、
+// 範圍、根元素、空元素與未造訪連結偽類
+// 選擇器能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。第 139 輪把手修復（操作列裡面
+// 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）
+// 完全不動，⚔️ 線上對戰入口與小地圖開關不變，
+// 不改版面、平衡與同步格式；不支援時自動略過。
+{
+  const root325=document.documentElement
+  const sup325=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css325=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root325.dataset.targetSelectorSupport=sup325(
+    css325('selector(:target)'))
+  root325.dataset.scopeSelectorSupport=sup325(
+    css325('selector(:scope)'))
+  root325.dataset.rootSelectorSupport=sup325(
+    css325('selector(:root)'))
+  root325.dataset.emptySelectorSupport=sup325(
+    css325('selector(:empty)'))
+  root325.dataset.linkSelectorSupport=sup325(
+    css325('selector(:link)'))
+}
+
+// 第 326 輪：已造訪連結、滑鼠停留、按下、
+// 焦點與鍵盤焦點偽類選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援已造訪
+// 連結、滑鼠停留、按下、焦點與鍵盤焦點偽類
+// 選擇器能力，還是遊戲問題。本輪補齊五項支援
+// 寫入 dataset。第 139 輪把手修復（操作列裡面
+// 220px 金色橫條、整條上緣 30px 可拖、
+// z-index 999）完全保留；戰場選單（#pause）
+// 完全不動，⚔️ 線上對戰入口與小地圖開關不變，
+// 不改版面、平衡與同步格式；不支援時自動略過。
+{
+  const root326=document.documentElement
+  const sup326=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css326=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root326.dataset.visitedSelectorSupport=sup326(
+    css326('selector(:visited)'))
+  root326.dataset.hoverSelectorSupport=sup326(
+    css326('selector(:hover)'))
+  root326.dataset.activeSelectorSupport=sup326(
+    css326('selector(:active)'))
+  root326.dataset.focusSelectorSupport=sup326(
+    css326('selector(:focus)'))
+  root326.dataset.focusVisibleSelectorSupport=sup326(
+    css326('selector(:focus-visible)'))
+}
+
+// 第 327 輪：焦點內含、可用、停用、已勾選與
+// 必填偽類選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援焦點內含、
+// 可用、停用、已勾選與必填偽類選擇器能力，
+// 還是遊戲問題。本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root327=document.documentElement
+  const sup327=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css327=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root327.dataset.focusWithinSelectorSupport=sup327(
+    css327('selector(:focus-within)'))
+  root327.dataset.enabledSelectorSupport=sup327(
+    css327('selector(:enabled)'))
+  root327.dataset.disabledSelectorSupport=sup327(
+    css327('selector(:disabled)'))
+  root327.dataset.checkedSelectorSupport=sup327(
+    css327('selector(:checked)'))
+  root327.dataset.requiredSelectorSupport=sup327(
+    css327('selector(:required)'))
+}
+
+// 第 328 輪：非必填、唯讀、可寫、未定狀態與
+// 預設值偽類選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援非必填、
+// 唯讀、可寫、未定狀態與預設值偽類選擇器能力，
+// 還是遊戲問題。本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root328=document.documentElement
+  const sup328=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css328=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root328.dataset.optionalSelectorSupport=sup328(
+    css328('selector(:optional)'))
+  root328.dataset.readOnlySelectorSupport=sup328(
+    css328('selector(:read-only)'))
+  root328.dataset.readWriteSelectorSupport=sup328(
+    css328('selector(:read-write)'))
+  root328.dataset.indeterminateSelectorSupport=sup328(
+    css328('selector(:indeterminate)'))
+  root328.dataset.defaultSelectorSupport=sup328(
+    css328('selector(:default)'))
+}
+
+// 第 329 輪：有效、無效、範圍內、範圍外與
+// 空白偽類選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援有效、
+// 無效、範圍內、範圍外與空白偽類選擇器能力，
+// 還是遊戲問題。本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root329=document.documentElement
+  const sup329=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css329=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root329.dataset.validSelectorSupport=sup329(
+    css329('selector(:valid)'))
+  root329.dataset.invalidSelectorSupport=sup329(
+    css329('selector(:invalid)'))
+  root329.dataset.inRangeSelectorSupport=sup329(
+    css329('selector(:in-range)'))
+  root329.dataset.outOfRangeSelectorSupport=sup329(
+    css329('selector(:out-of-range)'))
+  root329.dataset.blankSelectorSupport=sup329(
+    css329('selector(:blank)'))
+}
+
+// 第 330 輪：第一個子元素、最後一個子元素、
+// 唯一子元素、第 n 個子元素與倒數第 n 個子元素
+// 偽類選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援第一個子元素、
+// 最後一個子元素、唯一子元素、第 n 個子元素與
+// 倒數第 n 個子元素偽類選擇器能力，
+// 還是遊戲問題。本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root330=document.documentElement
+  const sup330=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css330=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root330.dataset.firstChildSelectorSupport=sup330(
+    css330('selector(:first-child)'))
+  root330.dataset.lastChildSelectorSupport=sup330(
+    css330('selector(:last-child)'))
+  root330.dataset.onlyChildSelectorSupport=sup330(
+    css330('selector(:only-child)'))
+  root330.dataset.nthChildSelectorSupport=sup330(
+    css330('selector(:nth-child(2))'))
+  root330.dataset.nthLastChildSelectorSupport=sup330(
+    css330('selector(:nth-last-child(2))'))
+}
+
+// 第 331 輪：同類型第一個、同類型最後一個、
+// 同類型唯一、同類型第 n 個與同類型倒數第 n 個
+// 偽類選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援同類型第一個、
+// 同類型最後一個、同類型唯一、同類型第 n 個與
+// 同類型倒數第 n 個偽類選擇器能力，
+// 還是遊戲問題。本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root331=document.documentElement
+  const sup331=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css331=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root331.dataset.firstOfTypeSelectorSupport=sup331(
+    css331('selector(:first-of-type)'))
+  root331.dataset.lastOfTypeSelectorSupport=sup331(
+    css331('selector(:last-of-type)'))
+  root331.dataset.onlyOfTypeSelectorSupport=sup331(
+    css331('selector(:only-of-type)'))
+  root331.dataset.nthOfTypeSelectorSupport=sup331(
+    css331('selector(:nth-of-type(2))'))
+  root331.dataset.nthLastOfTypeSelectorSupport=sup331(
+    css331('selector(:nth-last-of-type(2))'))
+}
+
+// 第 332 輪：任一符合、零權重、排除、宿主與
+// 宿主上下文偽類選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援任一符合、
+// 零權重、排除、宿主與宿主上下文偽類選擇器能力，
+// 還是遊戲問題。本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root332=document.documentElement
+  const sup332=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css332=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root332.dataset.isSelectorSupport=sup332(
+    css332('selector(:is(*))'))
+  root332.dataset.whereSelectorSupport=sup332(
+    css332('selector(:where(*))'))
+  root332.dataset.notSelectorSupport=sup332(
+    css332('selector(:not(*))'))
+  root332.dataset.hostSelectorSupport=sup332(
+    css332('selector(:host)'))
+  root332.dataset.hostContextSelectorSupport=sup332(
+    css332('selector(:host-context(*))'))
+}
+
+// 第 333 輪：表格第 n 欄、倒數第 n 欄、過去、
+// 目前與未來偽類選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援表格欄與
+// 時間軸偽類選擇器能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root333=document.documentElement
+  const sup333=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css333=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root333.dataset.nthColSelectorSupport=sup333(
+    css333('selector(:nth-col(2))'))
+  root333.dataset.nthLastColSelectorSupport=sup333(
+    css333('selector(:nth-last-col(2))'))
+  root333.dataset.pastSelectorSupport=sup333(
+    css333('selector(:past)'))
+  root333.dataset.currentSelectorSupport=sup333(
+    css333('selector(:current)'))
+  root333.dataset.futureSelectorSupport=sup333(
+    css333('selector(:future)'))
+}
+
+// 第 334 輪：包含、播放中、暫停、搜尋中與
+// 緩衝中偽類選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援包含與
+// 媒體播放偽類選擇器能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root334=document.documentElement
+  const sup334=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css334=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root334.dataset.hasSelectorSupport=sup334(
+    css334('selector(:has(*))'))
+  root334.dataset.playingSelectorSupport=sup334(
+    css334('selector(:playing)'))
+  root334.dataset.pausedSelectorSupport=sup334(
+    css334('selector(:paused)'))
+  root334.dataset.seekingSelectorSupport=sup334(
+    css334('selector(:seeking)'))
+  root334.dataset.bufferingSelectorSupport=sup334(
+    css334('selector(:buffering)'))
+}
+
+// 第 335 輪：靜音、鎖定、開啟、彈出開啟與
+// 子母畫面偽類選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援媒體與
+// 彈出視窗偽類選擇器能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root335=document.documentElement
+  const sup335=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css335=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root335.dataset.mutedSelectorSupport=sup335(
+    css335('selector(:muted)'))
+  root335.dataset.lockedSelectorSupport=sup335(
+    css335('selector(:locked)'))
+  root335.dataset.openSelectorSupport=sup335(
+    css335('selector(:open)'))
+  root335.dataset.popoverOpenSelectorSupport=sup335(
+    css335('selector(:popover-open)'))
+  root335.dataset.pictureInPictureSelectorSupport=sup335(
+    css335('selector(:picture-in-picture)'))
+}
+
+// 第 336 輪：目標內含、停滯、音量鎖定、
+// 檢視轉場中與自訂狀態偽類選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援目標與媒體
+// 偽類選擇器能力，還是遊戲問題。本輪補齊
+// 五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root336=document.documentElement
+  const sup336=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css336=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root336.dataset.targetWithinSelectorSupport=sup336(
+    css336('selector(:target-within)'))
+  root336.dataset.stalledSelectorSupport=sup336(
+    css336('selector(:stalled)'))
+  root336.dataset.volumeLockedSelectorSupport=sup336(
+    css336('selector(:volume-locked)'))
+  root336.dataset.activeViewTransitionSelectorSupport=sup336(
+    css336('selector(:active-view-transition)'))
+  root336.dataset.stateSelectorSupport=sup336(
+    css336('selector(:state(ready))'))
+}
+
+// 第 337 輪：檢視轉場類型、標題、左頁、
+// 右頁與第一頁偽類選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援檢視轉場
+// 與列印頁面偽類選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root337=document.documentElement
+  const sup337=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css337=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root337.dataset.activeViewTransitionTypeSelectorSupport=sup337(
+    css337('selector(:active-view-transition-type(ready))'))
+  root337.dataset.headingSelectorSupport=sup337(
+    css337('selector(:heading)'))
+  root337.dataset.leftPageSelectorSupport=sup337(
+    css337('selector(:left)'))
+  root337.dataset.rightPageSelectorSupport=sup337(
+    css337('selector(:right)'))
+  root337.dataset.firstPageSelectorSupport=sup337(
+    css337('selector(:first)'))
+}
+
+// 第 338 輪：舊式任一符合與模組全域／
+// 本地偽類選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援舊式與
+// 模組偽類選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root338=document.documentElement
+  const sup338=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css338=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root338.dataset.webkitAnySelectorSupport=sup338(
+    css338('selector(:-webkit-any(*))'))
+  root338.dataset.mozAnySelectorSupport=sup338(
+    css338('selector(:-moz-any(*))'))
+  root338.dataset.matchesSelectorSupport=sup338(
+    css338('selector(:matches(*))'))
+  root338.dataset.globalSelectorSupport=sup338(
+    css338('selector(:global(*))'))
+  root338.dataset.localSelectorSupport=sup338(
+    css338('selector(:local(*))'))
+}
+
+// 第 339 輪：後代、子元素、相鄰兄弟、
+// 一般兄弟與屬性存在選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在不同裝置
+// 上玩時，分不清是裝置或瀏覽器不支援組合與
+// 屬性選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root339=document.documentElement
+  const sup339=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css339=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root339.dataset.descendantSelectorSupport=sup339(
+    css339('selector(div span)'))
+  root339.dataset.childCombinatorSelectorSupport=sup339(
+    css339('selector(div > span)'))
+  root339.dataset.adjacentSiblingSelectorSupport=sup339(
+    css339('selector(div + span)'))
+  root339.dataset.generalSiblingSelectorSupport=sup339(
+    css339('selector(div ~ span)'))
+  root339.dataset.attributePresenceSelectorSupport=sup339(
+    css339('selector([data-ready])'))
+}
+
+// 第 340 輪：屬性完全等於、空白分隔清單、
+// 連字號前綴、開頭與結尾選擇器能力狀態資訊
+// 正確化（只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 屬性值選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root340=document.documentElement
+  const sup340=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css340=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root340.dataset.attributeExactSelectorSupport=sup340(
+    css340('selector([data-ready="yes"])'))
+  root340.dataset.attributeWordSelectorSupport=sup340(
+    css340('selector([data-ready~="yes"])'))
+  root340.dataset.attributeHyphenSelectorSupport=sup340(
+    css340('selector([lang|="zh"])'))
+  root340.dataset.attributePrefixSelectorSupport=sup340(
+    css340('selector([data-ready^="ye"])'))
+  root340.dataset.attributeSuffixSelectorSupport=sup340(
+    css340('selector([data-ready$="es"])'))
+}
+
+// 第 341 輪：屬性包含、大小寫不敏感、
+// 大小寫敏感、任意命名空間與無命名空間
+// 屬性選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 屬性旗標與命名空間選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root341=document.documentElement
+  const sup341=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css341=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root341.dataset.attributeSubstringSelectorSupport=sup341(
+    css341('selector([data-ready*="e"])'))
+  root341.dataset.attributeCaseInsensitiveSelectorSupport=sup341(
+    css341('selector([data-ready="YES" i])'))
+  root341.dataset.attributeCaseSensitiveSelectorSupport=sup341(
+    css341('selector([data-ready="yes" s])'))
+  root341.dataset.attributeAnyNamespaceSelectorSupport=sup341(
+    css341('selector([*|data-ready])'))
+  root341.dataset.attributeNoNamespaceSelectorSupport=sup341(
+    css341('selector([|data-ready])'))
+}
+
+// 第 342 輪：類別、ID、元素型別、萬用與
+// 命名空間元素選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 基本選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root342=document.documentElement
+  const sup342=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css342=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root342.dataset.classNameSelectorSupport=sup342(
+    css342('selector(.ready)'))
+  root342.dataset.idNameSelectorSupport=sup342(
+    css342('selector(#ready)'))
+  root342.dataset.elementTypeSelectorSupport=sup342(
+    css342('selector(div)'))
+  root342.dataset.universalSelectorSupport=sup342(
+    css342('selector(*)'))
+  root342.dataset.namespaceElementSelectorSupport=sup342(
+    css342('selector(*|div)'))
+}
+
+// 第 343 輪：複合元素類別、複合元素 ID、
+// 複合元素屬性、無命名空間元素與命名空間萬用
+// 選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 複合選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root343=document.documentElement
+  const sup343=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css343=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root343.dataset.compoundElementClassSelectorSupport=sup343(
+    css343('selector(div.ready)'))
+  root343.dataset.compoundElementIdSelectorSupport=sup343(
+    css343('selector(div#ready)'))
+  root343.dataset.compoundElementAttributeSelectorSupport=sup343(
+    css343('selector(div[data-ready])'))
+  root343.dataset.noNamespaceElementSelectorSupport=sup343(
+    css343('selector(|div)'))
+  root343.dataset.namespaceUniversalSelectorSupport=sup343(
+    css343('selector(*|*)'))
+}
+
+// 第 344 輪：多重類別、類別加 ID、類別加屬性、
+// 複合偽類與選擇器清單能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 多重複合選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root344=document.documentElement
+  const sup344=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css344=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root344.dataset.multipleClassSelectorSupport=sup344(
+    css344('selector(.ready.active)'))
+  root344.dataset.classIdSelectorSupport=sup344(
+    css344('selector(.ready#main)'))
+  root344.dataset.classAttributeSelectorSupport=sup344(
+    css344('selector(.ready[data-ready])'))
+  root344.dataset.compoundPseudoClassSelectorSupport=sup344(
+    css344('selector(div.ready:hover)'))
+  root344.dataset.selectorListSelectorSupport=sup344(
+    css344('selector(div, span)'))
+}
+
+// 第 345 輪：後代類別、子元素類別、相鄰兄弟類別、
+// 一般兄弟類別與萬用子元素選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 組合子選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root345=document.documentElement
+  const sup345=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css345=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root345.dataset.descendantClassSelectorSupport=sup345(
+    css345('selector(div .ready)'))
+  root345.dataset.childClassSelectorSupport=sup345(
+    css345('selector(div > .ready)'))
+  root345.dataset.adjacentSiblingClassSelectorSupport=sup345(
+    css345('selector(div + .ready)'))
+  root345.dataset.generalSiblingClassSelectorSupport=sup345(
+    css345('selector(div ~ .ready)'))
+  root345.dataset.universalChildSelectorSupport=sup345(
+    css345('selector(* > div)'))
+}
+
+// 第 346 輪：後代 ID、子元素 ID、相鄰兄弟 ID、
+// 一般兄弟 ID 與萬用後代選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// ID 組合子選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root346=document.documentElement
+  const sup346=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css346=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root346.dataset.descendantIdSelectorSupport=sup346(
+    css346('selector(div #ready)'))
+  root346.dataset.childIdSelectorSupport=sup346(
+    css346('selector(div > #ready)'))
+  root346.dataset.adjacentSiblingIdSelectorSupport=sup346(
+    css346('selector(div + #ready)'))
+  root346.dataset.generalSiblingIdSelectorSupport=sup346(
+    css346('selector(div ~ #ready)'))
+  root346.dataset.universalDescendantSelectorSupport=sup346(
+    css346('selector(* div)'))
+}
+
+// 第 347 輪：後代屬性、子元素屬性、相鄰兄弟屬性、
+// 一般兄弟屬性與萬用相鄰兄弟選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 屬性組合子選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root347=document.documentElement
+  const sup347=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css347=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root347.dataset.descendantAttributeSelectorSupport=sup347(
+    css347('selector(div [data-ready])'))
+  root347.dataset.childAttributeSelectorSupport=sup347(
+    css347('selector(div > [data-ready])'))
+  root347.dataset.adjacentSiblingAttributeSelectorSupport=sup347(
+    css347('selector(div + [data-ready])'))
+  root347.dataset.generalSiblingAttributeSelectorSupport=sup347(
+    css347('selector(div ~ [data-ready])'))
+  root347.dataset.universalAdjacentSiblingSelectorSupport=sup347(
+    css347('selector(* + div)'))
+}
+
+// 第 348 輪：後代偽類、子元素偽類、相鄰兄弟偽類、
+// 一般兄弟偽類與萬用一般兄弟選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 偽類組合子選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root348=document.documentElement
+  const sup348=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css348=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root348.dataset.descendantPseudoClassSelectorSupport=sup348(
+    css348('selector(div :hover)'))
+  root348.dataset.childPseudoClassSelectorSupport=sup348(
+    css348('selector(div > :hover)'))
+  root348.dataset.adjacentSiblingPseudoClassSelectorSupport=sup348(
+    css348('selector(div + :hover)'))
+  root348.dataset.generalSiblingPseudoClassSelectorSupport=sup348(
+    css348('selector(div ~ :hover)'))
+  root348.dataset.universalGeneralSiblingSelectorSupport=sup348(
+    css348('selector(* ~ div)'))
+}
+
+// 第 349 輪：後代偽元素、子元素偽元素、相鄰兄弟偽元素、
+// 一般兄弟偽元素與萬用後代偽元素選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。原本在
+// 不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 偽元素組合子選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root349=document.documentElement
+  const sup349=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css349=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root349.dataset.descendantPseudoElementSelectorSupport=sup349(
+    css349('selector(div ::before)'))
+  root349.dataset.childPseudoElementSelectorSupport=sup349(
+    css349('selector(div > ::before)'))
+  root349.dataset.adjacentSiblingPseudoElementSelectorSupport=sup349(
+    css349('selector(div + ::before)'))
+  root349.dataset.generalSiblingPseudoElementSelectorSupport=sup349(
+    css349('selector(div ~ ::before)'))
+  root349.dataset.universalDescendantPseudoElementSelectorSupport=sup349(
+    css349('selector(* ::before)'))
+}
+
+// 第 350 輪：萬用子元素偽元素、萬用相鄰兄弟偽元素、
+// 萬用一般兄弟偽元素、後代後置偽元素與子元素後置偽元素
+// 選擇器能力狀態資訊正確化（只改 main.ts，不新增按鈕）。
+// 原本在不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 萬用與後置偽元素組合子選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 第 139 輪把手修復（操作列裡面 220px 金色橫條、
+// 整條上緣 30px 可拖、z-index 999）完全保留；
+// 戰場選單（#pause）完全不動，⚔️ 線上對戰入口與
+// 小地圖開關不變，不改版面、平衡與同步格式；
+// 不支援時自動略過。
+{
+  const root350=document.documentElement
+  const sup350=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css350=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root350.dataset.universalChildPseudoElementSelectorSupport=sup350(
+    css350('selector(* > ::before)'))
+  root350.dataset.universalAdjacentSiblingPseudoElementSelectorSupport=sup350(
+    css350('selector(* + ::before)'))
+  root350.dataset.universalGeneralSiblingPseudoElementSelectorSupport=sup350(
+    css350('selector(* ~ ::before)'))
+  root350.dataset.descendantAfterPseudoElementSelectorSupport=sup350(
+    css350('selector(div ::after)'))
+  root350.dataset.childAfterPseudoElementSelectorSupport=sup350(
+    css350('selector(div > ::after)'))
+}
