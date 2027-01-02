@@ -16215,3 +16215,175 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
     if(/#join=[A-Za-z0-9]+/.test(location.hash))open352()
   }
 }
+
+// 第 353 輪：萬用一般兄弟後置偽元素、後代首行偽元素、
+// 子元素首行偽元素、相鄰兄弟首行偽元素與一般兄弟
+// 首行偽元素選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。
+// 原本在不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 首行偽元素組合子選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 戰場選單說明簡潔不加長、控制項保留；下方操作列
+// 無金色按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；
+// 不改版面、平衡與同步格式；不支援時自動略過。
+{
+  const root353=document.documentElement
+  const sup353=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css353=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root353.dataset.universalGeneralSiblingAfterPseudoElementSelectorSupport=sup353(
+    css353('selector(* ~ ::after)'))
+  root353.dataset.descendantFirstLinePseudoElementSelectorSupport=sup353(
+    css353('selector(div ::first-line)'))
+  root353.dataset.childFirstLinePseudoElementSelectorSupport=sup353(
+    css353('selector(div > ::first-line)'))
+  root353.dataset.adjacentSiblingFirstLinePseudoElementSelectorSupport=sup353(
+    css353('selector(div + ::first-line)'))
+  root353.dataset.generalSiblingFirstLinePseudoElementSelectorSupport=sup353(
+    css353('selector(div ~ ::first-line)'))
+}
+
+// 第 354 輪：主畫面左下角「← 實驗室 POLIK」按鈕
+// （使用者 2027-01-02 截圖要求）＋萬用首行偽元素、
+// 後代首字偽元素選擇器能力狀態（只改 main.ts）。
+// 按鈕只加在主畫面 #intro 內、固定左下角，點了回
+// 使用者首頁；進戰場後主畫面隱藏，按鈕跟著消失，
+// 不擋小地圖與操作列，也不與其他按鈕連在一起。
+// 戰場選單說明簡潔不加長；下方操作列無金色按鈕、
+// 上緣拖曳保留；小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，原版房間區
+// 直接建立／加入進共用房間；不改平衡與同步格式。
+{
+  const intro354=document.getElementById('intro')
+  if(intro354&&!document.getElementById('lab-home-link')){
+    const lab354=document.createElement('a')
+    lab354.id='lab-home-link'
+    lab354.href='https://meps110194.github.io/'
+    lab354.setAttribute('aria-label','回實驗室 POLIK 首頁')
+    lab354.title='回實驗室 POLIK 首頁'
+    lab354.innerHTML='<span aria-hidden="true" style="display:grid;place-items:center;width:28px;height:28px;border:1.5px solid #e8d29a;border-radius:50%;font-size:15px;line-height:1">⌂</span><span aria-hidden="true">←</span><span>實驗室</span><span style="letter-spacing:2px">POLIK</span>'
+    lab354.style.cssText='position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:30;display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:8px 18px 8px 10px;border:1px solid #d9b57f73;border-radius:999px;background:#0d1b24e8;color:#f5edd7;font-size:14px;font-weight:800;text-decoration:none;box-shadow:0 8px 24px #0007'
+    intro354.appendChild(lab354)
+  }
+  const root354=document.documentElement
+  const sup354=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css354=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root354.dataset.universalDescendantFirstLinePseudoElementSelectorSupport=sup354(
+    css354('selector(* ::first-line)'))
+  root354.dataset.universalChildFirstLinePseudoElementSelectorSupport=sup354(
+    css354('selector(* > ::first-line)'))
+  root354.dataset.universalAdjacentSiblingFirstLinePseudoElementSelectorSupport=sup354(
+    css354('selector(* + ::first-line)'))
+  root354.dataset.universalGeneralSiblingFirstLinePseudoElementSelectorSupport=sup354(
+    css354('selector(* ~ ::first-line)'))
+  root354.dataset.descendantFirstLetterPseudoElementSelectorSupport=sup354(
+    css354('selector(div ::first-letter)'))
+}
+
+// 第 355 輪：子元素首字偽元素、相鄰兄弟首字偽元素、
+// 一般兄弟首字偽元素、萬用後代首字偽元素與萬用
+// 子元素首字偽元素選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。
+// 原本在不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 首字偽元素組合子選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 戰場選單說明簡潔不加長、控制項保留；下方操作列
+// 無金色按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下角
+// 實驗室 POLIK 按鈕保留；不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root355=document.documentElement
+  const sup355=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css355=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root355.dataset.childFirstLetterPseudoElementSelectorSupport=sup355(
+    css355('selector(div > ::first-letter)'))
+  root355.dataset.adjacentSiblingFirstLetterPseudoElementSelectorSupport=sup355(
+    css355('selector(div + ::first-letter)'))
+  root355.dataset.generalSiblingFirstLetterPseudoElementSelectorSupport=sup355(
+    css355('selector(div ~ ::first-letter)'))
+  root355.dataset.universalDescendantFirstLetterPseudoElementSelectorSupport=sup355(
+    css355('selector(* ::first-letter)'))
+  root355.dataset.universalChildFirstLetterPseudoElementSelectorSupport=sup355(
+    css355('selector(* > ::first-letter)'))
+}
+
+// 第 356 輪：萬用相鄰兄弟首字偽元素、萬用一般兄弟
+// 首字偽元素、後代選取偽元素、子元素選取偽元素與
+// 相鄰兄弟選取偽元素選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。
+// 原本在不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 首字／選取偽元素組合子選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 戰場選單說明簡潔不加長、控制項保留；下方操作列
+// 無金色按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下角
+// 實驗室 POLIK 按鈕保留；不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root356=document.documentElement
+  const sup356=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css356=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root356.dataset.universalAdjacentSiblingFirstLetterPseudoElementSelectorSupport=sup356(
+    css356('selector(* + ::first-letter)'))
+  root356.dataset.universalGeneralSiblingFirstLetterPseudoElementSelectorSupport=sup356(
+    css356('selector(* ~ ::first-letter)'))
+  root356.dataset.descendantSelectionPseudoElementSelectorSupport=sup356(
+    css356('selector(div ::selection)'))
+  root356.dataset.childSelectionPseudoElementSelectorSupport=sup356(
+    css356('selector(div > ::selection)'))
+  root356.dataset.adjacentSiblingSelectionPseudoElementSelectorSupport=sup356(
+    css356('selector(div + ::selection)'))
+}
+
+// 第 357 輪：一般兄弟選取偽元素、萬用後代選取偽元素、
+// 萬用子元素選取偽元素、萬用相鄰兄弟選取偽元素與
+// 萬用一般兄弟選取偽元素選擇器能力狀態資訊正確化
+// （只改 main.ts，不新增按鈕）。
+// 原本在不同裝置上玩時，分不清是裝置或瀏覽器不支援
+// 選取偽元素組合子選擇器能力，還是遊戲問題。
+// 本輪補齊五項支援寫入 dataset。
+// 戰場選單說明簡潔不加長、控制項保留；下方操作列
+// 無金色按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下角
+// 實驗室 POLIK 按鈕保留；不改版面、平衡與同步
+// 格式；不支援時自動略過。
+{
+  const root357=document.documentElement
+  const sup357=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css357=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root357.dataset.generalSiblingSelectionPseudoElementSelectorSupport=sup357(
+    css357('selector(div ~ ::selection)'))
+  root357.dataset.universalDescendantSelectionPseudoElementSelectorSupport=sup357(
+    css357('selector(* ::selection)'))
+  root357.dataset.universalChildSelectionPseudoElementSelectorSupport=sup357(
+    css357('selector(* > ::selection)'))
+  root357.dataset.universalAdjacentSiblingSelectionPseudoElementSelectorSupport=sup357(
+    css357('selector(* + ::selection)'))
+  root357.dataset.universalGeneralSiblingSelectionPseudoElementSelectorSupport=sup357(
+    css357('selector(* ~ ::selection)'))
+}
