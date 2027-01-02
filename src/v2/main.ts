@@ -19992,3 +19992,145 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root482.dataset.adjacentSiblingWebkitValidationBubblePseudoElementSelectorSupport=sup482(
     css482('selector(div + ::-webkit-validation-bubble)'))
 }
+
+// 第 483 輪：一般兄弟／萬用後代／子元素／相鄰／
+// 一般兄弟 WebKit 驗證泡泡偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root483=document.documentElement
+  const sup483=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css483=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root483.dataset.generalSiblingWebkitValidationBubblePseudoElementSelectorSupport=sup483(
+    css483('selector(div ~ ::-webkit-validation-bubble)'))
+  root483.dataset.universalDescendantWebkitValidationBubblePseudoElementSelectorSupport=sup483(
+    css483('selector(* ::-webkit-validation-bubble)'))
+  root483.dataset.universalChildWebkitValidationBubblePseudoElementSelectorSupport=sup483(
+    css483('selector(* > ::-webkit-validation-bubble)'))
+  root483.dataset.universalAdjacentSiblingWebkitValidationBubblePseudoElementSelectorSupport=sup483(
+    css483('selector(* + ::-webkit-validation-bubble)'))
+  root483.dataset.universalGeneralSiblingWebkitValidationBubblePseudoElementSelectorSupport=sup483(
+    css483('selector(* ~ ::-webkit-validation-bubble)'))
+}
+
+// 第 484 輪：後代／子元素／相鄰／一般兄弟／
+// 萬用後代 WebKit 驗證泡泡箭頭偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root484=document.documentElement
+  const sup484=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css484=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root484.dataset.descendantWebkitValidationBubbleArrowPseudoElementSelectorSupport=sup484(
+    css484('selector(div ::-webkit-validation-bubble-arrow)'))
+  root484.dataset.childWebkitValidationBubbleArrowPseudoElementSelectorSupport=sup484(
+    css484('selector(div > ::-webkit-validation-bubble-arrow)'))
+  root484.dataset.adjacentSiblingWebkitValidationBubbleArrowPseudoElementSelectorSupport=sup484(
+    css484('selector(div + ::-webkit-validation-bubble-arrow)'))
+  root484.dataset.generalSiblingWebkitValidationBubbleArrowPseudoElementSelectorSupport=sup484(
+    css484('selector(div ~ ::-webkit-validation-bubble-arrow)'))
+  root484.dataset.universalDescendantWebkitValidationBubbleArrowPseudoElementSelectorSupport=sup484(
+    css484('selector(* ::-webkit-validation-bubble-arrow)'))
+}
+
+// 第 485 輪：萬用子元素／相鄰／一般兄弟 WebKit
+// 驗證泡泡箭頭＋後代／子元素 WebKit 驗證泡泡
+// 箭頭裁切偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root485=document.documentElement
+  const sup485=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css485=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root485.dataset.universalChildWebkitValidationBubbleArrowPseudoElementSelectorSupport=sup485(
+    css485('selector(* > ::-webkit-validation-bubble-arrow)'))
+  root485.dataset.universalAdjacentSiblingWebkitValidationBubbleArrowPseudoElementSelectorSupport=sup485(
+    css485('selector(* + ::-webkit-validation-bubble-arrow)'))
+  root485.dataset.universalGeneralSiblingWebkitValidationBubbleArrowPseudoElementSelectorSupport=sup485(
+    css485('selector(* ~ ::-webkit-validation-bubble-arrow)'))
+  root485.dataset.descendantWebkitValidationBubbleArrowClipperPseudoElementSelectorSupport=sup485(
+    css485('selector(div ::-webkit-validation-bubble-arrow-clipper)'))
+  root485.dataset.childWebkitValidationBubbleArrowClipperPseudoElementSelectorSupport=sup485(
+    css485('selector(div > ::-webkit-validation-bubble-arrow-clipper)'))
+}
+
+// 第 486 輪：相鄰／一般兄弟／萬用後代／子元素／
+// 相鄰 WebKit 驗證泡泡箭頭裁切偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root486=document.documentElement
+  const sup486=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css486=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root486.dataset.adjacentSiblingWebkitValidationBubbleArrowClipperPseudoElementSelectorSupport=sup486(
+    css486('selector(div + ::-webkit-validation-bubble-arrow-clipper)'))
+  root486.dataset.generalSiblingWebkitValidationBubbleArrowClipperPseudoElementSelectorSupport=sup486(
+    css486('selector(div ~ ::-webkit-validation-bubble-arrow-clipper)'))
+  root486.dataset.universalDescendantWebkitValidationBubbleArrowClipperPseudoElementSelectorSupport=sup486(
+    css486('selector(* ::-webkit-validation-bubble-arrow-clipper)'))
+  root486.dataset.universalChildWebkitValidationBubbleArrowClipperPseudoElementSelectorSupport=sup486(
+    css486('selector(* > ::-webkit-validation-bubble-arrow-clipper)'))
+  root486.dataset.universalAdjacentSiblingWebkitValidationBubbleArrowClipperPseudoElementSelectorSupport=sup486(
+    css486('selector(* + ::-webkit-validation-bubble-arrow-clipper)'))
+}
+
+// 第 487 輪：萬用一般兄弟 WebKit 驗證泡泡箭頭裁切＋
+// 後代／子元素／相鄰／一般兄弟 WebKit 驗證泡泡訊息
+// 偽元素選擇器能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列無金色按鈕、
+// 上緣拖曳保留；小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，原版房間區
+// 直接建立／加入進共用房間；左下兩按鈕深藍金
+// 配色保留，實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root487=document.documentElement
+  const sup487=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css487=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root487.dataset.universalGeneralSiblingWebkitValidationBubbleArrowClipperPseudoElementSelectorSupport=sup487(
+    css487('selector(* ~ ::-webkit-validation-bubble-arrow-clipper)'))
+  root487.dataset.descendantWebkitValidationBubbleMessagePseudoElementSelectorSupport=sup487(
+    css487('selector(div ::-webkit-validation-bubble-message)'))
+  root487.dataset.childWebkitValidationBubbleMessagePseudoElementSelectorSupport=sup487(
+    css487('selector(div > ::-webkit-validation-bubble-message)'))
+  root487.dataset.adjacentSiblingWebkitValidationBubbleMessagePseudoElementSelectorSupport=sup487(
+    css487('selector(div + ::-webkit-validation-bubble-message)'))
+  root487.dataset.generalSiblingWebkitValidationBubbleMessagePseudoElementSelectorSupport=sup487(
+    css487('selector(div ~ ::-webkit-validation-bubble-message)'))
+}
