@@ -18713,3 +18713,149 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root437.dataset.universalGeneralSiblingWebkitCredentialsAutoFillButtonPseudoElementSelectorSupport=sup437(
     css437('selector(* ~ ::-webkit-credentials-auto-fill-button)'))
 }
+
+// 第 438 輪：後代／子元素／相鄰／一般兄弟／
+// 萬用後代 WebKit 信用卡自動填入按鈕偽元素
+// 選擇器能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖已右移、三角形在
+// 地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下
+// 兩按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root438=document.documentElement
+  const sup438=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css438=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root438.dataset.descendantWebkitCreditCardAutoFillButtonPseudoElementSelectorSupport=sup438(
+    css438('selector(div ::-webkit-credit-card-auto-fill-button)'))
+  root438.dataset.childWebkitCreditCardAutoFillButtonPseudoElementSelectorSupport=sup438(
+    css438('selector(div > ::-webkit-credit-card-auto-fill-button)'))
+  root438.dataset.adjacentSiblingWebkitCreditCardAutoFillButtonPseudoElementSelectorSupport=sup438(
+    css438('selector(div + ::-webkit-credit-card-auto-fill-button)'))
+  root438.dataset.generalSiblingWebkitCreditCardAutoFillButtonPseudoElementSelectorSupport=sup438(
+    css438('selector(div ~ ::-webkit-credit-card-auto-fill-button)'))
+  root438.dataset.universalDescendantWebkitCreditCardAutoFillButtonPseudoElementSelectorSupport=sup438(
+    css438('selector(* ::-webkit-credit-card-auto-fill-button)'))
+}
+
+// 第 439 輪：萬用子元素／相鄰／一般兄弟
+// WebKit 信用卡自動填入按鈕＋後代／子元素
+// WebKit 強密碼自動填入按鈕偽元素選擇器能力
+// 狀態（只改 main.ts，不新增按鈕）。戰場選單
+// 說明簡潔不加長；下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，原版房間
+// 區直接建立／加入進共用房間；左下兩按鈕深藍
+// 金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root439=document.documentElement
+  const sup439=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css439=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root439.dataset.universalChildWebkitCreditCardAutoFillButtonPseudoElementSelectorSupport=sup439(
+    css439('selector(* > ::-webkit-credit-card-auto-fill-button)'))
+  root439.dataset.universalAdjacentSiblingWebkitCreditCardAutoFillButtonPseudoElementSelectorSupport=sup439(
+    css439('selector(* + ::-webkit-credit-card-auto-fill-button)'))
+  root439.dataset.universalGeneralSiblingWebkitCreditCardAutoFillButtonPseudoElementSelectorSupport=sup439(
+    css439('selector(* ~ ::-webkit-credit-card-auto-fill-button)'))
+  root439.dataset.descendantWebkitStrongPasswordAutoFillButtonPseudoElementSelectorSupport=sup439(
+    css439('selector(div ::-webkit-strong-password-auto-fill-button)'))
+  root439.dataset.childWebkitStrongPasswordAutoFillButtonPseudoElementSelectorSupport=sup439(
+    css439('selector(div > ::-webkit-strong-password-auto-fill-button)'))
+}
+
+// 第 440 輪：相鄰／一般兄弟／萬用後代／子元素／
+// 相鄰 WebKit 強密碼自動填入按鈕偽元素選擇器
+// 能力狀態（只改 main.ts，不新增按鈕）。戰場選單
+// 說明簡潔不加長；下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，原版房間
+// 區直接建立／加入進共用房間；左下兩按鈕深藍
+// 金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root440=document.documentElement
+  const sup440=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css440=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root440.dataset.adjacentSiblingWebkitStrongPasswordAutoFillButtonPseudoElementSelectorSupport=sup440(
+    css440('selector(div + ::-webkit-strong-password-auto-fill-button)'))
+  root440.dataset.generalSiblingWebkitStrongPasswordAutoFillButtonPseudoElementSelectorSupport=sup440(
+    css440('selector(div ~ ::-webkit-strong-password-auto-fill-button)'))
+  root440.dataset.universalDescendantWebkitStrongPasswordAutoFillButtonPseudoElementSelectorSupport=sup440(
+    css440('selector(* ::-webkit-strong-password-auto-fill-button)'))
+  root440.dataset.universalChildWebkitStrongPasswordAutoFillButtonPseudoElementSelectorSupport=sup440(
+    css440('selector(* > ::-webkit-strong-password-auto-fill-button)'))
+  root440.dataset.universalAdjacentSiblingWebkitStrongPasswordAutoFillButtonPseudoElementSelectorSupport=sup440(
+    css440('selector(* + ::-webkit-strong-password-auto-fill-button)'))
+}
+
+// 第 441 輪：萬用一般兄弟 WebKit 強密碼自動填入
+// 按鈕＋後代／子元素／相鄰／一般兄弟 WebKit
+// 色票偽元素選擇器能力狀態（只改 main.ts，不新增
+// 按鈕）。戰場選單說明簡潔不加長；下方操作列無
+// 金色按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下兩
+// 按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root441=document.documentElement
+  const sup441=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css441=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root441.dataset.universalGeneralSiblingWebkitStrongPasswordAutoFillButtonPseudoElementSelectorSupport=sup441(
+    css441('selector(* ~ ::-webkit-strong-password-auto-fill-button)'))
+  root441.dataset.descendantWebkitColorSwatchPseudoElementSelectorSupport=sup441(
+    css441('selector(div ::-webkit-color-swatch)'))
+  root441.dataset.childWebkitColorSwatchPseudoElementSelectorSupport=sup441(
+    css441('selector(div > ::-webkit-color-swatch)'))
+  root441.dataset.adjacentSiblingWebkitColorSwatchPseudoElementSelectorSupport=sup441(
+    css441('selector(div + ::-webkit-color-swatch)'))
+  root441.dataset.generalSiblingWebkitColorSwatchPseudoElementSelectorSupport=sup441(
+    css441('selector(div ~ ::-webkit-color-swatch)'))
+}
+
+// 第 442 輪：萬用後代／子元素／相鄰／一般兄弟
+// WebKit 色票＋後代 WebKit 色票外框偽元素選擇器
+// 能力狀態（只改 main.ts，不新增按鈕）。戰場選單
+// 說明簡潔不加長；下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，原版房間
+// 區直接建立／加入進共用房間；左下兩按鈕深藍
+// 金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root442=document.documentElement
+  const sup442=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css442=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root442.dataset.universalDescendantWebkitColorSwatchPseudoElementSelectorSupport=sup442(
+    css442('selector(* ::-webkit-color-swatch)'))
+  root442.dataset.universalChildWebkitColorSwatchPseudoElementSelectorSupport=sup442(
+    css442('selector(* > ::-webkit-color-swatch)'))
+  root442.dataset.universalAdjacentSiblingWebkitColorSwatchPseudoElementSelectorSupport=sup442(
+    css442('selector(* + ::-webkit-color-swatch)'))
+  root442.dataset.universalGeneralSiblingWebkitColorSwatchPseudoElementSelectorSupport=sup442(
+    css442('selector(* ~ ::-webkit-color-swatch)'))
+  root442.dataset.descendantWebkitColorSwatchWrapperPseudoElementSelectorSupport=sup442(
+    css442('selector(div ::-webkit-color-swatch-wrapper)'))
+}
