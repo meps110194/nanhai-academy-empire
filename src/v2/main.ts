@@ -21496,3 +21496,163 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root532.dataset.universalDescendantMsUiValidPseudoClassSelectorSupport=sup532(
     css532('selector(* :-ms-ui-valid)'))
 }
+
+// 第 533 輪：萬用子元素／相鄰／
+// 一般兄弟微軟介面有效＋後代／
+// 子元素微軟值偽類選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root533=document.documentElement
+  const sup533=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css533=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root533.dataset.universalChildMsUiValidPseudoClassSelectorSupport=sup533(
+    css533('selector(* > :-ms-ui-valid)'))
+  root533.dataset.universalAdjacentSiblingMsUiValidPseudoClassSelectorSupport=sup533(
+    css533('selector(* + :-ms-ui-valid)'))
+  root533.dataset.universalGeneralSiblingMsUiValidPseudoClassSelectorSupport=sup533(
+    css533('selector(* ~ :-ms-ui-valid)'))
+  root533.dataset.descendantMsValuePseudoClassSelectorSupport=sup533(
+    css533('selector(div :-ms-value)'))
+  root533.dataset.childMsValuePseudoClassSelectorSupport=sup533(
+    css533('selector(div > :-ms-value)'))
+}
+
+// 第 534 輪：相鄰／一般兄弟／
+// 萬用後代／子元素／相鄰微軟值
+// 偽類選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root534=document.documentElement
+  const sup534=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css534=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root534.dataset.adjacentSiblingMsValuePseudoClassSelectorSupport=sup534(
+    css534('selector(div + :-ms-value)'))
+  root534.dataset.generalSiblingMsValuePseudoClassSelectorSupport=sup534(
+    css534('selector(div ~ :-ms-value)'))
+  root534.dataset.universalDescendantMsValuePseudoClassSelectorSupport=sup534(
+    css534('selector(* :-ms-value)'))
+  root534.dataset.universalChildMsValuePseudoClassSelectorSupport=sup534(
+    css534('selector(* > :-ms-value)'))
+  root534.dataset.universalAdjacentSiblingMsValuePseudoClassSelectorSupport=sup534(
+    css534('selector(* + :-ms-value)'))
+}
+
+// 第 535 輪：萬用一般兄弟微軟值＋
+// 後代／子元素／相鄰／一般兄弟
+// 微軟瀏覽偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root535=document.documentElement
+  const sup535=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css535=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root535.dataset.universalGeneralSiblingMsValuePseudoClassSelectorSupport=sup535(
+    css535('selector(* ~ :-ms-value)'))
+  root535.dataset.descendantMsBrowsePseudoElementSelectorSupport=sup535(
+    css535('selector(div ::-ms-browse)'))
+  root535.dataset.childMsBrowsePseudoElementSelectorSupport=sup535(
+    css535('selector(div > ::-ms-browse)'))
+  root535.dataset.adjacentSiblingMsBrowsePseudoElementSelectorSupport=sup535(
+    css535('selector(div + ::-ms-browse)'))
+  root535.dataset.generalSiblingMsBrowsePseudoElementSelectorSupport=sup535(
+    css535('selector(div ~ ::-ms-browse)'))
+}
+
+// 第 536 輪：萬用後代／子元素／相鄰／
+// 一般兄弟微軟瀏覽＋後代微軟勾選
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root536=document.documentElement
+  const sup536=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css536=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root536.dataset.universalDescendantMsBrowsePseudoElementSelectorSupport=sup536(
+    css536('selector(* ::-ms-browse)'))
+  root536.dataset.universalChildMsBrowsePseudoElementSelectorSupport=sup536(
+    css536('selector(* > ::-ms-browse)'))
+  root536.dataset.universalAdjacentSiblingMsBrowsePseudoElementSelectorSupport=sup536(
+    css536('selector(* + ::-ms-browse)'))
+  root536.dataset.universalGeneralSiblingMsBrowsePseudoElementSelectorSupport=sup536(
+    css536('selector(* ~ ::-ms-browse)'))
+  root536.dataset.descendantMsCheckPseudoElementSelectorSupport=sup536(
+    css536('selector(div ::-ms-check)'))
+}
+
+// 第 537 輪：子元素／相鄰／一般兄弟／
+// 萬用後代／子元素微軟勾選
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root537=document.documentElement
+  const sup537=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css537=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root537.dataset.childMsCheckPseudoElementSelectorSupport=sup537(
+    css537('selector(div > ::-ms-check)'))
+  root537.dataset.adjacentSiblingMsCheckPseudoElementSelectorSupport=sup537(
+    css537('selector(div + ::-ms-check)'))
+  root537.dataset.generalSiblingMsCheckPseudoElementSelectorSupport=sup537(
+    css537('selector(div ~ ::-ms-check)'))
+  root537.dataset.universalDescendantMsCheckPseudoElementSelectorSupport=sup537(
+    css537('selector(* ::-ms-check)'))
+  root537.dataset.universalChildMsCheckPseudoElementSelectorSupport=sup537(
+    css537('selector(* > ::-ms-check)'))
+}
