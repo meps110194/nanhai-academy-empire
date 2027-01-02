@@ -17690,3 +17690,147 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root402.dataset.descendantViewTransitionNewPseudoElementSelectorSupport=sup402(
     css402('selector(div ::view-transition-new(root))'))
 }
+
+// 第 403 輪：子元素／相鄰／一般兄弟／萬用後代／
+// 子元素檢視轉換新畫面偽元素選擇器能力狀態（只
+// 改 main.ts，不新增按鈕）。戰場選單說明簡潔不加
+// 長；下方操作列無金色按鈕、上緣拖曳保留；小地
+// 圖已右移、三角形在地圖外；主畫面無線上對戰按
+// 鈕與房間說明行，原版房間區直接建立／加入進共
+// 用房間；左下兩按鈕深藍金配色保留，實驗室連使
+// 用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root403=document.documentElement
+  const sup403=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css403=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root403.dataset.childViewTransitionNewPseudoElementSelectorSupport=sup403(
+    css403('selector(div > ::view-transition-new(root))'))
+  root403.dataset.adjacentSiblingViewTransitionNewPseudoElementSelectorSupport=sup403(
+    css403('selector(div + ::view-transition-new(root))'))
+  root403.dataset.generalSiblingViewTransitionNewPseudoElementSelectorSupport=sup403(
+    css403('selector(div ~ ::view-transition-new(root))'))
+  root403.dataset.universalDescendantViewTransitionNewPseudoElementSelectorSupport=sup403(
+    css403('selector(* ::view-transition-new(root))'))
+  root403.dataset.universalChildViewTransitionNewPseudoElementSelectorSupport=sup403(
+    css403('selector(* > ::view-transition-new(root))'))
+}
+
+// 第 404 輪：萬用相鄰／一般兄弟檢視轉換新畫面＋
+// 後代／子元素／相鄰檢視轉換群組子元素偽元素選
+// 擇器能力狀態（只改 main.ts，不新增按鈕）。戰場
+// 選單說明簡潔不加長；下方操作列無金色按鈕、上
+// 緣拖曳保留；小地圖已右移、三角形在地圖外；主
+// 畫面無線上對戰按鈕與房間說明行，原版房間區直
+// 接建立／加入進共用房間；左下兩按鈕深藍金配色
+// 保留，實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root404=document.documentElement
+  const sup404=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css404=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root404.dataset.universalAdjacentSiblingViewTransitionNewPseudoElementSelectorSupport=sup404(
+    css404('selector(* + ::view-transition-new(root))'))
+  root404.dataset.universalGeneralSiblingViewTransitionNewPseudoElementSelectorSupport=sup404(
+    css404('selector(* ~ ::view-transition-new(root))'))
+  root404.dataset.descendantViewTransitionGroupChildrenPseudoElementSelectorSupport=sup404(
+    css404('selector(div ::view-transition-group-children(root))'))
+  root404.dataset.childViewTransitionGroupChildrenPseudoElementSelectorSupport=sup404(
+    css404('selector(div > ::view-transition-group-children(root))'))
+  root404.dataset.adjacentSiblingViewTransitionGroupChildrenPseudoElementSelectorSupport=sup404(
+    css404('selector(div + ::view-transition-group-children(root))'))
+}
+
+// 第 405 輪：一般兄弟／萬用後代／子元素／相鄰／
+// 一般兄弟檢視轉換群組子元素偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與同步
+// 格式。
+{
+  const root405=document.documentElement
+  const sup405=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css405=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root405.dataset.generalSiblingViewTransitionGroupChildrenPseudoElementSelectorSupport=sup405(
+    css405('selector(div ~ ::view-transition-group-children(root))'))
+  root405.dataset.universalDescendantViewTransitionGroupChildrenPseudoElementSelectorSupport=sup405(
+    css405('selector(* ::view-transition-group-children(root))'))
+  root405.dataset.universalChildViewTransitionGroupChildrenPseudoElementSelectorSupport=sup405(
+    css405('selector(* > ::view-transition-group-children(root))'))
+  root405.dataset.universalAdjacentSiblingViewTransitionGroupChildrenPseudoElementSelectorSupport=sup405(
+    css405('selector(* + ::view-transition-group-children(root))'))
+  root405.dataset.universalGeneralSiblingViewTransitionGroupChildrenPseudoElementSelectorSupport=sup405(
+    css405('selector(* ~ ::view-transition-group-children(root))'))
+}
+
+// 第 406 輪：後代／子元素／相鄰／一般兄弟／
+// 萬用後代 WebKit 捲軸偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與同步
+// 格式。
+{
+  const root406=document.documentElement
+  const sup406=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css406=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root406.dataset.descendantWebkitScrollbarPseudoElementSelectorSupport=sup406(
+    css406('selector(div ::-webkit-scrollbar)'))
+  root406.dataset.childWebkitScrollbarPseudoElementSelectorSupport=sup406(
+    css406('selector(div > ::-webkit-scrollbar)'))
+  root406.dataset.adjacentSiblingWebkitScrollbarPseudoElementSelectorSupport=sup406(
+    css406('selector(div + ::-webkit-scrollbar)'))
+  root406.dataset.generalSiblingWebkitScrollbarPseudoElementSelectorSupport=sup406(
+    css406('selector(div ~ ::-webkit-scrollbar)'))
+  root406.dataset.universalDescendantWebkitScrollbarPseudoElementSelectorSupport=sup406(
+    css406('selector(* ::-webkit-scrollbar)'))
+}
+
+// 第 407 輪：萬用子元素／相鄰／一般兄弟捲軸＋
+// 後代／子元素 WebKit 捲軸滑塊偽元素選擇器能力
+// 狀態（只改 main.ts，不新增按鈕）。戰場選單說明
+// 簡潔不加長；下方操作列無金色按鈕、上緣拖曳
+// 保留；小地圖已右移、三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，原版房間區直接
+// 建立／加入進共用房間；左下兩按鈕深藍金配色
+// 保留，實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root407=document.documentElement
+  const sup407=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css407=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root407.dataset.universalChildWebkitScrollbarPseudoElementSelectorSupport=sup407(
+    css407('selector(* > ::-webkit-scrollbar)'))
+  root407.dataset.universalAdjacentSiblingWebkitScrollbarPseudoElementSelectorSupport=sup407(
+    css407('selector(* + ::-webkit-scrollbar)'))
+  root407.dataset.universalGeneralSiblingWebkitScrollbarPseudoElementSelectorSupport=sup407(
+    css407('selector(* ~ ::-webkit-scrollbar)'))
+  root407.dataset.descendantWebkitScrollbarThumbPseudoElementSelectorSupport=sup407(
+    css407('selector(div ::-webkit-scrollbar-thumb)'))
+  root407.dataset.childWebkitScrollbarThumbPseudoElementSelectorSupport=sup407(
+    css407('selector(div > ::-webkit-scrollbar-thumb)'))
+}
