@@ -16974,3 +16974,150 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
     css377('selector(div ~ ::picker(select))'))
 }
 
+// 第 378 輪：萬用後代／子元素／相鄰／一般兄弟
+// 下拉面板＋後代捲動標記偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root378=document.documentElement
+  const sup378=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css378=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root378.dataset.universalDescendantPickerPseudoElementSelectorSupport=sup378(
+    css378('selector(* ::picker(select))'))
+  root378.dataset.universalChildPickerPseudoElementSelectorSupport=sup378(
+    css378('selector(* > ::picker(select))'))
+  root378.dataset.universalAdjacentSiblingPickerPseudoElementSelectorSupport=sup378(
+    css378('selector(* + ::picker(select))'))
+  root378.dataset.universalGeneralSiblingPickerPseudoElementSelectorSupport=sup378(
+    css378('selector(* ~ ::picker(select))'))
+  root378.dataset.descendantScrollMarkerPseudoElementSelectorSupport=sup378(
+    css378('selector(div ::scroll-marker)'))
+}
+
+// 第 379 輪：子元素／相鄰／一般兄弟／萬用後代／
+// 子元素捲動標記偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root379=document.documentElement
+  const sup379=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css379=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root379.dataset.childScrollMarkerPseudoElementSelectorSupport=sup379(
+    css379('selector(div > ::scroll-marker)'))
+  root379.dataset.adjacentSiblingScrollMarkerPseudoElementSelectorSupport=sup379(
+    css379('selector(div + ::scroll-marker)'))
+  root379.dataset.generalSiblingScrollMarkerPseudoElementSelectorSupport=sup379(
+    css379('selector(div ~ ::scroll-marker)'))
+  root379.dataset.universalDescendantScrollMarkerPseudoElementSelectorSupport=sup379(
+    css379('selector(* ::scroll-marker)'))
+  root379.dataset.universalChildScrollMarkerPseudoElementSelectorSupport=sup379(
+    css379('selector(* > ::scroll-marker)'))
+}
+
+    css379('selector(* > ::scroll-marker)'))
+}
+
+// 第 380 輪：萬用相鄰／一般兄弟捲動標記＋後代／
+// 子元素／相鄰捲動標記群組偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root380=document.documentElement
+  const sup380=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css380=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root380.dataset.universalAdjacentSiblingScrollMarkerPseudoElementSelectorSupport=sup380(
+    css380('selector(* + ::scroll-marker)'))
+  root380.dataset.universalGeneralSiblingScrollMarkerPseudoElementSelectorSupport=sup380(
+    css380('selector(* ~ ::scroll-marker)'))
+  root380.dataset.descendantScrollMarkerGroupPseudoElementSelectorSupport=sup380(
+    css380('selector(div ::scroll-marker-group)'))
+  root380.dataset.childScrollMarkerGroupPseudoElementSelectorSupport=sup380(
+    css380('selector(div > ::scroll-marker-group)'))
+  root380.dataset.adjacentSiblingScrollMarkerGroupPseudoElementSelectorSupport=sup380(
+    css380('selector(div + ::scroll-marker-group)'))
+}
+
+// 第 381 輪：一般兄弟／萬用後代／子元素／相鄰／
+// 一般兄弟捲動標記群組偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root381=document.documentElement
+  const sup381=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css381=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root381.dataset.generalSiblingScrollMarkerGroupPseudoElementSelectorSupport=sup381(
+    css381('selector(div ~ ::scroll-marker-group)'))
+  root381.dataset.universalDescendantScrollMarkerGroupPseudoElementSelectorSupport=sup381(
+    css381('selector(* ::scroll-marker-group)'))
+  root381.dataset.universalChildScrollMarkerGroupPseudoElementSelectorSupport=sup381(
+    css381('selector(* > ::scroll-marker-group)'))
+  root381.dataset.universalAdjacentSiblingScrollMarkerGroupPseudoElementSelectorSupport=sup381(
+    css381('selector(* + ::scroll-marker-group)'))
+  root381.dataset.universalGeneralSiblingScrollMarkerGroupPseudoElementSelectorSupport=sup381(
+    css381('selector(* ~ ::scroll-marker-group)'))
+}
+
+// 第 382 輪：後代／子元素／相鄰／一般兄弟／
+// 萬用後代捲動按鈕偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root382=document.documentElement
+  const sup382=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css382=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root382.dataset.descendantScrollButtonPseudoElementSelectorSupport=sup382(
+    css382('selector(div ::scroll-button(right))'))
+  root382.dataset.childScrollButtonPseudoElementSelectorSupport=sup382(
+    css382('selector(div > ::scroll-button(right))'))
+  root382.dataset.adjacentSiblingScrollButtonPseudoElementSelectorSupport=sup382(
+    css382('selector(div + ::scroll-button(right))'))
+  root382.dataset.generalSiblingScrollButtonPseudoElementSelectorSupport=sup382(
+    css382('selector(div ~ ::scroll-button(right))'))
+  root382.dataset.universalDescendantScrollButtonPseudoElementSelectorSupport=sup382(
+    css382('selector(* ::scroll-button(right))'))
+}
