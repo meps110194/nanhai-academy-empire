@@ -22135,3 +22135,659 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root552.dataset.descendantMsTooltipPseudoElementSelectorSupport=sup552(
     css552('selector(div ::-ms-tooltip)'))
 }
+
+// 第 553 輪：子元素／相鄰／
+// 一般兄弟／萬用後代／子元素
+// 微軟工具提示偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root553=document.documentElement
+  const sup553=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css553=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root553.dataset.childMsTooltipPseudoElementSelectorSupport=sup553(
+    css553('selector(div > ::-ms-tooltip)'))
+  root553.dataset.adjacentSiblingMsTooltipPseudoElementSelectorSupport=sup553(
+    css553('selector(div + ::-ms-tooltip)'))
+  root553.dataset.generalSiblingMsTooltipPseudoElementSelectorSupport=sup553(
+    css553('selector(div ~ ::-ms-tooltip)'))
+  root553.dataset.universalDescendantMsTooltipPseudoElementSelectorSupport=sup553(
+    css553('selector(* ::-ms-tooltip)'))
+  root553.dataset.universalChildMsTooltipPseudoElementSelectorSupport=sup553(
+    css553('selector(* > ::-ms-tooltip)'))
+}
+
+// 第 554 輪：萬用相鄰／一般兄弟
+// 微軟工具提示＋後代／子元素／
+// 相鄰微軟清除偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root554=document.documentElement
+  const sup554=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css554=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root554.dataset.universalAdjacentSiblingMsTooltipPseudoElementSelectorSupport=sup554(
+    css554('selector(* + ::-ms-tooltip)'))
+  root554.dataset.universalGeneralSiblingMsTooltipPseudoElementSelectorSupport=sup554(
+    css554('selector(* ~ ::-ms-tooltip)'))
+  root554.dataset.descendantMsClearPseudoElementSelectorSupport=sup554(
+    css554('selector(div ::-ms-clear)'))
+  root554.dataset.childMsClearPseudoElementSelectorSupport=sup554(
+    css554('selector(div > ::-ms-clear)'))
+  root554.dataset.adjacentSiblingMsClearPseudoElementSelectorSupport=sup554(
+    css554('selector(div + ::-ms-clear)'))
+}
+
+// 第 555 輪：一般兄弟／萬用後代／
+// 子元素／相鄰／一般兄弟
+// 微軟清除偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root555=document.documentElement
+  const sup555=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css555=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root555.dataset.generalSiblingMsClearPseudoElementSelectorSupport=sup555(
+    css555('selector(div ~ ::-ms-clear)'))
+  root555.dataset.universalDescendantMsClearPseudoElementSelectorSupport=sup555(
+    css555('selector(* ::-ms-clear)'))
+  root555.dataset.universalChildMsClearPseudoElementSelectorSupport=sup555(
+    css555('selector(* > ::-ms-clear)'))
+  root555.dataset.universalAdjacentSiblingMsClearPseudoElementSelectorSupport=sup555(
+    css555('selector(* + ::-ms-clear)'))
+  root555.dataset.universalGeneralSiblingMsClearPseudoElementSelectorSupport=sup555(
+    css555('selector(* ~ ::-ms-clear)'))
+}
+
+// 第 556 輪：後代／子元素／相鄰／
+// 一般兄弟／萬用後代
+// 微軟軌道偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root556=document.documentElement
+  const sup556=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css556=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root556.dataset.descendantMsTrackPseudoElementSelectorSupport=sup556(
+    css556('selector(div ::-ms-track)'))
+  root556.dataset.childMsTrackPseudoElementSelectorSupport=sup556(
+    css556('selector(div > ::-ms-track)'))
+  root556.dataset.adjacentSiblingMsTrackPseudoElementSelectorSupport=sup556(
+    css556('selector(div + ::-ms-track)'))
+  root556.dataset.generalSiblingMsTrackPseudoElementSelectorSupport=sup556(
+    css556('selector(div ~ ::-ms-track)'))
+  root556.dataset.universalDescendantMsTrackPseudoElementSelectorSupport=sup556(
+    css556('selector(* ::-ms-track)'))
+}
+
+// 第 557 輪：萬用子元素／相鄰／
+// 一般兄弟微軟軌道＋後代／子元素
+// moz 內焦點偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root557=document.documentElement
+  const sup557=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css557=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root557.dataset.universalChildMsTrackPseudoElementSelectorSupport=sup557(
+    css557('selector(* > ::-ms-track)'))
+  root557.dataset.universalAdjacentSiblingMsTrackPseudoElementSelectorSupport=sup557(
+    css557('selector(* + ::-ms-track)'))
+  root557.dataset.universalGeneralSiblingMsTrackPseudoElementSelectorSupport=sup557(
+    css557('selector(* ~ ::-ms-track)'))
+  root557.dataset.descendantMozFocusInnerPseudoElementSelectorSupport=sup557(
+    css557('selector(div ::-moz-focus-inner)'))
+  root557.dataset.childMozFocusInnerPseudoElementSelectorSupport=sup557(
+    css557('selector(div > ::-moz-focus-inner)'))
+}
+
+// 第 558 輪：相鄰／一般兄弟／
+// 萬用後代／子元素／相鄰
+// moz 內焦點偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root558=document.documentElement
+  const sup558=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css558=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root558.dataset.adjacentSiblingMozFocusInnerPseudoElementSelectorSupport=sup558(
+    css558('selector(div + ::-moz-focus-inner)'))
+  root558.dataset.generalSiblingMozFocusInnerPseudoElementSelectorSupport=sup558(
+    css558('selector(div ~ ::-moz-focus-inner)'))
+  root558.dataset.universalDescendantMozFocusInnerPseudoElementSelectorSupport=sup558(
+    css558('selector(* ::-moz-focus-inner)'))
+  root558.dataset.universalChildMozFocusInnerPseudoElementSelectorSupport=sup558(
+    css558('selector(* > ::-moz-focus-inner)'))
+  root558.dataset.universalAdjacentSiblingMozFocusInnerPseudoElementSelectorSupport=sup558(
+    css558('selector(* + ::-moz-focus-inner)'))
+}
+
+// 第 559 輪：萬用一般兄弟
+// moz 內焦點＋後代／子元素／
+// 相鄰／一般兄弟 moz 外焦點
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root559=document.documentElement
+  const sup559=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css559=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root559.dataset.universalGeneralSiblingMozFocusInnerPseudoElementSelectorSupport=sup559(
+    css559('selector(* ~ ::-moz-focus-inner)'))
+  root559.dataset.descendantMozFocusOuterPseudoElementSelectorSupport=sup559(
+    css559('selector(div ::-moz-focus-outer)'))
+  root559.dataset.childMozFocusOuterPseudoElementSelectorSupport=sup559(
+    css559('selector(div > ::-moz-focus-outer)'))
+  root559.dataset.adjacentSiblingMozFocusOuterPseudoElementSelectorSupport=sup559(
+    css559('selector(div + ::-moz-focus-outer)'))
+  root559.dataset.generalSiblingMozFocusOuterPseudoElementSelectorSupport=sup559(
+    css559('selector(div ~ ::-moz-focus-outer)'))
+}
+
+// 第 560 輪：萬用後代／子元素／
+// 相鄰／一般兄弟 moz 外焦點＋
+// 後代 moz 列表符號偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root560=document.documentElement
+  const sup560=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css560=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root560.dataset.universalDescendantMozFocusOuterPseudoElementSelectorSupport=sup560(
+    css560('selector(* ::-moz-focus-outer)'))
+  root560.dataset.universalChildMozFocusOuterPseudoElementSelectorSupport=sup560(
+    css560('selector(* > ::-moz-focus-outer)'))
+  root560.dataset.universalAdjacentSiblingMozFocusOuterPseudoElementSelectorSupport=sup560(
+    css560('selector(* + ::-moz-focus-outer)'))
+  root560.dataset.universalGeneralSiblingMozFocusOuterPseudoElementSelectorSupport=sup560(
+    css560('selector(* ~ ::-moz-focus-outer)'))
+  root560.dataset.descendantMozListBulletPseudoElementSelectorSupport=sup560(
+    css560('selector(div ::-moz-list-bullet)'))
+}
+
+// 第 561 輪：子元素／相鄰／
+// 一般兄弟／萬用後代／子元素
+// moz 列表符號偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root561=document.documentElement
+  const sup561=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css561=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root561.dataset.childMozListBulletPseudoElementSelectorSupport=sup561(
+    css561('selector(div > ::-moz-list-bullet)'))
+  root561.dataset.adjacentSiblingMozListBulletPseudoElementSelectorSupport=sup561(
+    css561('selector(div + ::-moz-list-bullet)'))
+  root561.dataset.generalSiblingMozListBulletPseudoElementSelectorSupport=sup561(
+    css561('selector(div ~ ::-moz-list-bullet)'))
+  root561.dataset.universalDescendantMozListBulletPseudoElementSelectorSupport=sup561(
+    css561('selector(* ::-moz-list-bullet)'))
+  root561.dataset.universalChildMozListBulletPseudoElementSelectorSupport=sup561(
+    css561('selector(* > ::-moz-list-bullet)'))
+}
+
+// 第 562 輪：萬用相鄰／一般兄弟
+// moz 列表符號＋後代／子元素／
+// 相鄰 moz 列表編號偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root562=document.documentElement
+  const sup562=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css562=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root562.dataset.universalAdjacentSiblingMozListBulletPseudoElementSelectorSupport=sup562(
+    css562('selector(* + ::-moz-list-bullet)'))
+  root562.dataset.universalGeneralSiblingMozListBulletPseudoElementSelectorSupport=sup562(
+    css562('selector(* ~ ::-moz-list-bullet)'))
+  root562.dataset.descendantMozListNumberPseudoElementSelectorSupport=sup562(
+    css562('selector(div ::-moz-list-number)'))
+  root562.dataset.childMozListNumberPseudoElementSelectorSupport=sup562(
+    css562('selector(div > ::-moz-list-number)'))
+  root562.dataset.adjacentSiblingMozListNumberPseudoElementSelectorSupport=sup562(
+    css562('selector(div + ::-moz-list-number)'))
+}
+
+// 第 563 輪：一般兄弟／萬用後代／
+// 子元素／相鄰／一般兄弟
+// moz 列表編號偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root563=document.documentElement
+  const sup563=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css563=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root563.dataset.generalSiblingMozListNumberPseudoElementSelectorSupport=sup563(
+    css563('selector(div ~ ::-moz-list-number)'))
+  root563.dataset.universalDescendantMozListNumberPseudoElementSelectorSupport=sup563(
+    css563('selector(* ::-moz-list-number)'))
+  root563.dataset.universalChildMozListNumberPseudoElementSelectorSupport=sup563(
+    css563('selector(* > ::-moz-list-number)'))
+  root563.dataset.universalAdjacentSiblingMozListNumberPseudoElementSelectorSupport=sup563(
+    css563('selector(* + ::-moz-list-number)'))
+  root563.dataset.universalGeneralSiblingMozListNumberPseudoElementSelectorSupport=sup563(
+    css563('selector(* ~ ::-moz-list-number)'))
+}
+
+// 第 564 輪：後代／子元素／相鄰／
+// 一般兄弟／萬用後代
+// moz 量表條偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root564=document.documentElement
+  const sup564=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css564=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root564.dataset.descendantMozMeterBarPseudoElementSelectorSupport=sup564(
+    css564('selector(div ::-moz-meter-bar)'))
+  root564.dataset.childMozMeterBarPseudoElementSelectorSupport=sup564(
+    css564('selector(div > ::-moz-meter-bar)'))
+  root564.dataset.adjacentSiblingMozMeterBarPseudoElementSelectorSupport=sup564(
+    css564('selector(div + ::-moz-meter-bar)'))
+  root564.dataset.generalSiblingMozMeterBarPseudoElementSelectorSupport=sup564(
+    css564('selector(div ~ ::-moz-meter-bar)'))
+  root564.dataset.universalDescendantMozMeterBarPseudoElementSelectorSupport=sup564(
+    css564('selector(* ::-moz-meter-bar)'))
+}
+
+// 第 565 輪：萬用子元素／相鄰／
+// 一般兄弟 moz 量表條＋後代／
+// 子元素 moz 進度條偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root565=document.documentElement
+  const sup565=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css565=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root565.dataset.universalChildMozMeterBarPseudoElementSelectorSupport=sup565(
+    css565('selector(* > ::-moz-meter-bar)'))
+  root565.dataset.universalAdjacentSiblingMozMeterBarPseudoElementSelectorSupport=sup565(
+    css565('selector(* + ::-moz-meter-bar)'))
+  root565.dataset.universalGeneralSiblingMozMeterBarPseudoElementSelectorSupport=sup565(
+    css565('selector(* ~ ::-moz-meter-bar)'))
+  root565.dataset.descendantMozProgressBarPseudoElementSelectorSupport=sup565(
+    css565('selector(div ::-moz-progress-bar)'))
+  root565.dataset.childMozProgressBarPseudoElementSelectorSupport=sup565(
+    css565('selector(div > ::-moz-progress-bar)'))
+}
+
+// 第 566 輪：相鄰／一般兄弟／
+// 萬用後代／子元素／相鄰
+// moz 進度條偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root566=document.documentElement
+  const sup566=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css566=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root566.dataset.adjacentSiblingMozProgressBarPseudoElementSelectorSupport=sup566(
+    css566('selector(div + ::-moz-progress-bar)'))
+  root566.dataset.generalSiblingMozProgressBarPseudoElementSelectorSupport=sup566(
+    css566('selector(div ~ ::-moz-progress-bar)'))
+  root566.dataset.universalDescendantMozProgressBarPseudoElementSelectorSupport=sup566(
+    css566('selector(* ::-moz-progress-bar)'))
+  root566.dataset.universalChildMozProgressBarPseudoElementSelectorSupport=sup566(
+    css566('selector(* > ::-moz-progress-bar)'))
+  root566.dataset.universalAdjacentSiblingMozProgressBarPseudoElementSelectorSupport=sup566(
+    css566('selector(* + ::-moz-progress-bar)'))
+}
+
+// 第 567 輪：萬用一般兄弟 moz 進度條＋
+// 後代／子元素／相鄰／一般兄弟
+// moz 範圍進度偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root567=document.documentElement
+  const sup567=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css567=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root567.dataset.universalGeneralSiblingMozProgressBarPseudoElementSelectorSupport=sup567(
+    css567('selector(* ~ ::-moz-progress-bar)'))
+  root567.dataset.descendantMozRangeProgressPseudoElementSelectorSupport=sup567(
+    css567('selector(div ::-moz-range-progress)'))
+  root567.dataset.childMozRangeProgressPseudoElementSelectorSupport=sup567(
+    css567('selector(div > ::-moz-range-progress)'))
+  root567.dataset.adjacentSiblingMozRangeProgressPseudoElementSelectorSupport=sup567(
+    css567('selector(div + ::-moz-range-progress)'))
+  root567.dataset.generalSiblingMozRangeProgressPseudoElementSelectorSupport=sup567(
+    css567('selector(div ~ ::-moz-range-progress)'))
+}
+
+// 第 568 輪：萬用後代／子元素／
+// 相鄰／一般兄弟 moz 範圍進度＋
+// 後代 moz 範圍拇指偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root568=document.documentElement
+  const sup568=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css568=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root568.dataset.universalDescendantMozRangeProgressPseudoElementSelectorSupport=sup568(
+    css568('selector(* ::-moz-range-progress)'))
+  root568.dataset.universalChildMozRangeProgressPseudoElementSelectorSupport=sup568(
+    css568('selector(* > ::-moz-range-progress)'))
+  root568.dataset.universalAdjacentSiblingMozRangeProgressPseudoElementSelectorSupport=sup568(
+    css568('selector(* + ::-moz-range-progress)'))
+  root568.dataset.universalGeneralSiblingMozRangeProgressPseudoElementSelectorSupport=sup568(
+    css568('selector(* ~ ::-moz-range-progress)'))
+  root568.dataset.descendantMozRangeThumbPseudoElementSelectorSupport=sup568(
+    css568('selector(div ::-moz-range-thumb)'))
+}
+
+// 第 569 輪：子元素／相鄰／一般兄弟／
+// 萬用後代／子元素 moz 範圍拇指偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root569=document.documentElement
+  const sup569=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css569=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root569.dataset.childMozRangeThumbPseudoElementSelectorSupport=sup569(
+    css569('selector(div > ::-moz-range-thumb)'))
+  root569.dataset.adjacentSiblingMozRangeThumbPseudoElementSelectorSupport=sup569(
+    css569('selector(div + ::-moz-range-thumb)'))
+  root569.dataset.generalSiblingMozRangeThumbPseudoElementSelectorSupport=sup569(
+    css569('selector(div ~ ::-moz-range-thumb)'))
+  root569.dataset.universalDescendantMozRangeThumbPseudoElementSelectorSupport=sup569(
+    css569('selector(* ::-moz-range-thumb)'))
+  root569.dataset.universalChildMozRangeThumbPseudoElementSelectorSupport=sup569(
+    css569('selector(* > ::-moz-range-thumb)'))
+}
+
+// 第 570 輪：萬用相鄰／一般兄弟 moz 範圍拇指＋
+// 後代／子元素／相鄰 moz 範圍軌道偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root570=document.documentElement
+  const sup570=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css570=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root570.dataset.universalAdjacentSiblingMozRangeThumbPseudoElementSelectorSupport=sup570(
+    css570('selector(* + ::-moz-range-thumb)'))
+  root570.dataset.universalGeneralSiblingMozRangeThumbPseudoElementSelectorSupport=sup570(
+    css570('selector(* ~ ::-moz-range-thumb)'))
+  root570.dataset.descendantMozRangeTrackPseudoElementSelectorSupport=sup570(
+    css570('selector(div ::-moz-range-track)'))
+  root570.dataset.childMozRangeTrackPseudoElementSelectorSupport=sup570(
+    css570('selector(div > ::-moz-range-track)'))
+  root570.dataset.adjacentSiblingMozRangeTrackPseudoElementSelectorSupport=sup570(
+    css570('selector(div + ::-moz-range-track)'))
+}
+
+// 第 571 輪：一般兄弟／萬用後代／子元素／
+// 相鄰／一般兄弟 moz 範圍軌道偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root571=document.documentElement
+  const sup571=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css571=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root571.dataset.generalSiblingMozRangeTrackPseudoElementSelectorSupport=sup571(
+    css571('selector(div ~ ::-moz-range-track)'))
+  root571.dataset.universalDescendantMozRangeTrackPseudoElementSelectorSupport=sup571(
+    css571('selector(* ::-moz-range-track)'))
+  root571.dataset.universalChildMozRangeTrackPseudoElementSelectorSupport=sup571(
+    css571('selector(* > ::-moz-range-track)'))
+  root571.dataset.universalAdjacentSiblingMozRangeTrackPseudoElementSelectorSupport=sup571(
+    css571('selector(* + ::-moz-range-track)'))
+  root571.dataset.universalGeneralSiblingMozRangeTrackPseudoElementSelectorSupport=sup571(
+    css571('selector(* ~ ::-moz-range-track)'))
+}
+
+// 第 572 輪：後代／子元素／相鄰／
+// 一般兄弟／萬用後代 moz 已捲動內容
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root572=document.documentElement
+  const sup572=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css572=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root572.dataset.descendantMozScrolledContentPseudoElementSelectorSupport=sup572(
+    css572('selector(div ::-moz-scrolled-content)'))
+  root572.dataset.childMozScrolledContentPseudoElementSelectorSupport=sup572(
+    css572('selector(div > ::-moz-scrolled-content)'))
+  root572.dataset.adjacentSiblingMozScrolledContentPseudoElementSelectorSupport=sup572(
+    css572('selector(div + ::-moz-scrolled-content)'))
+  root572.dataset.generalSiblingMozScrolledContentPseudoElementSelectorSupport=sup572(
+    css572('selector(div ~ ::-moz-scrolled-content)'))
+  root572.dataset.universalDescendantMozScrolledContentPseudoElementSelectorSupport=sup572(
+    css572('selector(* ::-moz-scrolled-content)'))
+}
