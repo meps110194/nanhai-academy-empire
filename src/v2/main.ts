@@ -23283,3 +23283,169 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root587.dataset.universalGeneralSiblingMozTreeIndentationPseudoElementSelectorSupport=sup587(
     css587('selector(* ~ ::-moz-tree-indentation)'))
 }
+
+// 第 588 輪：後代／子元素／相鄰／
+// 一般兄弟／萬用後代
+// moz 樹狀線條
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root588=document.documentElement
+  const sup588=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css588=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root588.dataset.descendantMozTreeLinePseudoElementSelectorSupport=sup588(
+    css588('selector(div ::-moz-tree-line)'))
+  root588.dataset.childMozTreeLinePseudoElementSelectorSupport=sup588(
+    css588('selector(div > ::-moz-tree-line)'))
+  root588.dataset.adjacentSiblingMozTreeLinePseudoElementSelectorSupport=sup588(
+    css588('selector(div + ::-moz-tree-line)'))
+  root588.dataset.generalSiblingMozTreeLinePseudoElementSelectorSupport=sup588(
+    css588('selector(div ~ ::-moz-tree-line)'))
+  root588.dataset.universalDescendantMozTreeLinePseudoElementSelectorSupport=sup588(
+    css588('selector(* ::-moz-tree-line)'))
+}
+
+// 第 589 輪：萬用子元素／相鄰／
+// 一般兄弟 moz 樹狀線條＋
+// 後代／子元素 moz 樹狀進度計
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root589=document.documentElement
+  const sup589=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css589=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root589.dataset.universalChildMozTreeLinePseudoElementSelectorSupport=sup589(
+    css589('selector(* > ::-moz-tree-line)'))
+  root589.dataset.universalAdjacentSiblingMozTreeLinePseudoElementSelectorSupport=sup589(
+    css589('selector(* + ::-moz-tree-line)'))
+  root589.dataset.universalGeneralSiblingMozTreeLinePseudoElementSelectorSupport=sup589(
+    css589('selector(* ~ ::-moz-tree-line)'))
+  root589.dataset.descendantMozTreeProgressmeterPseudoElementSelectorSupport=sup589(
+    css589('selector(div ::-moz-tree-progressmeter)'))
+  root589.dataset.childMozTreeProgressmeterPseudoElementSelectorSupport=sup589(
+    css589('selector(div > ::-moz-tree-progressmeter)'))
+}
+
+// 第 590 輪：相鄰／一般兄弟／
+// 萬用後代／子元素／相鄰
+// moz 樹狀進度計
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root590=document.documentElement
+  const sup590=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css590=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root590.dataset.adjacentSiblingMozTreeProgressmeterPseudoElementSelectorSupport=sup590(
+    css590('selector(div + ::-moz-tree-progressmeter)'))
+  root590.dataset.generalSiblingMozTreeProgressmeterPseudoElementSelectorSupport=sup590(
+    css590('selector(div ~ ::-moz-tree-progressmeter)'))
+  root590.dataset.universalDescendantMozTreeProgressmeterPseudoElementSelectorSupport=sup590(
+    css590('selector(* ::-moz-tree-progressmeter)'))
+  root590.dataset.universalChildMozTreeProgressmeterPseudoElementSelectorSupport=sup590(
+    css590('selector(* > ::-moz-tree-progressmeter)'))
+  root590.dataset.universalAdjacentSiblingMozTreeProgressmeterPseudoElementSelectorSupport=sup590(
+    css590('selector(* + ::-moz-tree-progressmeter)'))
+}
+
+// 第 591 輪：萬用一般兄弟
+// moz 樹狀進度計＋後代／
+// 子元素／相鄰／一般兄弟
+// moz 樹狀列
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root591=document.documentElement
+  const sup591=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css591=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root591.dataset.universalGeneralSiblingMozTreeProgressmeterPseudoElementSelectorSupport=sup591(
+    css591('selector(* ~ ::-moz-tree-progressmeter)'))
+  root591.dataset.descendantMozTreeRowPseudoElementSelectorSupport=sup591(
+    css591('selector(div ::-moz-tree-row)'))
+  root591.dataset.childMozTreeRowPseudoElementSelectorSupport=sup591(
+    css591('selector(div > ::-moz-tree-row)'))
+  root591.dataset.adjacentSiblingMozTreeRowPseudoElementSelectorSupport=sup591(
+    css591('selector(div + ::-moz-tree-row)'))
+  root591.dataset.generalSiblingMozTreeRowPseudoElementSelectorSupport=sup591(
+    css591('selector(div ~ ::-moz-tree-row)'))
+}
+
+// 第 592 輪：萬用後代／子元素／
+// 相鄰／一般兄弟 moz 樹狀列＋
+// 後代 moz 樹狀分隔線
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root592=document.documentElement
+  const sup592=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css592=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root592.dataset.universalDescendantMozTreeRowPseudoElementSelectorSupport=sup592(
+    css592('selector(* ::-moz-tree-row)'))
+  root592.dataset.universalChildMozTreeRowPseudoElementSelectorSupport=sup592(
+    css592('selector(* > ::-moz-tree-row)'))
+  root592.dataset.universalAdjacentSiblingMozTreeRowPseudoElementSelectorSupport=sup592(
+    css592('selector(* + ::-moz-tree-row)'))
+  root592.dataset.universalGeneralSiblingMozTreeRowPseudoElementSelectorSupport=sup592(
+    css592('selector(* ~ ::-moz-tree-row)'))
+  root592.dataset.descendantMozTreeSeparatorPseudoElementSelectorSupport=sup592(
+    css592('selector(div ::-moz-tree-separator)'))
+}
