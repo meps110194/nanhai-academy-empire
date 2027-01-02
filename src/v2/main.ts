@@ -19288,3 +19288,143 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root457.dataset.generalSiblingWebkitDatetimeEditSecondFieldPseudoElementSelectorSupport=sup457(
     css457('selector(div ~ ::-webkit-datetime-edit-second-field)'))
 }
+// 第 458 輪：萬用後代／子元素／相鄰／一般兄弟 WebKit
+// 日期時間編輯秒欄位＋後代 WebKit 日期時間編輯
+// 毫秒欄位偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root458=document.documentElement
+  const sup458=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css458=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root458.dataset.universalDescendantWebkitDatetimeEditSecondFieldPseudoElementSelectorSupport=sup458(
+    css458('selector(* ::-webkit-datetime-edit-second-field)'))
+  root458.dataset.universalChildWebkitDatetimeEditSecondFieldPseudoElementSelectorSupport=sup458(
+    css458('selector(* > ::-webkit-datetime-edit-second-field)'))
+  root458.dataset.universalAdjacentSiblingWebkitDatetimeEditSecondFieldPseudoElementSelectorSupport=sup458(
+    css458('selector(* + ::-webkit-datetime-edit-second-field)'))
+  root458.dataset.universalGeneralSiblingWebkitDatetimeEditSecondFieldPseudoElementSelectorSupport=sup458(
+    css458('selector(* ~ ::-webkit-datetime-edit-second-field)'))
+  root458.dataset.descendantWebkitDatetimeEditMillisecondFieldPseudoElementSelectorSupport=sup458(
+    css458('selector(div ::-webkit-datetime-edit-millisecond-field)'))
+}
+// 第 459 輪：子元素／相鄰／一般兄弟／萬用後代／
+// 子元素 WebKit 日期時間編輯毫秒欄位偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root459=document.documentElement
+  const sup459=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css459=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root459.dataset.childWebkitDatetimeEditMillisecondFieldPseudoElementSelectorSupport=sup459(
+    css459('selector(div > ::-webkit-datetime-edit-millisecond-field)'))
+  root459.dataset.adjacentSiblingWebkitDatetimeEditMillisecondFieldPseudoElementSelectorSupport=sup459(
+    css459('selector(div + ::-webkit-datetime-edit-millisecond-field)'))
+  root459.dataset.generalSiblingWebkitDatetimeEditMillisecondFieldPseudoElementSelectorSupport=sup459(
+    css459('selector(div ~ ::-webkit-datetime-edit-millisecond-field)'))
+  root459.dataset.universalDescendantWebkitDatetimeEditMillisecondFieldPseudoElementSelectorSupport=sup459(
+    css459('selector(* ::-webkit-datetime-edit-millisecond-field)'))
+  root459.dataset.universalChildWebkitDatetimeEditMillisecondFieldPseudoElementSelectorSupport=sup459(
+    css459('selector(* > ::-webkit-datetime-edit-millisecond-field)'))
+}
+// 第 460 輪：後代／子元素／相鄰／一般兄弟／萬用後代
+// WebKit 日期時間編輯上午下午欄位偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root460=document.documentElement
+  const sup460=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css460=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root460.dataset.descendantWebkitDatetimeEditAmpmFieldPseudoElementSelectorSupport=sup460(
+    css460('selector(div ::-webkit-datetime-edit-ampm-field)'))
+  root460.dataset.childWebkitDatetimeEditAmpmFieldPseudoElementSelectorSupport=sup460(
+    css460('selector(div > ::-webkit-datetime-edit-ampm-field)'))
+  root460.dataset.adjacentSiblingWebkitDatetimeEditAmpmFieldPseudoElementSelectorSupport=sup460(
+    css460('selector(div + ::-webkit-datetime-edit-ampm-field)'))
+  root460.dataset.generalSiblingWebkitDatetimeEditAmpmFieldPseudoElementSelectorSupport=sup460(
+    css460('selector(div ~ ::-webkit-datetime-edit-ampm-field)'))
+  root460.dataset.universalDescendantWebkitDatetimeEditAmpmFieldPseudoElementSelectorSupport=sup460(
+    css460('selector(* ::-webkit-datetime-edit-ampm-field)'))
+}
+// 第 461 輪：萬用子元素／相鄰／一般兄弟 WebKit
+// 日期時間編輯上午下午欄位＋後代／子元素 WebKit
+// 日期時間編輯文字偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root461=document.documentElement
+  const sup461=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css461=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root461.dataset.universalChildWebkitDatetimeEditAmpmFieldPseudoElementSelectorSupport=sup461(
+    css461('selector(* > ::-webkit-datetime-edit-ampm-field)'))
+  root461.dataset.universalAdjacentSiblingWebkitDatetimeEditAmpmFieldPseudoElementSelectorSupport=sup461(
+    css461('selector(* + ::-webkit-datetime-edit-ampm-field)'))
+  root461.dataset.universalGeneralSiblingWebkitDatetimeEditAmpmFieldPseudoElementSelectorSupport=sup461(
+    css461('selector(* ~ ::-webkit-datetime-edit-ampm-field)'))
+  root461.dataset.descendantWebkitDatetimeEditTextPseudoElementSelectorSupport=sup461(
+    css461('selector(div ::-webkit-datetime-edit-text)'))
+  root461.dataset.childWebkitDatetimeEditTextPseudoElementSelectorSupport=sup461(
+    css461('selector(div > ::-webkit-datetime-edit-text)'))
+}
+// 第 462 輪：相鄰／一般兄弟／萬用後代／子元素／相鄰
+// WebKit 日期時間編輯文字偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root462=document.documentElement
+  const sup462=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css462=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root462.dataset.adjacentSiblingWebkitDatetimeEditTextPseudoElementSelectorSupport=sup462(
+    css462('selector(div + ::-webkit-datetime-edit-text)'))
+  root462.dataset.generalSiblingWebkitDatetimeEditTextPseudoElementSelectorSupport=sup462(
+    css462('selector(div ~ ::-webkit-datetime-edit-text)'))
+  root462.dataset.universalDescendantWebkitDatetimeEditTextPseudoElementSelectorSupport=sup462(
+    css462('selector(* ::-webkit-datetime-edit-text)'))
+  root462.dataset.universalChildWebkitDatetimeEditTextPseudoElementSelectorSupport=sup462(
+    css462('selector(* > ::-webkit-datetime-edit-text)'))
+  root462.dataset.universalAdjacentSiblingWebkitDatetimeEditTextPseudoElementSelectorSupport=sup462(
+    css462('selector(* + ::-webkit-datetime-edit-text)'))
+}
