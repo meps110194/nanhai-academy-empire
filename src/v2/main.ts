@@ -19567,3 +19567,143 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root467.dataset.universalGeneralSiblingWebkitMeterOptimumValuePseudoElementSelectorSupport=sup467(
     css467('selector(* ~ ::-webkit-meter-optimum-value)'))
 }
+// 第 468 輪：後代／子元素／相鄰／一般兄弟／
+// 萬用後代 WebKit 儀表次佳值
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root468=document.documentElement
+  const sup468=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css468=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root468.dataset.descendantWebkitMeterSuboptimumValuePseudoElementSelectorSupport=sup468(
+    css468('selector(div ::-webkit-meter-suboptimum-value)'))
+  root468.dataset.childWebkitMeterSuboptimumValuePseudoElementSelectorSupport=sup468(
+    css468('selector(div > ::-webkit-meter-suboptimum-value)'))
+  root468.dataset.adjacentSiblingWebkitMeterSuboptimumValuePseudoElementSelectorSupport=sup468(
+    css468('selector(div + ::-webkit-meter-suboptimum-value)'))
+  root468.dataset.generalSiblingWebkitMeterSuboptimumValuePseudoElementSelectorSupport=sup468(
+    css468('selector(div ~ ::-webkit-meter-suboptimum-value)'))
+  root468.dataset.universalDescendantWebkitMeterSuboptimumValuePseudoElementSelectorSupport=sup468(
+    css468('selector(* ::-webkit-meter-suboptimum-value)'))
+}
+// 第 469 輪：萬用子元素／相鄰／一般兄弟 WebKit
+// 儀表次佳值＋後代／子元素 WebKit 進度條
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root469=document.documentElement
+  const sup469=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css469=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root469.dataset.universalChildWebkitMeterSuboptimumValuePseudoElementSelectorSupport=sup469(
+    css469('selector(* > ::-webkit-meter-suboptimum-value)'))
+  root469.dataset.universalAdjacentSiblingWebkitMeterSuboptimumValuePseudoElementSelectorSupport=sup469(
+    css469('selector(* + ::-webkit-meter-suboptimum-value)'))
+  root469.dataset.universalGeneralSiblingWebkitMeterSuboptimumValuePseudoElementSelectorSupport=sup469(
+    css469('selector(* ~ ::-webkit-meter-suboptimum-value)'))
+  root469.dataset.descendantWebkitProgressBarPseudoElementSelectorSupport=sup469(
+    css469('selector(div ::-webkit-progress-bar)'))
+  root469.dataset.childWebkitProgressBarPseudoElementSelectorSupport=sup469(
+    css469('selector(div > ::-webkit-progress-bar)'))
+}
+// 第 470 輪：相鄰／一般兄弟／萬用後代／子元素／
+// 相鄰 WebKit 進度條
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root470=document.documentElement
+  const sup470=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css470=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root470.dataset.adjacentSiblingWebkitProgressBarPseudoElementSelectorSupport=sup470(
+    css470('selector(div + ::-webkit-progress-bar)'))
+  root470.dataset.generalSiblingWebkitProgressBarPseudoElementSelectorSupport=sup470(
+    css470('selector(div ~ ::-webkit-progress-bar)'))
+  root470.dataset.universalDescendantWebkitProgressBarPseudoElementSelectorSupport=sup470(
+    css470('selector(* ::-webkit-progress-bar)'))
+  root470.dataset.universalChildWebkitProgressBarPseudoElementSelectorSupport=sup470(
+    css470('selector(* > ::-webkit-progress-bar)'))
+  root470.dataset.universalAdjacentSiblingWebkitProgressBarPseudoElementSelectorSupport=sup470(
+    css470('selector(* + ::-webkit-progress-bar)'))
+}
+// 第 471 輪：萬用一般兄弟 WebKit 進度條＋後代／
+// 子元素／相鄰／一般兄弟 WebKit 進度值
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root471=document.documentElement
+  const sup471=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css471=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root471.dataset.universalGeneralSiblingWebkitProgressBarPseudoElementSelectorSupport=sup471(
+    css471('selector(* ~ ::-webkit-progress-bar)'))
+  root471.dataset.descendantWebkitProgressValuePseudoElementSelectorSupport=sup471(
+    css471('selector(div ::-webkit-progress-value)'))
+  root471.dataset.childWebkitProgressValuePseudoElementSelectorSupport=sup471(
+    css471('selector(div > ::-webkit-progress-value)'))
+  root471.dataset.adjacentSiblingWebkitProgressValuePseudoElementSelectorSupport=sup471(
+    css471('selector(div + ::-webkit-progress-value)'))
+  root471.dataset.generalSiblingWebkitProgressValuePseudoElementSelectorSupport=sup471(
+    css471('selector(div ~ ::-webkit-progress-value)'))
+}
+// 第 472 輪：萬用後代／子元素／相鄰／一般兄弟
+// WebKit 進度值＋後代 WebKit 進度內層元素
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root472=document.documentElement
+  const sup472=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css472=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root472.dataset.universalDescendantWebkitProgressValuePseudoElementSelectorSupport=sup472(
+    css472('selector(* ::-webkit-progress-value)'))
+  root472.dataset.universalChildWebkitProgressValuePseudoElementSelectorSupport=sup472(
+    css472('selector(* > ::-webkit-progress-value)'))
+  root472.dataset.universalAdjacentSiblingWebkitProgressValuePseudoElementSelectorSupport=sup472(
+    css472('selector(* + ::-webkit-progress-value)'))
+  root472.dataset.universalGeneralSiblingWebkitProgressValuePseudoElementSelectorSupport=sup472(
+    css472('selector(* ~ ::-webkit-progress-value)'))
+  root472.dataset.descendantWebkitProgressInnerElementPseudoElementSelectorSupport=sup472(
+    css472('selector(div ::-webkit-progress-inner-element)'))
+}
