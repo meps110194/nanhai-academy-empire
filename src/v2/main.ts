@@ -17262,3 +17262,143 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root387.dataset.universalChildPagePseudoElementSelectorSupport=sup387(
     css387('selector(* > ::page)'))
 }
+// 第 388 輪：萬用相鄰／一般兄弟頁面＋後代／
+// 子元素／相鄰註腳標記偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root388=document.documentElement
+  const sup388=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css388=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root388.dataset.universalAdjacentSiblingPagePseudoElementSelectorSupport=sup388(
+    css388('selector(* + ::page)'))
+  root388.dataset.universalGeneralSiblingPagePseudoElementSelectorSupport=sup388(
+    css388('selector(* ~ ::page)'))
+  root388.dataset.descendantFootnoteCallPseudoElementSelectorSupport=sup388(
+    css388('selector(div ::footnote-call)'))
+  root388.dataset.childFootnoteCallPseudoElementSelectorSupport=sup388(
+    css388('selector(div > ::footnote-call)'))
+  root388.dataset.adjacentSiblingFootnoteCallPseudoElementSelectorSupport=sup388(
+    css388('selector(div + ::footnote-call)'))
+}
+// 第 389 輪：一般兄弟／萬用後代／子元素／相鄰／
+// 一般兄弟註腳標記偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root389=document.documentElement
+  const sup389=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css389=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root389.dataset.generalSiblingFootnoteCallPseudoElementSelectorSupport=sup389(
+    css389('selector(div ~ ::footnote-call)'))
+  root389.dataset.universalDescendantFootnoteCallPseudoElementSelectorSupport=sup389(
+    css389('selector(* ::footnote-call)'))
+  root389.dataset.universalChildFootnoteCallPseudoElementSelectorSupport=sup389(
+    css389('selector(* > ::footnote-call)'))
+  root389.dataset.universalAdjacentSiblingFootnoteCallPseudoElementSelectorSupport=sup389(
+    css389('selector(* + ::footnote-call)'))
+  root389.dataset.universalGeneralSiblingFootnoteCallPseudoElementSelectorSupport=sup389(
+    css389('selector(* ~ ::footnote-call)'))
+}
+// 第 390 輪：後代／子元素／相鄰／一般兄弟／
+// 萬用後代註腳內容偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root390=document.documentElement
+  const sup390=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css390=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root390.dataset.descendantFootnoteMarkerPseudoElementSelectorSupport=sup390(
+    css390('selector(div ::footnote-marker)'))
+  root390.dataset.childFootnoteMarkerPseudoElementSelectorSupport=sup390(
+    css390('selector(div > ::footnote-marker)'))
+  root390.dataset.adjacentSiblingFootnoteMarkerPseudoElementSelectorSupport=sup390(
+    css390('selector(div + ::footnote-marker)'))
+  root390.dataset.generalSiblingFootnoteMarkerPseudoElementSelectorSupport=sup390(
+    css390('selector(div ~ ::footnote-marker)'))
+  root390.dataset.universalDescendantFootnoteMarkerPseudoElementSelectorSupport=sup390(
+    css390('selector(* ::footnote-marker)'))
+}
+// 第 391 輪：萬用子元素／相鄰／一般兄弟註腳內容＋
+// 後代／子元素行標記偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root391=document.documentElement
+  const sup391=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css391=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root391.dataset.universalChildFootnoteMarkerPseudoElementSelectorSupport=sup391(
+    css391('selector(* > ::footnote-marker)'))
+  root391.dataset.universalAdjacentSiblingFootnoteMarkerPseudoElementSelectorSupport=sup391(
+    css391('selector(* + ::footnote-marker)'))
+  root391.dataset.universalGeneralSiblingFootnoteMarkerPseudoElementSelectorSupport=sup391(
+    css391('selector(* ~ ::footnote-marker)'))
+  root391.dataset.descendantLineMarkerPseudoElementSelectorSupport=sup391(
+    css391('selector(div ::line-marker)'))
+  root391.dataset.childLineMarkerPseudoElementSelectorSupport=sup391(
+    css391('selector(div > ::line-marker)'))
+}
+// 第 392 輪：相鄰／一般兄弟／萬用後代／子元素／
+// 相鄰行標記偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root392=document.documentElement
+  const sup392=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css392=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root392.dataset.adjacentSiblingLineMarkerPseudoElementSelectorSupport=sup392(
+    css392('selector(div + ::line-marker)'))
+  root392.dataset.generalSiblingLineMarkerPseudoElementSelectorSupport=sup392(
+    css392('selector(div ~ ::line-marker)'))
+  root392.dataset.universalDescendantLineMarkerPseudoElementSelectorSupport=sup392(
+    css392('selector(* ::line-marker)'))
+  root392.dataset.universalChildLineMarkerPseudoElementSelectorSupport=sup392(
+    css392('selector(* > ::line-marker)'))
+  root392.dataset.universalAdjacentSiblingLineMarkerPseudoElementSelectorSupport=sup392(
+    css392('selector(* + ::line-marker)'))
+}
