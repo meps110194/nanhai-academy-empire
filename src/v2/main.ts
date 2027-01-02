@@ -16831,3 +16831,146 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root372.dataset.adjacentSiblingCueRegionPseudoElementSelectorSupport=sup372(
     css372('selector(div + ::cue-region)'))
 }
+
+// 第 373 輪：一般兄弟／萬用後代／子元素／相鄰
+// ／一般兄弟字幕區域偽元素選擇器能力狀態（只改
+// main.ts，不新增按鈕）。戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣拖曳保留；小地圖已
+// 右移、三角形在地圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建立／加入進共用房
+// 間；左下兩按鈕深藍金配色保留，實驗室連使用者
+// 自己的 experiments.html；不改平衡與同步格式。
+{
+  const root373=document.documentElement
+  const sup373=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css373=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root373.dataset.generalSiblingCueRegionPseudoElementSelectorSupport=sup373(
+    css373('selector(div ~ ::cue-region)'))
+  root373.dataset.universalDescendantCueRegionPseudoElementSelectorSupport=sup373(
+    css373('selector(* ::cue-region)'))
+  root373.dataset.universalChildCueRegionPseudoElementSelectorSupport=sup373(
+    css373('selector(* > ::cue-region)'))
+  root373.dataset.universalAdjacentSiblingCueRegionPseudoElementSelectorSupport=sup373(
+    css373('selector(* + ::cue-region)'))
+  root373.dataset.universalGeneralSiblingCueRegionPseudoElementSelectorSupport=sup373(
+    css373('selector(* ~ ::cue-region)'))
+}
+
+// 第 374 輪：後代／子元素／相鄰／一般兄弟／萬用
+// 後代勾選標記偽元素選擇器能力狀態（只改 main.ts，
+// 不新增按鈕）。戰場選單說明簡潔不加長；下方操作
+// 列無金色按鈕、上緣拖曳保留；小地圖已右移、三角
+// 形在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下兩按
+// 鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root374=document.documentElement
+  const sup374=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css374=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root374.dataset.descendantCheckmarkPseudoElementSelectorSupport=sup374(
+    css374('selector(div ::checkmark)'))
+  root374.dataset.childCheckmarkPseudoElementSelectorSupport=sup374(
+    css374('selector(div > ::checkmark)'))
+  root374.dataset.adjacentSiblingCheckmarkPseudoElementSelectorSupport=sup374(
+    css374('selector(div + ::checkmark)'))
+  root374.dataset.generalSiblingCheckmarkPseudoElementSelectorSupport=sup374(
+    css374('selector(div ~ ::checkmark)'))
+  root374.dataset.universalDescendantCheckmarkPseudoElementSelectorSupport=sup374(
+    css374('selector(* ::checkmark)'))
+}
+
+// 第 375 輪：萬用子元素／相鄰／一般兄弟勾選標記
+// ＋後代／子元素下拉圖示偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root375=document.documentElement
+  const sup375=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css375=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root375.dataset.universalChildCheckmarkPseudoElementSelectorSupport=sup375(
+    css375('selector(* > ::checkmark)'))
+  root375.dataset.universalAdjacentSiblingCheckmarkPseudoElementSelectorSupport=sup375(
+    css375('selector(* + ::checkmark)'))
+  root375.dataset.universalGeneralSiblingCheckmarkPseudoElementSelectorSupport=sup375(
+    css375('selector(* ~ ::checkmark)'))
+  root375.dataset.descendantPickerIconPseudoElementSelectorSupport=sup375(
+    css375('selector(div ::picker-icon)'))
+  root375.dataset.childPickerIconPseudoElementSelectorSupport=sup375(
+    css375('selector(div > ::picker-icon)'))
+}
+
+// 第 376 輪：相鄰／一般兄弟／萬用後代／子元素／
+// 相鄰兄弟下拉圖示偽元素選擇器能力狀態（只改
+// main.ts，不新增按鈕）。戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣拖曳保留；小地圖已
+// 右移、三角形在地圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建立／加入進共用房
+// 間；左下兩按鈕深藍金配色保留，實驗室連使用者
+// 自己的 experiments.html；不改平衡與同步格式。
+{
+  const root376=document.documentElement
+  const sup376=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css376=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root376.dataset.adjacentSiblingPickerIconPseudoElementSelectorSupport=sup376(
+    css376('selector(div + ::picker-icon)'))
+  root376.dataset.generalSiblingPickerIconPseudoElementSelectorSupport=sup376(
+    css376('selector(div ~ ::picker-icon)'))
+  root376.dataset.universalDescendantPickerIconPseudoElementSelectorSupport=sup376(
+    css376('selector(* ::picker-icon)'))
+  root376.dataset.universalChildPickerIconPseudoElementSelectorSupport=sup376(
+    css376('selector(* > ::picker-icon)'))
+  root376.dataset.universalAdjacentSiblingPickerIconPseudoElementSelectorSupport=sup376(
+    css376('selector(* + ::picker-icon)'))
+}
+
+// 第 377 輪：萬用一般兄弟下拉圖示＋後代／子元素／
+// 相鄰／一般兄弟下拉面板偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root377=document.documentElement
+  const sup377=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css377=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root377.dataset.universalGeneralSiblingPickerIconPseudoElementSelectorSupport=sup377(
+    css377('selector(* ~ ::picker-icon)'))
+  root377.dataset.descendantPickerPseudoElementSelectorSupport=sup377(
+    css377('selector(div ::picker(select))'))
+  root377.dataset.childPickerPseudoElementSelectorSupport=sup377(
+    css377('selector(div > ::picker(select))'))
+  root377.dataset.adjacentSiblingPickerPseudoElementSelectorSupport=sup377(
+    css377('selector(div + ::picker(select))'))
+  root377.dataset.generalSiblingPickerPseudoElementSelectorSupport=sup377(
+    css377('selector(div ~ ::picker(select))'))
+}
+
