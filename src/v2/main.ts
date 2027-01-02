@@ -17121,3 +17121,144 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root382.dataset.universalDescendantScrollButtonPseudoElementSelectorSupport=sup382(
     css382('selector(* ::scroll-button(right))'))
 }
+
+// 第 383 輪：萬用子元素／相鄰／一般兄弟捲動按鈕＋
+// 後代／子元素欄位偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root383=document.documentElement
+  const sup383=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css383=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root383.dataset.universalChildScrollButtonPseudoElementSelectorSupport=sup383(
+    css383('selector(* > ::scroll-button(right))'))
+  root383.dataset.universalAdjacentSiblingScrollButtonPseudoElementSelectorSupport=sup383(
+    css383('selector(* + ::scroll-button(right))'))
+  root383.dataset.universalGeneralSiblingScrollButtonPseudoElementSelectorSupport=sup383(
+    css383('selector(* ~ ::scroll-button(right))'))
+  root383.dataset.descendantColumnPseudoElementSelectorSupport=sup383(
+    css383('selector(div ::column)'))
+  root383.dataset.childColumnPseudoElementSelectorSupport=sup383(
+    css383('selector(div > ::column)'))
+}
+// 第 384 輪：相鄰／一般兄弟／萬用後代／子元素／
+// 相鄰欄位偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root384=document.documentElement
+  const sup384=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css384=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root384.dataset.adjacentSiblingColumnPseudoElementSelectorSupport=sup384(
+    css384('selector(div + ::column)'))
+  root384.dataset.generalSiblingColumnPseudoElementSelectorSupport=sup384(
+    css384('selector(div ~ ::column)'))
+  root384.dataset.universalDescendantColumnPseudoElementSelectorSupport=sup384(
+    css384('selector(* ::column)'))
+  root384.dataset.universalChildColumnPseudoElementSelectorSupport=sup384(
+    css384('selector(* > ::column)'))
+  root384.dataset.universalAdjacentSiblingColumnPseudoElementSelectorSupport=sup384(
+    css384('selector(* + ::column)'))
+}
+// 第 385 輪：萬用一般兄弟欄位＋後代／子元素／
+// 相鄰／一般兄弟自訂醒目提示偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root385=document.documentElement
+  const sup385=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css385=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root385.dataset.universalGeneralSiblingColumnPseudoElementSelectorSupport=sup385(
+    css385('selector(* ~ ::column)'))
+  root385.dataset.descendantHighlightPseudoElementSelectorSupport=sup385(
+    css385('selector(div ::highlight(search))'))
+  root385.dataset.childHighlightPseudoElementSelectorSupport=sup385(
+    css385('selector(div > ::highlight(search))'))
+  root385.dataset.adjacentSiblingHighlightPseudoElementSelectorSupport=sup385(
+    css385('selector(div + ::highlight(search))'))
+  root385.dataset.generalSiblingHighlightPseudoElementSelectorSupport=sup385(
+    css385('selector(div ~ ::highlight(search))'))
+}
+// 第 386 輪：萬用後代／子元素／相鄰／一般兄弟
+// 自訂醒目提示＋後代頁面偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root386=document.documentElement
+  const sup386=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css386=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root386.dataset.universalDescendantHighlightPseudoElementSelectorSupport=sup386(
+    css386('selector(* ::highlight(search))'))
+  root386.dataset.universalChildHighlightPseudoElementSelectorSupport=sup386(
+    css386('selector(* > ::highlight(search))'))
+  root386.dataset.universalAdjacentSiblingHighlightPseudoElementSelectorSupport=sup386(
+    css386('selector(* + ::highlight(search))'))
+  root386.dataset.universalGeneralSiblingHighlightPseudoElementSelectorSupport=sup386(
+    css386('selector(* ~ ::highlight(search))'))
+  root386.dataset.descendantPagePseudoElementSelectorSupport=sup386(
+    css386('selector(div ::page)'))
+}
+// 第 387 輪：子元素／相鄰／一般兄弟／萬用後代／
+// 子元素頁面偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對
+// 戰按鈕與房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root387=document.documentElement
+  const sup387=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css387=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root387.dataset.childPagePseudoElementSelectorSupport=sup387(
+    css387('selector(div > ::page)'))
+  root387.dataset.adjacentSiblingPagePseudoElementSelectorSupport=sup387(
+    css387('selector(div + ::page)'))
+  root387.dataset.generalSiblingPagePseudoElementSelectorSupport=sup387(
+    css387('selector(div ~ ::page)'))
+  root387.dataset.universalDescendantPagePseudoElementSelectorSupport=sup387(
+    css387('selector(* ::page)'))
+  root387.dataset.universalChildPagePseudoElementSelectorSupport=sup387(
+    css387('selector(* > ::page)'))
+}
