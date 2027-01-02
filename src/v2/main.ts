@@ -21025,3 +21025,157 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root517.dataset.childMozUserValidPseudoClassSelectorSupport=sup517(
     css517('selector(div > :-moz-user-valid)'))
 }
+
+// 第 518 輪：相鄰／一般兄弟／萬用後代／
+// 子元素／相鄰 Firefox 使用者有效偽類
+// 選擇器能力狀態（只改 main.ts，不新增
+// 按鈕）。戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；小地
+// 圖已右移、三角形在地圖外；主畫面無線
+// 上對戰按鈕與房間說明行，原版房間區直
+// 接建立／加入進共用房間；左下兩按鈕深
+// 藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root518=document.documentElement
+  const sup518=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css518=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root518.dataset.adjacentSiblingMozUserValidPseudoClassSelectorSupport=sup518(
+    css518('selector(div + :-moz-user-valid)'))
+  root518.dataset.generalSiblingMozUserValidPseudoClassSelectorSupport=sup518(
+    css518('selector(div ~ :-moz-user-valid)'))
+  root518.dataset.universalDescendantMozUserValidPseudoClassSelectorSupport=sup518(
+    css518('selector(* :-moz-user-valid)'))
+  root518.dataset.universalChildMozUserValidPseudoClassSelectorSupport=sup518(
+    css518('selector(* > :-moz-user-valid)'))
+  root518.dataset.universalAdjacentSiblingMozUserValidPseudoClassSelectorSupport=sup518(
+    css518('selector(* + :-moz-user-valid)'))
+}
+
+// 第 519 輪：萬用一般兄弟 Firefox 使用
+// 者有效＋後代／子元素／相鄰／一般兄弟
+// Firefox 視窗非作用中偽類選擇器能力狀
+// 態（只改 main.ts，不新增按鈕）。戰場
+// 選單說明簡潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖已右移、三
+// 角形在地圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保
+// 留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root519=document.documentElement
+  const sup519=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css519=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root519.dataset.universalGeneralSiblingMozUserValidPseudoClassSelectorSupport=sup519(
+    css519('selector(* ~ :-moz-user-valid)'))
+  root519.dataset.descendantMozWindowInactivePseudoClassSelectorSupport=sup519(
+    css519('selector(div :-moz-window-inactive)'))
+  root519.dataset.childMozWindowInactivePseudoClassSelectorSupport=sup519(
+    css519('selector(div > :-moz-window-inactive)'))
+  root519.dataset.adjacentSiblingMozWindowInactivePseudoClassSelectorSupport=sup519(
+    css519('selector(div + :-moz-window-inactive)'))
+  root519.dataset.generalSiblingMozWindowInactivePseudoClassSelectorSupport=sup519(
+    css519('selector(div ~ :-moz-window-inactive)'))
+}
+
+// 第 520 輪：萬用後代／子元素／相鄰／
+// 一般兄弟 Firefox 視窗非作用中＋後代
+// 微軟全螢幕偽類選擇器能力狀態（只改
+// main.ts，不新增按鈕）。戰場選單說明
+// 簡潔不加長；下方操作列無金色按鈕、
+// 上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房
+// 間說明行，原版房間區直接建立／加入
+// 進共用房間；左下兩按鈕深藍金配色保
+// 留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root520=document.documentElement
+  const sup520=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css520=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root520.dataset.universalDescendantMozWindowInactivePseudoClassSelectorSupport=sup520(
+    css520('selector(* :-moz-window-inactive)'))
+  root520.dataset.universalChildMozWindowInactivePseudoClassSelectorSupport=sup520(
+    css520('selector(* > :-moz-window-inactive)'))
+  root520.dataset.universalAdjacentSiblingMozWindowInactivePseudoClassSelectorSupport=sup520(
+    css520('selector(* + :-moz-window-inactive)'))
+  root520.dataset.universalGeneralSiblingMozWindowInactivePseudoClassSelectorSupport=sup520(
+    css520('selector(* ~ :-moz-window-inactive)'))
+  root520.dataset.descendantMsFullscreenPseudoClassSelectorSupport=sup520(
+    css520('selector(div :-ms-fullscreen)'))
+}
+
+// 第 521 輪：子元素／相鄰／一般兄弟／
+// 萬用後代／子元素微軟全螢幕偽類選擇器
+// 能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列
+// 無金色按鈕、上緣拖曳保留；小地圖已
+// 右移、三角形在地圖外；主畫面無線上
+// 對戰按鈕與房間說明行，原版房間區直
+// 接建立／加入進共用房間；左下兩按鈕
+// 深藍金配色保留，實驗室連使用者自己
+// 的 experiments.html；不改平衡與同步
+// 格式。
+{
+  const root521=document.documentElement
+  const sup521=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css521=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root521.dataset.childMsFullscreenPseudoClassSelectorSupport=sup521(
+    css521('selector(div > :-ms-fullscreen)'))
+  root521.dataset.adjacentSiblingMsFullscreenPseudoClassSelectorSupport=sup521(
+    css521('selector(div + :-ms-fullscreen)'))
+  root521.dataset.generalSiblingMsFullscreenPseudoClassSelectorSupport=sup521(
+    css521('selector(div ~ :-ms-fullscreen)'))
+  root521.dataset.universalDescendantMsFullscreenPseudoClassSelectorSupport=sup521(
+    css521('selector(* :-ms-fullscreen)'))
+  root521.dataset.universalChildMsFullscreenPseudoClassSelectorSupport=sup521(
+    css521('selector(* > :-ms-fullscreen)'))
+}
+
+// 第 522 輪：萬用相鄰／一般兄弟微軟全螢幕＋
+// 後代／子元素／相鄰微軟輸入提示偽類選擇器
+// 能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列
+// 無金色按鈕、上緣拖曳保留；小地圖已
+// 右移、三角形在地圖外；主畫面無線上
+// 對戰按鈕與房間說明行，原版房間區直
+// 接建立／加入進共用房間；左下兩按鈕
+// 深藍金配色保留，實驗室連使用者自己
+// 的 experiments.html；不改平衡與同步
+// 格式。
+{
+  const root522=document.documentElement
+  const sup522=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css522=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root522.dataset.universalAdjacentSiblingMsFullscreenPseudoClassSelectorSupport=sup522(
+    css522('selector(* + :-ms-fullscreen)'))
+  root522.dataset.universalGeneralSiblingMsFullscreenPseudoClassSelectorSupport=sup522(
+    css522('selector(* ~ :-ms-fullscreen)'))
+  root522.dataset.descendantMsInputPlaceholderPseudoClassSelectorSupport=sup522(
+    css522('selector(div :-ms-input-placeholder)'))
+  root522.dataset.childMsInputPlaceholderPseudoClassSelectorSupport=sup522(
+    css522('selector(div > :-ms-input-placeholder)'))
+  root522.dataset.adjacentSiblingMsInputPlaceholderPseudoClassSelectorSupport=sup522(
+    css522('selector(div + :-ms-input-placeholder)'))
+}
