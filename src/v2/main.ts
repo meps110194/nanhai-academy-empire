@@ -33766,3 +33766,168 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root912.dataset.pictureGeneralSiblingMozViewportScrollPseudoElementSelectorSupport=sup912(
     css912('selector(picture ~ ::-moz-viewport-scroll)'))
 }
+// 第 913 輪：pre 後代／子元素／相鄰／一般兄弟＋
+// progress 後代
+// moz 視口捲動偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root913=document.documentElement
+  const sup913=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css913=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root913.dataset.preDescendantMozViewportScrollPseudoElementSelectorSupport=sup913(
+    css913('selector(pre ::-moz-viewport-scroll)'))
+  root913.dataset.preChildMozViewportScrollPseudoElementSelectorSupport=sup913(
+    css913('selector(pre > ::-moz-viewport-scroll)'))
+  root913.dataset.preAdjacentSiblingMozViewportScrollPseudoElementSelectorSupport=sup913(
+    css913('selector(pre + ::-moz-viewport-scroll)'))
+  root913.dataset.preGeneralSiblingMozViewportScrollPseudoElementSelectorSupport=sup913(
+    css913('selector(pre ~ ::-moz-viewport-scroll)'))
+  root913.dataset.progressDescendantMozViewportScrollPseudoElementSelectorSupport=sup913(
+    css913('selector(progress ::-moz-viewport-scroll)'))
+}
+// 第 914 輪：progress 子元素／相鄰／一般兄弟＋
+// q 後代／子元素
+// moz 視口捲動偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root914=document.documentElement
+  const sup914=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css914=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root914.dataset.progressChildMozViewportScrollPseudoElementSelectorSupport=sup914(
+    css914('selector(progress > ::-moz-viewport-scroll)'))
+  root914.dataset.progressAdjacentSiblingMozViewportScrollPseudoElementSelectorSupport=sup914(
+    css914('selector(progress + ::-moz-viewport-scroll)'))
+  root914.dataset.progressGeneralSiblingMozViewportScrollPseudoElementSelectorSupport=sup914(
+    css914('selector(progress ~ ::-moz-viewport-scroll)'))
+  root914.dataset.qDescendantMozViewportScrollPseudoElementSelectorSupport=sup914(
+    css914('selector(q ::-moz-viewport-scroll)'))
+  root914.dataset.qChildMozViewportScrollPseudoElementSelectorSupport=sup914(
+    css914('selector(q > ::-moz-viewport-scroll)'))
+}
+// 第 915 輪：q 相鄰／一般兄弟＋
+// rp 後代／子元素／相鄰
+// moz 視口捲動偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root915=document.documentElement
+  const sup915=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css915=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root915.dataset.qAdjacentSiblingMozViewportScrollPseudoElementSelectorSupport=sup915(
+    css915('selector(q + ::-moz-viewport-scroll)'))
+  root915.dataset.qGeneralSiblingMozViewportScrollPseudoElementSelectorSupport=sup915(
+    css915('selector(q ~ ::-moz-viewport-scroll)'))
+  root915.dataset.rpDescendantMozViewportScrollPseudoElementSelectorSupport=sup915(
+    css915('selector(rp ::-moz-viewport-scroll)'))
+  root915.dataset.rpChildMozViewportScrollPseudoElementSelectorSupport=sup915(
+    css915('selector(rp > ::-moz-viewport-scroll)'))
+  root915.dataset.rpAdjacentSiblingMozViewportScrollPseudoElementSelectorSupport=sup915(
+    css915('selector(rp + ::-moz-viewport-scroll)'))
+}
+// 第 916 輪：rp 一般兄弟＋
+// rt 後代／子元素／相鄰／一般兄弟
+// moz 視口捲動偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root916=document.documentElement
+  const sup916=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css916=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root916.dataset.rpGeneralSiblingMozViewportScrollPseudoElementSelectorSupport=sup916(
+    css916('selector(rp ~ ::-moz-viewport-scroll)'))
+  root916.dataset.rtDescendantMozViewportScrollPseudoElementSelectorSupport=sup916(
+    css916('selector(rt ::-moz-viewport-scroll)'))
+  root916.dataset.rtChildMozViewportScrollPseudoElementSelectorSupport=sup916(
+    css916('selector(rt > ::-moz-viewport-scroll)'))
+  root916.dataset.rtAdjacentSiblingMozViewportScrollPseudoElementSelectorSupport=sup916(
+    css916('selector(rt + ::-moz-viewport-scroll)'))
+  root916.dataset.rtGeneralSiblingMozViewportScrollPseudoElementSelectorSupport=sup916(
+    css916('selector(rt ~ ::-moz-viewport-scroll)'))
+}
+// 第 917 輪：ruby 後代／子元素／
+// 相鄰／一般兄弟＋s 後代
+// moz 視口捲動偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root917=document.documentElement
+  const sup917=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css917=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root917.dataset.rubyDescendantMozViewportScrollPseudoElementSelectorSupport=sup917(
+    css917('selector(ruby ::-moz-viewport-scroll)'))
+  root917.dataset.rubyChildMozViewportScrollPseudoElementSelectorSupport=sup917(
+    css917('selector(ruby > ::-moz-viewport-scroll)'))
+  root917.dataset.rubyAdjacentSiblingMozViewportScrollPseudoElementSelectorSupport=sup917(
+    css917('selector(ruby + ::-moz-viewport-scroll)'))
+  root917.dataset.rubyGeneralSiblingMozViewportScrollPseudoElementSelectorSupport=sup917(
+    css917('selector(ruby ~ ::-moz-viewport-scroll)'))
+  root917.dataset.sDescendantMozViewportScrollPseudoElementSelectorSupport=sup917(
+    css917('selector(s ::-moz-viewport-scroll)'))
+}
