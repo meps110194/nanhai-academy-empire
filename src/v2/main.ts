@@ -16387,3 +16387,166 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root357.dataset.universalGeneralSiblingSelectionPseudoElementSelectorSupport=sup357(
     css357('selector(* ~ ::selection)'))
 }
+
+// 第 358 輪：左下膠囊拆成兩個按鈕（使用者 2027-01-02
+// 09:21 澄清）＋後代／子元素／相鄰兄弟／一般兄弟／
+// 萬用後代標記偽元素選擇器能力狀態（只改 main.ts）。
+// 左邊圓形房子直接回首頁，右邊「← 實驗室 POLIK」
+// 回實驗的地方；外觀保持同一顆膠囊，兩個可點區域
+// 各自獨立、不連在一起誤觸。戰場選單說明簡潔不
+// 加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；不改平衡與同步格式。
+{
+  const old358=document.getElementById('lab-home-link')
+  if(old358&&!document.getElementById('lab-home-capsule')){
+    const cap358=document.createElement('div')
+    cap358.id='lab-home-capsule'
+    cap358.style.cssText='position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:30;display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:6px 14px 6px 8px;border:1px solid #d9b57f73;border-radius:999px;background:linear-gradient(135deg,#0a1e2e,#123044);color:#f5edd7;font-size:14px;font-weight:800;box-shadow:0 8px 24px #0007,inset 0 1px 0 #e8d29a33'
+    const home358=document.createElement('a')
+    home358.id='lab-home-link'
+    home358.href='https://meps110194.github.io/'
+    home358.setAttribute('aria-label','回首頁')
+    home358.title='回首頁'
+    home358.innerHTML='<span aria-hidden="true" style="display:grid;place-items:center;width:32px;height:32px;border:1.5px solid #e8d29a;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2a4a63,#0d2436);color:#e8d29a;font-size:15px;line-height:1">⌂</span>'
+    home358.style.cssText='display:inline-flex;padding:4px;border-radius:999px;color:inherit;text-decoration:none'
+    const lab358=document.createElement('a')
+    lab358.id='lab-experiments-link'
+    lab358.href='https://polik18.github.io/experiments.html'
+    lab358.setAttribute('aria-label','回實驗室 POLIK')
+    lab358.title='回實驗室 POLIK'
+    lab358.innerHTML='<span aria-hidden="true">←</span><span>實驗室</span><span style="letter-spacing:2px">POLIK</span>'
+    lab358.style.cssText='display:inline-flex;align-items:center;gap:9px;padding:8px 6px;border-radius:999px;color:inherit;text-decoration:none'
+    cap358.append(home358,lab358)
+    old358.replaceWith(cap358)
+  }
+  const root358=document.documentElement
+  const sup358=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css358=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root358.dataset.descendantMarkerPseudoElementSelectorSupport=sup358(
+    css358('selector(div ::marker)'))
+  root358.dataset.childMarkerPseudoElementSelectorSupport=sup358(
+    css358('selector(div > ::marker)'))
+  root358.dataset.adjacentSiblingMarkerPseudoElementSelectorSupport=sup358(
+    css358('selector(div + ::marker)'))
+  root358.dataset.generalSiblingMarkerPseudoElementSelectorSupport=sup358(
+    css358('selector(div ~ ::marker)'))
+  root358.dataset.universalDescendantMarkerPseudoElementSelectorSupport=sup358(
+    css358('selector(* ::marker)'))
+}
+
+// 第 359 輪：萬用子元素／相鄰兄弟／一般兄弟標記
+// 偽元素＋後代／子元素提示文字偽元素選擇器能力
+// 狀態（只改 main.ts，不新增按鈕）。戰場選單說明
+// 簡潔不加長；下方操作列無金色按鈕、上緣拖曳
+// 保留；小地圖已右移、三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，原版房間區直接
+// 建立／加入進共用房間；左下兩按鈕深藍金配色
+// 保留；不改平衡與同步格式。
+{
+  const root359=document.documentElement
+  const sup359=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css359=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root359.dataset.universalChildMarkerPseudoElementSelectorSupport=sup359(
+    css359('selector(* > ::marker)'))
+  root359.dataset.universalAdjacentSiblingMarkerPseudoElementSelectorSupport=sup359(
+    css359('selector(* + ::marker)'))
+  root359.dataset.universalGeneralSiblingMarkerPseudoElementSelectorSupport=sup359(
+    css359('selector(* ~ ::marker)'))
+  root359.dataset.descendantPlaceholderPseudoElementSelectorSupport=sup359(
+    css359('selector(div ::placeholder)'))
+  root359.dataset.childPlaceholderPseudoElementSelectorSupport=sup359(
+    css359('selector(div > ::placeholder)'))
+}
+
+// 第 360 輪：相鄰／一般兄弟、萬用後代／子元素／
+// 相鄰兄弟提示文字偽元素選擇器能力狀態（只改
+// main.ts，不新增按鈕）。戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣拖曳保留；小地圖已
+// 右移、三角形在地圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留；不改平衡與
+// 同步格式。
+{
+  const root360=document.documentElement
+  const sup360=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css360=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root360.dataset.adjacentSiblingPlaceholderPseudoElementSelectorSupport=sup360(
+    css360('selector(div + ::placeholder)'))
+  root360.dataset.generalSiblingPlaceholderPseudoElementSelectorSupport=sup360(
+    css360('selector(div ~ ::placeholder)'))
+  root360.dataset.universalDescendantPlaceholderPseudoElementSelectorSupport=sup360(
+    css360('selector(* ::placeholder)'))
+  root360.dataset.universalChildPlaceholderPseudoElementSelectorSupport=sup360(
+    css360('selector(* > ::placeholder)'))
+  root360.dataset.universalAdjacentSiblingPlaceholderPseudoElementSelectorSupport=sup360(
+    css360('selector(* + ::placeholder)'))
+}
+
+// 第 361 輪：萬用一般兄弟提示文字＋後代／子元素／
+// 相鄰／一般兄弟背景偽元素選擇器能力狀態（只改
+// main.ts，不新增按鈕）。戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣拖曳保留；小地圖已
+// 右移、三角形在地圖外；主畫面無線上對戰按鈕與
+// 房間說明行，原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留；不改平衡與
+// 同步格式。
+{
+  const root361=document.documentElement
+  const sup361=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css361=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root361.dataset.universalGeneralSiblingPlaceholderPseudoElementSelectorSupport=sup361(
+    css361('selector(* ~ ::placeholder)'))
+  root361.dataset.descendantBackdropPseudoElementSelectorSupport=sup361(
+    css361('selector(div ::backdrop)'))
+  root361.dataset.childBackdropPseudoElementSelectorSupport=sup361(
+    css361('selector(div > ::backdrop)'))
+  root361.dataset.adjacentSiblingBackdropPseudoElementSelectorSupport=sup361(
+    css361('selector(div + ::backdrop)'))
+  root361.dataset.generalSiblingBackdropPseudoElementSelectorSupport=sup361(
+    css361('selector(div ~ ::backdrop)'))
+}
+
+// 第 362 輪：萬用背景＋後代檔案選擇按鈕偽元素
+// 選擇器能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列無金色按鈕、
+// 上緣拖曳保留；小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，原版房間區
+// 直接建立／加入進共用房間；左下兩按鈕深藍金
+// 配色保留；不改平衡與同步格式。
+{
+  const root362=document.documentElement
+  const sup362=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css362=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root362.dataset.universalDescendantBackdropPseudoElementSelectorSupport=sup362(
+    css362('selector(* ::backdrop)'))
+  root362.dataset.universalChildBackdropPseudoElementSelectorSupport=sup362(
+    css362('selector(* > ::backdrop)'))
+  root362.dataset.universalAdjacentSiblingBackdropPseudoElementSelectorSupport=sup362(
+    css362('selector(* + ::backdrop)'))
+  root362.dataset.universalGeneralSiblingBackdropPseudoElementSelectorSupport=sup362(
+    css362('selector(* ~ ::backdrop)'))
+  root362.dataset.descendantFileSelectorButtonPseudoElementSelectorSupport=sup362(
+    css362('selector(div ::file-selector-button)'))
+}
