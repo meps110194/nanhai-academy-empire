@@ -13,7 +13,9 @@ export function selectionBarMarkup(input: SelectionBarInput): string {
   const training = input.trainingPercent === null ? '' : `<span class="train-track"><i style="width:${input.trainingPercent}%"></i></span>`
   const demolition = input.demolitionPercent === null ? '' : `<span class="demolish-track" role="progressbar" aria-label="拆除工作進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.floor(input.demolitionPercent)}"><i style="width:${input.demolitionPercent}%"></i></span>`
   const nuclear = input.b2CountdownPercent === null ? '' : `<span class="train-track b2-mission-track" role="progressbar" aria-label="B-2 投彈倒數進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.floor(input.b2CountdownPercent)}"><i style="width:${input.b2CountdownPercent}%"></i></span>`
-  return `<span class="health-track"><i style="width:${Math.max(0, input.healthPercent)}%"></i></span>${training}${demolition}${nuclear}`
+  const health = Math.max(0, Math.min(100, input.healthPercent))
+  const healthClass = health <= 25 ? ' health-low' : health <= 50 ? ' health-mid' : ''
+  return `<span class="health-track${healthClass}"><i style="width:${health}%"></i></span>${training}${demolition}${nuclear}`
 }
 
 export function createActionButton(
