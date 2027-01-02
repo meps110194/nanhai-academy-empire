@@ -18859,3 +18859,147 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root442.dataset.descendantWebkitColorSwatchWrapperPseudoElementSelectorSupport=sup442(
     css442('selector(div ::-webkit-color-swatch-wrapper)'))
 }
+
+// 第 443 輪：子元素／相鄰／一般兄弟／萬用後代／
+// 子元素 WebKit 色票外框偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上
+// 對戰按鈕與房間說明行，原版房間區直接建立／
+// 加入進共用房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；不改
+// 平衡與同步格式。
+{
+  const root443=document.documentElement
+  const sup443=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css443=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root443.dataset.childWebkitColorSwatchWrapperPseudoElementSelectorSupport=sup443(
+    css443('selector(div > ::-webkit-color-swatch-wrapper)'))
+  root443.dataset.adjacentSiblingWebkitColorSwatchWrapperPseudoElementSelectorSupport=sup443(
+    css443('selector(div + ::-webkit-color-swatch-wrapper)'))
+  root443.dataset.generalSiblingWebkitColorSwatchWrapperPseudoElementSelectorSupport=sup443(
+    css443('selector(div ~ ::-webkit-color-swatch-wrapper)'))
+  root443.dataset.universalDescendantWebkitColorSwatchWrapperPseudoElementSelectorSupport=sup443(
+    css443('selector(* ::-webkit-color-swatch-wrapper)'))
+  root443.dataset.universalChildWebkitColorSwatchWrapperPseudoElementSelectorSupport=sup443(
+    css443('selector(* > ::-webkit-color-swatch-wrapper)'))
+}
+
+// 第 444 輪：萬用相鄰／一般兄弟 WebKit 色票
+// 外框＋後代／子元素／相鄰 WebKit details marker
+// 偽元素選擇器能力狀態（只改 main.ts，不新增
+// 按鈕）。戰場選單說明簡潔不加長；下方操作列無
+// 金色按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下兩
+// 按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root444=document.documentElement
+  const sup444=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css444=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root444.dataset.universalAdjacentSiblingWebkitColorSwatchWrapperPseudoElementSelectorSupport=sup444(
+    css444('selector(* + ::-webkit-color-swatch-wrapper)'))
+  root444.dataset.universalGeneralSiblingWebkitColorSwatchWrapperPseudoElementSelectorSupport=sup444(
+    css444('selector(* ~ ::-webkit-color-swatch-wrapper)'))
+  root444.dataset.descendantWebkitDetailsMarkerPseudoElementSelectorSupport=sup444(
+    css444('selector(div ::-webkit-details-marker)'))
+  root444.dataset.childWebkitDetailsMarkerPseudoElementSelectorSupport=sup444(
+    css444('selector(div > ::-webkit-details-marker)'))
+  root444.dataset.adjacentSiblingWebkitDetailsMarkerPseudoElementSelectorSupport=sup444(
+    css444('selector(div + ::-webkit-details-marker)'))
+}
+
+// 第 445 輪：一般兄弟／萬用後代／子元素／相鄰／
+// 一般兄弟 WebKit details marker 偽元素選擇器
+// 能力狀態（只改 main.ts，不新增按鈕）。戰場選單
+// 說明簡潔不加長；下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、三角形在地圖外；主畫面
+// 無線上對戰按鈕與房間說明行，原版房間區直接
+// 建立／加入進共用房間；左下兩按鈕深藍金配色
+// 保留，實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root445=document.documentElement
+  const sup445=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css445=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root445.dataset.generalSiblingWebkitDetailsMarkerPseudoElementSelectorSupport=sup445(
+    css445('selector(div ~ ::-webkit-details-marker)'))
+  root445.dataset.universalDescendantWebkitDetailsMarkerPseudoElementSelectorSupport=sup445(
+    css445('selector(* ::-webkit-details-marker)'))
+  root445.dataset.universalChildWebkitDetailsMarkerPseudoElementSelectorSupport=sup445(
+    css445('selector(* > ::-webkit-details-marker)'))
+  root445.dataset.universalAdjacentSiblingWebkitDetailsMarkerPseudoElementSelectorSupport=sup445(
+    css445('selector(* + ::-webkit-details-marker)'))
+  root445.dataset.universalGeneralSiblingWebkitDetailsMarkerPseudoElementSelectorSupport=sup445(
+    css445('selector(* ~ ::-webkit-details-marker)'))
+}
+
+// 第 446 輪：後代／子元素／相鄰／一般兄弟／萬用
+// 後代 WebKit 日期時間編輯偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root446=document.documentElement
+  const sup446=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css446=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root446.dataset.descendantWebkitDatetimeEditPseudoElementSelectorSupport=sup446(
+    css446('selector(div ::-webkit-datetime-edit)'))
+  root446.dataset.childWebkitDatetimeEditPseudoElementSelectorSupport=sup446(
+    css446('selector(div > ::-webkit-datetime-edit)'))
+  root446.dataset.adjacentSiblingWebkitDatetimeEditPseudoElementSelectorSupport=sup446(
+    css446('selector(div + ::-webkit-datetime-edit)'))
+  root446.dataset.generalSiblingWebkitDatetimeEditPseudoElementSelectorSupport=sup446(
+    css446('selector(div ~ ::-webkit-datetime-edit)'))
+  root446.dataset.universalDescendantWebkitDatetimeEditPseudoElementSelectorSupport=sup446(
+    css446('selector(* ::-webkit-datetime-edit)'))
+}
+
+// 第 447 輪：萬用子元素／相鄰／一般兄弟 WebKit
+// 日期時間編輯＋後代／子元素 WebKit 日期時間
+// 編輯欄位外框偽元素選擇器能力狀態（只改
+// main.ts，不新增按鈕）。戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣拖曳保留；小地圖
+// 已右移、三角形在地圖外；主畫面無線上對戰按鈕
+// 與房間說明行，原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，實驗室連使用
+// 者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root447=document.documentElement
+  const sup447=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css447=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root447.dataset.universalChildWebkitDatetimeEditPseudoElementSelectorSupport=sup447(
+    css447('selector(* > ::-webkit-datetime-edit)'))
+  root447.dataset.universalAdjacentSiblingWebkitDatetimeEditPseudoElementSelectorSupport=sup447(
+    css447('selector(* + ::-webkit-datetime-edit)'))
+  root447.dataset.universalGeneralSiblingWebkitDatetimeEditPseudoElementSelectorSupport=sup447(
+    css447('selector(* ~ ::-webkit-datetime-edit)'))
+  root447.dataset.descendantWebkitDatetimeEditFieldsWrapperPseudoElementSelectorSupport=sup447(
+    css447('selector(div ::-webkit-datetime-edit-fields-wrapper)'))
+  root447.dataset.childWebkitDatetimeEditFieldsWrapperPseudoElementSelectorSupport=sup447(
+    css447('selector(div > ::-webkit-datetime-edit-fields-wrapper)'))
+}
