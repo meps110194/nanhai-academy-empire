@@ -23778,3 +23778,165 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root602.dataset.adjacentSiblingMozAnonymousPositionedBlockPseudoElementSelectorSupport=sup602(
     css602('selector(div + ::-moz-anonymous-positioned-block)'))
 }
+
+// 第 603 輪：一般兄弟／萬用後代／
+// 子元素／相鄰／一般兄弟
+// moz 匿名定位區塊偽元素
+// 選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root603=document.documentElement
+  const sup603=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css603=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root603.dataset.generalSiblingMozAnonymousPositionedBlockPseudoElementSelectorSupport=sup603(
+    css603('selector(div ~ ::-moz-anonymous-positioned-block)'))
+  root603.dataset.universalDescendantMozAnonymousPositionedBlockPseudoElementSelectorSupport=sup603(
+    css603('selector(* ::-moz-anonymous-positioned-block)'))
+  root603.dataset.universalChildMozAnonymousPositionedBlockPseudoElementSelectorSupport=sup603(
+    css603('selector(* > ::-moz-anonymous-positioned-block)'))
+  root603.dataset.universalAdjacentSiblingMozAnonymousPositionedBlockPseudoElementSelectorSupport=sup603(
+    css603('selector(* + ::-moz-anonymous-positioned-block)'))
+  root603.dataset.universalGeneralSiblingMozAnonymousPositionedBlockPseudoElementSelectorSupport=sup603(
+    css603('selector(* ~ ::-moz-anonymous-positioned-block)'))
+}
+
+// 第 604 輪：後代／子元素／相鄰／
+// 一般兄弟／萬用後代 moz 行內內
+// 區塊包裝偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root604=document.documentElement
+  const sup604=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css604=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root604.dataset.descendantMozBlockInsideInlineWrapperPseudoElementSelectorSupport=sup604(
+    css604('selector(div ::-moz-block-inside-inline-wrapper)'))
+  root604.dataset.childMozBlockInsideInlineWrapperPseudoElementSelectorSupport=sup604(
+    css604('selector(div > ::-moz-block-inside-inline-wrapper)'))
+  root604.dataset.adjacentSiblingMozBlockInsideInlineWrapperPseudoElementSelectorSupport=sup604(
+    css604('selector(div + ::-moz-block-inside-inline-wrapper)'))
+  root604.dataset.generalSiblingMozBlockInsideInlineWrapperPseudoElementSelectorSupport=sup604(
+    css604('selector(div ~ ::-moz-block-inside-inline-wrapper)'))
+  root604.dataset.universalDescendantMozBlockInsideInlineWrapperPseudoElementSelectorSupport=sup604(
+    css604('selector(* ::-moz-block-inside-inline-wrapper)'))
+}
+// 第 605 輪：萬用子元素／相鄰／
+// 一般兄弟 moz 行內內區塊包裝＋
+// 後代／子元素 moz 儲存格內容
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root605=document.documentElement
+  const sup605=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css605=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root605.dataset.universalChildMozBlockInsideInlineWrapperPseudoElementSelectorSupport=sup605(
+    css605('selector(* > ::-moz-block-inside-inline-wrapper)'))
+  root605.dataset.universalAdjacentSiblingMozBlockInsideInlineWrapperPseudoElementSelectorSupport=sup605(
+    css605('selector(* + ::-moz-block-inside-inline-wrapper)'))
+  root605.dataset.universalGeneralSiblingMozBlockInsideInlineWrapperPseudoElementSelectorSupport=sup605(
+    css605('selector(* ~ ::-moz-block-inside-inline-wrapper)'))
+  root605.dataset.descendantMozCellContentPseudoElementSelectorSupport=sup605(
+    css605('selector(div ::-moz-cell-content)'))
+  root605.dataset.childMozCellContentPseudoElementSelectorSupport=sup605(
+    css605('selector(div > ::-moz-cell-content)'))
+}
+
+// 第 606 輪：相鄰／一般兄弟／
+// 萬用後代／子元素／相鄰 moz
+// 儲存格內容偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root606=document.documentElement
+  const sup606=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css606=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root606.dataset.adjacentSiblingMozCellContentPseudoElementSelectorSupport=sup606(
+    css606('selector(div + ::-moz-cell-content)'))
+  root606.dataset.generalSiblingMozCellContentPseudoElementSelectorSupport=sup606(
+    css606('selector(div ~ ::-moz-cell-content)'))
+  root606.dataset.universalDescendantMozCellContentPseudoElementSelectorSupport=sup606(
+    css606('selector(* ::-moz-cell-content)'))
+  root606.dataset.universalChildMozCellContentPseudoElementSelectorSupport=sup606(
+    css606('selector(* > ::-moz-cell-content)'))
+  root606.dataset.universalAdjacentSiblingMozCellContentPseudoElementSelectorSupport=sup606(
+    css606('selector(* + ::-moz-cell-content)'))
+}
+
+// 第 607 輪：萬用一般兄弟 moz
+// 儲存格內容＋後代／子元素／
+// 相鄰／一般兄弟 moz 欄內容
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root607=document.documentElement
+  const sup607=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css607=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root607.dataset.universalGeneralSiblingMozCellContentPseudoElementSelectorSupport=sup607(
+    css607('selector(* ~ ::-moz-cell-content)'))
+  root607.dataset.descendantMozColumnContentPseudoElementSelectorSupport=sup607(
+    css607('selector(div ::-moz-column-content)'))
+  root607.dataset.childMozColumnContentPseudoElementSelectorSupport=sup607(
+    css607('selector(div > ::-moz-column-content)'))
+  root607.dataset.adjacentSiblingMozColumnContentPseudoElementSelectorSupport=sup607(
+    css607('selector(div + ::-moz-column-content)'))
+  root607.dataset.generalSiblingMozColumnContentPseudoElementSelectorSupport=sup607(
+    css607('selector(div ~ ::-moz-column-content)'))
+}
