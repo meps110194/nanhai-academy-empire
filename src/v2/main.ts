@@ -24892,3 +24892,162 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root637.dataset.universalChildMozPagecontentPseudoElementSelectorSupport=sup637(
     css637('selector(* > ::-moz-pagecontent)'))
 }
+// 第 638 輪：萬用相鄰／一般兄弟
+// moz 頁面內容＋後代／子元素／
+// 相鄰 moz 頁面序列
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root638=document.documentElement
+  const sup638=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css638=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root638.dataset.universalAdjacentSiblingMozPagecontentPseudoElementSelectorSupport=sup638(
+    css638('selector(* + ::-moz-pagecontent)'))
+  root638.dataset.universalGeneralSiblingMozPagecontentPseudoElementSelectorSupport=sup638(
+    css638('selector(* ~ ::-moz-pagecontent)'))
+  root638.dataset.descendantMozPageSequencePseudoElementSelectorSupport=sup638(
+    css638('selector(div ::-moz-page-sequence)'))
+  root638.dataset.childMozPageSequencePseudoElementSelectorSupport=sup638(
+    css638('selector(div > ::-moz-page-sequence)'))
+  root638.dataset.adjacentSiblingMozPageSequencePseudoElementSelectorSupport=sup638(
+    css638('selector(div + ::-moz-page-sequence)'))
+}
+// 第 639 輪：一般兄弟／萬用後代／
+// 子元素／相鄰／一般兄弟
+// moz 頁面序列
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root639=document.documentElement
+  const sup639=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css639=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root639.dataset.generalSiblingMozPageSequencePseudoElementSelectorSupport=sup639(
+    css639('selector(div ~ ::-moz-page-sequence)'))
+  root639.dataset.universalDescendantMozPageSequencePseudoElementSelectorSupport=sup639(
+    css639('selector(* ::-moz-page-sequence)'))
+  root639.dataset.universalChildMozPageSequencePseudoElementSelectorSupport=sup639(
+    css639('selector(* > ::-moz-page-sequence)'))
+  root639.dataset.universalAdjacentSiblingMozPageSequencePseudoElementSelectorSupport=sup639(
+    css639('selector(* + ::-moz-page-sequence)'))
+  root639.dataset.universalGeneralSiblingMozPageSequencePseudoElementSelectorSupport=sup639(
+    css639('selector(* ~ ::-moz-page-sequence)'))
+}
+// 第 640 輪：後代／子元素／相鄰／
+// 一般兄弟／萬用後代 moz 畫布
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root640=document.documentElement
+  const sup640=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css640=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root640.dataset.descendantMozCanvasPseudoElementSelectorSupport=sup640(
+    css640('selector(div ::-moz-canvas)'))
+  root640.dataset.childMozCanvasPseudoElementSelectorSupport=sup640(
+    css640('selector(div > ::-moz-canvas)'))
+  root640.dataset.adjacentSiblingMozCanvasPseudoElementSelectorSupport=sup640(
+    css640('selector(div + ::-moz-canvas)'))
+  root640.dataset.generalSiblingMozCanvasPseudoElementSelectorSupport=sup640(
+    css640('selector(div ~ ::-moz-canvas)'))
+  root640.dataset.universalDescendantMozCanvasPseudoElementSelectorSupport=sup640(
+    css640('selector(* ::-moz-canvas)'))
+}
+// 第 641 輪：萬用子元素／相鄰／
+// 一般兄弟 moz 畫布＋後代／子元素
+// moz MathML 匿名區塊
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root641=document.documentElement
+  const sup641=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css641=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root641.dataset.universalChildMozCanvasPseudoElementSelectorSupport=sup641(
+    css641('selector(* > ::-moz-canvas)'))
+  root641.dataset.universalAdjacentSiblingMozCanvasPseudoElementSelectorSupport=sup641(
+    css641('selector(* + ::-moz-canvas)'))
+  root641.dataset.universalGeneralSiblingMozCanvasPseudoElementSelectorSupport=sup641(
+    css641('selector(* ~ ::-moz-canvas)'))
+  root641.dataset.descendantMozMathmlAnonymousBlockPseudoElementSelectorSupport=sup641(
+    css641('selector(div ::-moz-mathml-anonymous-block)'))
+  root641.dataset.childMozMathmlAnonymousBlockPseudoElementSelectorSupport=sup641(
+    css641('selector(div > ::-moz-mathml-anonymous-block)'))
+}
+// 第 642 輪：相鄰／一般兄弟／
+// 萬用後代／子元素／相鄰
+// moz MathML 匿名區塊
+// 偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；
+// 主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root642=document.documentElement
+  const sup642=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css642=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root642.dataset.adjacentSiblingMozMathmlAnonymousBlockPseudoElementSelectorSupport=sup642(
+    css642('selector(div + ::-moz-mathml-anonymous-block)'))
+  root642.dataset.generalSiblingMozMathmlAnonymousBlockPseudoElementSelectorSupport=sup642(
+    css642('selector(div ~ ::-moz-mathml-anonymous-block)'))
+  root642.dataset.universalDescendantMozMathmlAnonymousBlockPseudoElementSelectorSupport=sup642(
+    css642('selector(* ::-moz-mathml-anonymous-block)'))
+  root642.dataset.universalChildMozMathmlAnonymousBlockPseudoElementSelectorSupport=sup642(
+    css642('selector(* > ::-moz-mathml-anonymous-block)'))
+  root642.dataset.universalAdjacentSiblingMozMathmlAnonymousBlockPseudoElementSelectorSupport=sup642(
+    css642('selector(* + ::-moz-mathml-anonymous-block)'))
+}
