@@ -28671,3 +28671,161 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root752.dataset.menuDescendantMozViewportPseudoElementSelectorSupport=sup752(
     css752('selector(menu ::-moz-viewport)'))
 }
+// 第 753 輪：menu 子元素／相鄰／
+// 一般兄弟＋h1 後代／子元素
+// moz 視口偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root753=document.documentElement
+  const sup753=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css753=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root753.dataset.menuChildMozViewportPseudoElementSelectorSupport=sup753(
+    css753('selector(menu > ::-moz-viewport)'))
+  root753.dataset.menuAdjacentSiblingMozViewportPseudoElementSelectorSupport=sup753(
+    css753('selector(menu + ::-moz-viewport)'))
+  root753.dataset.menuGeneralSiblingMozViewportPseudoElementSelectorSupport=sup753(
+    css753('selector(menu ~ ::-moz-viewport)'))
+  root753.dataset.h1DescendantMozViewportPseudoElementSelectorSupport=sup753(
+    css753('selector(h1 ::-moz-viewport)'))
+  root753.dataset.h1ChildMozViewportPseudoElementSelectorSupport=sup753(
+    css753('selector(h1 > ::-moz-viewport)'))
+}
+// 第 754 輪：h1 相鄰／一般兄弟＋
+// h2 後代／子元素／相鄰
+// moz 視口偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root754=document.documentElement
+  const sup754=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css754=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root754.dataset.h1AdjacentSiblingMozViewportPseudoElementSelectorSupport=sup754(
+    css754('selector(h1 + ::-moz-viewport)'))
+  root754.dataset.h1GeneralSiblingMozViewportPseudoElementSelectorSupport=sup754(
+    css754('selector(h1 ~ ::-moz-viewport)'))
+  root754.dataset.h2DescendantMozViewportPseudoElementSelectorSupport=sup754(
+    css754('selector(h2 ::-moz-viewport)'))
+  root754.dataset.h2ChildMozViewportPseudoElementSelectorSupport=sup754(
+    css754('selector(h2 > ::-moz-viewport)'))
+  root754.dataset.h2AdjacentSiblingMozViewportPseudoElementSelectorSupport=sup754(
+    css754('selector(h2 + ::-moz-viewport)'))
+}
+// 第 755 輪：h2 一般兄弟＋
+// h3 後代／子元素／相鄰／一般兄弟
+// moz 視口偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root755=document.documentElement
+  const sup755=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css755=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root755.dataset.h2GeneralSiblingMozViewportPseudoElementSelectorSupport=sup755(
+    css755('selector(h2 ~ ::-moz-viewport)'))
+  root755.dataset.h3DescendantMozViewportPseudoElementSelectorSupport=sup755(
+    css755('selector(h3 ::-moz-viewport)'))
+  root755.dataset.h3ChildMozViewportPseudoElementSelectorSupport=sup755(
+    css755('selector(h3 > ::-moz-viewport)'))
+  root755.dataset.h3AdjacentSiblingMozViewportPseudoElementSelectorSupport=sup755(
+    css755('selector(h3 + ::-moz-viewport)'))
+  root755.dataset.h3GeneralSiblingMozViewportPseudoElementSelectorSupport=sup755(
+    css755('selector(h3 ~ ::-moz-viewport)'))
+}
+// 第 756 輪：h4 後代／子元素／相鄰／一般兄弟＋
+// h5 後代 moz 視口偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root756=document.documentElement
+  const sup756=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css756=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root756.dataset.h4DescendantMozViewportPseudoElementSelectorSupport=sup756(
+    css756('selector(h4 ::-moz-viewport)'))
+  root756.dataset.h4ChildMozViewportPseudoElementSelectorSupport=sup756(
+    css756('selector(h4 > ::-moz-viewport)'))
+  root756.dataset.h4AdjacentSiblingMozViewportPseudoElementSelectorSupport=sup756(
+    css756('selector(h4 + ::-moz-viewport)'))
+  root756.dataset.h4GeneralSiblingMozViewportPseudoElementSelectorSupport=sup756(
+    css756('selector(h4 ~ ::-moz-viewport)'))
+  root756.dataset.h5DescendantMozViewportPseudoElementSelectorSupport=sup756(
+    css756('selector(h5 ::-moz-viewport)'))
+}
+// 第 757 輪：h5 子元素／相鄰／一般兄弟＋
+// h6 後代／子元素 moz 視口偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；
+// 下方操作列無金色按鈕、上緣
+// 拖曳保留；小地圖已右移、
+// 三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用
+// 房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root757=document.documentElement
+  const sup757=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css757=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root757.dataset.h5ChildMozViewportPseudoElementSelectorSupport=sup757(
+    css757('selector(h5 > ::-moz-viewport)'))
+  root757.dataset.h5AdjacentSiblingMozViewportPseudoElementSelectorSupport=sup757(
+    css757('selector(h5 + ::-moz-viewport)'))
+  root757.dataset.h5GeneralSiblingMozViewportPseudoElementSelectorSupport=sup757(
+    css757('selector(h5 ~ ::-moz-viewport)'))
+  root757.dataset.h6DescendantMozViewportPseudoElementSelectorSupport=sup757(
+    css757('selector(h6 ::-moz-viewport)'))
+  root757.dataset.h6ChildMozViewportPseudoElementSelectorSupport=sup757(
+    css757('selector(h6 > ::-moz-viewport)'))
+}
