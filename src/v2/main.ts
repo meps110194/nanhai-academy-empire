@@ -20134,3 +20134,294 @@ if(pauseHelp&&!pauseHelp.textContent?.includes('單人開局與房號輸入資�
   root487.dataset.generalSiblingWebkitValidationBubbleMessagePseudoElementSelectorSupport=sup487(
     css487('selector(div ~ ::-webkit-validation-bubble-message)'))
 }
+
+// 第 488 輪：萬用後代／子元素／相鄰／一般兄弟
+// WebKit 驗證泡泡訊息＋後代 WebKit 驗證泡泡
+// 文字區塊偽元素選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明簡潔
+// 不加長；下方操作列無金色按鈕、上緣拖曳保留；
+// 小地圖已右移、三角形在地圖外；主畫面無線上對戰
+// 按鈕與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室連
+// 使用者自己的 experiments.html；不改平衡與同步格式。
+{
+  const root488=document.documentElement
+  const sup488=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css488=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root488.dataset.universalDescendantWebkitValidationBubbleMessagePseudoElementSelectorSupport=sup488(
+    css488('selector(* ::-webkit-validation-bubble-message)'))
+  root488.dataset.universalChildWebkitValidationBubbleMessagePseudoElementSelectorSupport=sup488(
+    css488('selector(* > ::-webkit-validation-bubble-message)'))
+  root488.dataset.universalAdjacentSiblingWebkitValidationBubbleMessagePseudoElementSelectorSupport=sup488(
+    css488('selector(* + ::-webkit-validation-bubble-message)'))
+  root488.dataset.universalGeneralSiblingWebkitValidationBubbleMessagePseudoElementSelectorSupport=sup488(
+    css488('selector(* ~ ::-webkit-validation-bubble-message)'))
+  root488.dataset.descendantWebkitValidationBubbleTextBlockPseudoElementSelectorSupport=sup488(
+    css488('selector(div ::-webkit-validation-bubble-text-block)'))
+}
+
+// 第 489 輪：子元素／相鄰／一般兄弟／萬用後代／
+// 子元素 WebKit 驗證泡泡文字區塊偽元素選擇器
+// 能力狀態（只改 main.ts，不新增按鈕）。戰場選單
+// 說明簡潔不加長；下方操作列無金色按鈕、上緣拖曳
+// 保留；小地圖已右移、三角形在地圖外；主畫面無
+// 線上對戰按鈕與房間說明行，原版房間區直接建立／
+// 加入進共用房間；左下兩按鈕深藍金配色保留，
+// 實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root489=document.documentElement
+  const sup489=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css489=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root489.dataset.childWebkitValidationBubbleTextBlockPseudoElementSelectorSupport=sup489(
+    css489('selector(div > ::-webkit-validation-bubble-text-block)'))
+  root489.dataset.adjacentSiblingWebkitValidationBubbleTextBlockPseudoElementSelectorSupport=sup489(
+    css489('selector(div + ::-webkit-validation-bubble-text-block)'))
+  root489.dataset.generalSiblingWebkitValidationBubbleTextBlockPseudoElementSelectorSupport=sup489(
+    css489('selector(div ~ ::-webkit-validation-bubble-text-block)'))
+  root489.dataset.universalDescendantWebkitValidationBubbleTextBlockPseudoElementSelectorSupport=sup489(
+    css489('selector(* ::-webkit-validation-bubble-text-block)'))
+  root489.dataset.universalChildWebkitValidationBubbleTextBlockPseudoElementSelectorSupport=sup489(
+    css489('selector(* > ::-webkit-validation-bubble-text-block)'))
+}
+
+// 第 490 輪：萬用相鄰／一般兄弟 WebKit 驗證泡泡
+// 文字區塊＋後代／子元素／相鄰 WebKit 自動填入
+// 偽元素／偽類選擇器能力狀態（只改 main.ts，
+// 不新增按鈕）。戰場選單說明簡潔不加長；下方
+// 操作列無金色按鈕、上緣拖曳保留；小地圖已
+// 右移、三角形在地圖外；主畫面無線上對戰按鈕
+// 與房間說明行，原版房間區直接建立／加入進
+// 共用房間；左下兩按鈕深藍金配色保留，實驗室
+// 連使用者自己的 experiments.html；不改平衡與
+// 同步格式。
+{
+  const root490=document.documentElement
+  const sup490=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css490=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root490.dataset.universalAdjacentSiblingWebkitValidationBubbleTextBlockPseudoElementSelectorSupport=sup490(
+    css490('selector(* + ::-webkit-validation-bubble-text-block)'))
+  root490.dataset.universalGeneralSiblingWebkitValidationBubbleTextBlockPseudoElementSelectorSupport=sup490(
+    css490('selector(* ~ ::-webkit-validation-bubble-text-block)'))
+  root490.dataset.descendantWebkitAutofillPseudoClassSelectorSupport=sup490(
+    css490('selector(div :-webkit-autofill)'))
+  root490.dataset.childWebkitAutofillPseudoClassSelectorSupport=sup490(
+    css490('selector(div > :-webkit-autofill)'))
+  root490.dataset.adjacentSiblingWebkitAutofillPseudoClassSelectorSupport=sup490(
+    css490('selector(div + :-webkit-autofill)'))
+}
+
+// 第 491 輪：一般兄弟／萬用後代／子元素／相鄰／
+// 一般兄弟 WebKit 自動填入偽類選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明
+// 簡潔不加長；下方操作列無金色按鈕、上緣拖曳
+// 保留；小地圖已右移、三角形在地圖外；主畫面
+// 無線上對戰按鈕與房間說明行，原版房間區直接
+// 建立／加入進共用房間；左下兩按鈕深藍金配色
+// 保留，實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root491=document.documentElement
+  const sup491=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css491=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root491.dataset.generalSiblingWebkitAutofillPseudoClassSelectorSupport=sup491(
+    css491('selector(div ~ :-webkit-autofill)'))
+  root491.dataset.universalDescendantWebkitAutofillPseudoClassSelectorSupport=sup491(
+    css491('selector(* :-webkit-autofill)'))
+  root491.dataset.universalChildWebkitAutofillPseudoClassSelectorSupport=sup491(
+    css491('selector(* > :-webkit-autofill)'))
+  root491.dataset.universalAdjacentSiblingWebkitAutofillPseudoClassSelectorSupport=sup491(
+    css491('selector(* + :-webkit-autofill)'))
+  root491.dataset.universalGeneralSiblingWebkitAutofillPseudoClassSelectorSupport=sup491(
+    css491('selector(* ~ :-webkit-autofill)'))
+}
+
+// 第 492 輪：後代／子元素／相鄰／一般兄弟／
+// 萬用後代 WebKit 任意連結偽類選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。戰場選單說明
+// 簡潔不加長；下方操作列無金色按鈕、上緣拖曳
+// 保留；小地圖已右移、三角形在地圖外；主畫面
+// 無線上對戰按鈕與房間說明行，原版房間區直接
+// 建立／加入進共用房間；左下兩按鈕深藍金配色
+// 保留，實驗室連使用者自己的 experiments.html；
+// 不改平衡與同步格式。
+{
+  const root492=document.documentElement
+  const sup492=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css492=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root492.dataset.descendantWebkitAnyLinkPseudoClassSelectorSupport=sup492(
+    css492('selector(div :-webkit-any-link)'))
+  root492.dataset.childWebkitAnyLinkPseudoClassSelectorSupport=sup492(
+    css492('selector(div > :-webkit-any-link)'))
+  root492.dataset.adjacentSiblingWebkitAnyLinkPseudoClassSelectorSupport=sup492(
+    css492('selector(div + :-webkit-any-link)'))
+  root492.dataset.generalSiblingWebkitAnyLinkPseudoClassSelectorSupport=sup492(
+    css492('selector(div ~ :-webkit-any-link)'))
+  root492.dataset.universalDescendantWebkitAnyLinkPseudoClassSelectorSupport=sup492(
+    css492('selector(* :-webkit-any-link)'))
+}
+
+// 第 493 輪：萬用子元素／相鄰／一般兄弟 WebKit
+// 任意連結＋後代／子元素 Firefox 任意連結偽類
+// 選擇器能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下
+// 兩按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root493=document.documentElement
+  const sup493=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css493=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root493.dataset.universalChildWebkitAnyLinkPseudoClassSelectorSupport=sup493(
+    css493('selector(* > :-webkit-any-link)'))
+  root493.dataset.universalAdjacentSiblingWebkitAnyLinkPseudoClassSelectorSupport=sup493(
+    css493('selector(* + :-webkit-any-link)'))
+  root493.dataset.universalGeneralSiblingWebkitAnyLinkPseudoClassSelectorSupport=sup493(
+    css493('selector(* ~ :-webkit-any-link)'))
+  root493.dataset.descendantMozAnyLinkPseudoClassSelectorSupport=sup493(
+    css493('selector(div :-moz-any-link)'))
+  root493.dataset.childMozAnyLinkPseudoClassSelectorSupport=sup493(
+    css493('selector(div > :-moz-any-link)'))
+}
+
+// 第 494 輪：相鄰／一般兄弟／萬用後代／子元素／
+// 相鄰 Firefox 任意連結偽類選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下
+// 兩按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root494=document.documentElement
+  const sup494=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css494=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root494.dataset.adjacentSiblingMozAnyLinkPseudoClassSelectorSupport=sup494(
+    css494('selector(div + :-moz-any-link)'))
+  root494.dataset.generalSiblingMozAnyLinkPseudoClassSelectorSupport=sup494(
+    css494('selector(div ~ :-moz-any-link)'))
+  root494.dataset.universalDescendantMozAnyLinkPseudoClassSelectorSupport=sup494(
+    css494('selector(* :-moz-any-link)'))
+  root494.dataset.universalChildMozAnyLinkPseudoClassSelectorSupport=sup494(
+    css494('selector(* > :-moz-any-link)'))
+  root494.dataset.universalAdjacentSiblingMozAnyLinkPseudoClassSelectorSupport=sup494(
+    css494('selector(* + :-moz-any-link)'))
+}
+
+// 第 495 輪：萬用一般兄弟 Firefox 任意連結＋
+// 後代／子元素／相鄰／一般兄弟 Firefox 拖曳懸停
+// 偽類選擇器能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下
+// 兩按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root495=document.documentElement
+  const sup495=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css495=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root495.dataset.universalGeneralSiblingMozAnyLinkPseudoClassSelectorSupport=sup495(
+    css495('selector(* ~ :-moz-any-link)'))
+  root495.dataset.descendantMozDragOverPseudoClassSelectorSupport=sup495(
+    css495('selector(div :-moz-drag-over)'))
+  root495.dataset.childMozDragOverPseudoClassSelectorSupport=sup495(
+    css495('selector(div > :-moz-drag-over)'))
+  root495.dataset.adjacentSiblingMozDragOverPseudoClassSelectorSupport=sup495(
+    css495('selector(div + :-moz-drag-over)'))
+  root495.dataset.generalSiblingMozDragOverPseudoClassSelectorSupport=sup495(
+    css495('selector(div ~ :-moz-drag-over)'))
+}
+
+// 第 496 輪：萬用後代／子元素／相鄰／一般兄弟
+// Firefox 拖曳懸停＋後代 Firefox 首節點
+// 偽類選擇器能力狀態（只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下
+// 兩按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root496=document.documentElement
+  const sup496=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css496=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root496.dataset.universalDescendantMozDragOverPseudoClassSelectorSupport=sup496(
+    css496('selector(* :-moz-drag-over)'))
+  root496.dataset.universalChildMozDragOverPseudoClassSelectorSupport=sup496(
+    css496('selector(* > :-moz-drag-over)'))
+  root496.dataset.universalAdjacentSiblingMozDragOverPseudoClassSelectorSupport=sup496(
+    css496('selector(* + :-moz-drag-over)'))
+  root496.dataset.universalGeneralSiblingMozDragOverPseudoClassSelectorSupport=sup496(
+    css496('selector(* ~ :-moz-drag-over)'))
+  root496.dataset.descendantMozFirstNodePseudoClassSelectorSupport=sup496(
+    css496('selector(div :-moz-first-node)'))
+}
+
+// 第 497 輪：子元素／相鄰／一般兄弟／萬用後代／子元素
+// Firefox 首節點偽類選擇器能力狀態
+// （只改 main.ts，不新增按鈕）。
+// 戰場選單說明簡潔不加長；下方操作列無金色
+// 按鈕、上緣拖曳保留；小地圖已右移、三角形
+// 在地圖外；主畫面無線上對戰按鈕與房間說明行，
+// 原版房間區直接建立／加入進共用房間；左下
+// 兩按鈕深藍金配色保留，實驗室連使用者自己的
+// experiments.html；不改平衡與同步格式。
+{
+  const root497=document.documentElement
+  const sup497=(ok:boolean)=>
+    ok?'supported':'unsupported'
+  const css497=(q:string)=>
+    typeof CSS!=='undefined'&&
+    typeof CSS.supports==='function'&&
+    CSS.supports(q)
+  root497.dataset.childMozFirstNodePseudoClassSelectorSupport=sup497(
+    css497('selector(div > :-moz-first-node)'))
+  root497.dataset.adjacentSiblingMozFirstNodePseudoClassSelectorSupport=sup497(
+    css497('selector(div + :-moz-first-node)'))
+  root497.dataset.generalSiblingMozFirstNodePseudoClassSelectorSupport=sup497(
+    css497('selector(div ~ :-moz-first-node)'))
+  root497.dataset.universalDescendantMozFirstNodePseudoClassSelectorSupport=sup497(
+    css497('selector(* :-moz-first-node)'))
+  root497.dataset.universalChildMozFirstNodePseudoClassSelectorSupport=sup497(
+    css497('selector(* > :-moz-first-node)'))
+}
